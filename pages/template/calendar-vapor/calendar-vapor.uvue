@@ -31,8 +31,8 @@
 			:style="calendarSizeStyle"
 			@change="onSwiperChange"
 		>
-			<swiper-item v-for="(item, index) in swiperItems" :key="`${item.year}-${item.month}`" :style="calendarSizeStyle">
-				<view class="calendar-grid" @click="onCalendarClick">
+			<swiper-item v-for="(item, index) in swiperItems" :key="`${item.year}-${item.month}`" class="calendar-swiper-item" :style="calendarSizeStyle">
+				<view :id="'calendar-grid-' + index" class="calendar-grid" :style="calendarSizeStyle" @click="onCalendarClick">
 					<text flatten
 						v-for="(day, dayIndex) in item.days"
 						:key="dayIndex"
@@ -365,10 +365,12 @@
 	}
 
 	// 日历点击事件（完全基于坐标计算，无需 data 属性）
-	function onCalendarClick(e : UniPointerEvent) {
+	async function onCalendarClick(e : UniPointerEvent) : Promise<void> {
 		const target = e.currentTarget as UniElement
+		const clientX = e.clientX
+		const clientY = e.clientY
 		// 获取容器宽度
-    const rect = target.getBoundingClientRect() // 由于点击事件绑定在 calendar-grid 上，e.currentTarget 就是该容器
+    const rect = await target.getBoundingClientRectAsync()! // 由于点击事件绑定在 calendar-grid 上，e.currentTarget 就是该容器
     // console.log(rect); //TODO 鸿蒙上连续滑动超过初始化的3个item后，这个事件不再触发@徐同印
 
     // const screenWidth = uni.getWindowInfo().screenWidth
@@ -379,13 +381,13 @@
 		const cellHeight = calendarCellHeight //高度60在css中有重复定义，如需修改请同步修改。在不需要显示农历、假日名称等更多信息时，可以减少高度
 
 		// 计算点击的列（0-6）
-    const col = Math.floor((e.clientX - rect.left) / cellWidth)
+    const col = Math.floor((clientX - rect.left) / cellWidth)
     // console.log(col2);
     // console.log(col);
 
 		// 获取日历容器（calendar-grid）的顶部位置
 		// 计算点击相对于容器顶部的位置
-		const clickY = e.clientY - rect.top
+		const clickY = clientY - rect.top
     // console.log('clickY: ',clickY);
 		// 计算点击的行（0-5）
 		const row = Math.floor(clickY / cellHeight)
