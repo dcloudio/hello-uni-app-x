@@ -2,9 +2,12 @@ jest.setTimeout(30000)
 
 const platformInfo = process.env.uniTestPlatformInfo.toLocaleLowerCase()
 const isMpWeixin = platformInfo === 'mp-weixin'
+const isMpAlipay = platformInfo === 'mp-alipay'
 const isMpWeixinSimulator =
   isMpWeixin && !require('../../../env.js')['mp-weixin'].remote
-const itRewriteRoute = isMpWeixinSimulator ? it.skip : it
+const itRewriteRoute =
+  isMpWeixinSimulator || isMpAlipay ? it.skip : it
+const itRewriteRouteNotSupported = isMpAlipay ? it : it.skip
 
 const PAGE_PATH = '/pages/API/app-route/app-route'
 const PAGE_ROUTE = 'pages/API/app-route/app-route'
@@ -72,6 +75,24 @@ describe('应用路由事件', () => {
     expect(data.beforeAppRouteCount).toBe(3)
     expect(data.appRouteCount).toBe(2)
     expect(data.beforeAppRouteEvents.length).toBe(3)
+    expect(data.appRouteEvents.length).toBe(2)
+  })
+
+  itRewriteRouteNotSupported('支付宝不支持重写路由', async () => {
+    await page.callMethod('enableRewriteNextRoute')
+    page = await program.navigateTo(`${TARGET_PATH}?from=source`)
+    await waitForPageReady()
+    expect((await page.data('data')).from).toBe('source')
+
+    page = await program.navigateBack()
+    await waitForPageReady()
+    const data = await page.data('data')
+    expect(data.rewriteRouteResult).toContain('not supported')
+    expect(data.lastNavigateToBeforePath).toBe(TARGET_ROUTE)
+    expect(data.lastNavigateToAppRoutePath).toBe(TARGET_ROUTE)
+    expect(data.beforeAppRouteCount).toBe(2)
+    expect(data.appRouteCount).toBe(2)
+    expect(data.beforeAppRouteEvents.length).toBe(2)
     expect(data.appRouteEvents.length).toBe(2)
   })
 
