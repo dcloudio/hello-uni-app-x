@@ -80,6 +80,9 @@ describe('dialog page', () => {
     };
 
     initLifeCycleNum = await page.callMethod('getLifeCycleNum');
+  });
+
+  beforeEach(async () => {
     await page.callMethod('setLifeCycleNum', 0)
     lifecycleNum = await page.callMethod('getLifeCycleNum')
     expect(lifecycleNum).toBe(0)
@@ -138,7 +141,6 @@ describe('dialog page', () => {
     await page.callMethod('closeDialog');
     lifecycleNum = await page.callMethod('getLifeCycleNum');
     expect(lifecycleNum).toBe(2);
-    await page.callMethod('setLifeCycleNum', 0);
   })
 
   // for issue 19676
@@ -161,7 +163,6 @@ describe('dialog page', () => {
       lifecycleNum = await page.callMethod('getLifeCycleNum')
       // closeDialog callback +2 dialog1-1 onUnload -5
       expect(lifecycleNum).toBe(-1)
-      await page.callMethod('setLifeCycleNum', 0)
     });
   }
 
@@ -179,7 +180,6 @@ describe('dialog page', () => {
     // 1. openDialogPage success & complete callback
     // 2. dialog page 生命周期
     expect(lifecycleNum).toBe(7)
-    await page.callMethod('setLifeCycleNum', 0)
 
     const dialogPageRoute = await page.callMethod('getDialogPageRoute')
     expect(dialogPageRoute).toBe('pages/API/dialog-page/dialog-1')
@@ -208,14 +208,12 @@ describe('dialog page', () => {
     // dialogPage onUnload 应被触发
     lifecycleNum = await page.callMethod('getLifeCycleNum')
     expect(lifecycleNum).toBe(-3)
-    await page.callMethod('setLifeCycleNum', 0)
   })
 
   it('openDialog with wrong path', async () => {
     await page.callMethod('openDialog1WrongPath')
     lifecycleNum = await page.callMethod('getLifeCycleNum')
     expect(lifecycleNum).toBe(-3)
-    await page.callMethod('setLifeCycleNum', 0)
   })
 
   it('navigateTo nextPage & open Dialog', async () => {
@@ -234,7 +232,6 @@ describe('dialog page', () => {
     expect(image).toSaveImageSnapshot();
     lifecycleNum = await page.callMethod('getLifeCycleNum')
     expect(lifecycleNum).toBe(-4)
-    await page.callMethod('setLifeCycleNum', 0)
   })
 
   it('dialog1 navigateBack', async () => {
@@ -247,7 +244,6 @@ describe('dialog page', () => {
     lifecycleNum = await page.callMethod('getLifeCycleNum')
     // onBackPress 生命周期应该被触发
     expect(lifecycleNum).toBe(1)
-    await page.callMethod('setLifeCycleNum', 0)
   })
 
   it('open dialog2', async () => {
@@ -259,7 +255,6 @@ describe('dialog page', () => {
     lifecycleNum = await page.callMethod('getLifeCycleNum')
     // 应触发前一个 dialogPage 的 onHide
     expect(lifecycleNum).toBe(4)
-    await page.callMethod('setLifeCycleNum', 0)
   })
 
   it('closeDialogPage', async () => {
@@ -272,7 +267,6 @@ describe('dialog page', () => {
 
     const image = await program.screenshot(deviceShotOptions);
     expect(image).toSaveImageSnapshot();
-    await page.callMethod('setLifeCycleNum', 0)
   })
 
   it('open multiple dialog page', async () => {
@@ -295,7 +289,6 @@ describe('dialog page', () => {
     expect(image2).toSaveImageSnapshot();
     lifecycleNum = await page.callMethod('getLifeCycleNum')
     expect(lifecycleNum).toBe(8)
-    await page.callMethod('setLifeCycleNum', 0)
   })
 
   it('openDialogPage to home page', async () => {
@@ -308,7 +301,6 @@ describe('dialog page', () => {
     lifecycleNum = await page.callMethod('getLifeCycleNum')
     // onload + 2 onReady +1 onShow 不应触发，因为 dialogPage 未在当前页打开
     expect(lifecycleNum).toBe(3)
-    await page.callMethod('setLifeCycleNum', 0)
   })
 
   it('dialog2 navigateBack', async () => {
@@ -320,7 +312,6 @@ describe('dialog page', () => {
     lifecycleNum = await page.callMethod('getLifeCycleNum')
     // dialogPage2 onBackPress +1 dialogPage1 show +1 dialogPage unload -5*2 firstPage show +10 firstPage 中的 dialog1 show + 1
     expect(lifecycleNum).toBe(3)
-    await page.callMethod('setLifeCycleNum', 0)
   })
 
   it('close specified dialogPage', async () => {
@@ -364,7 +355,6 @@ describe('dialog page', () => {
     expect(image5).toSaveImageSnapshot();
     lifecycleNum = await page.callMethod('getLifeCycleNum')
     expect(lifecycleNum).toBe(2)
-    await page.callMethod('setLifeCycleNum', 0)
   })
 
   it('check triggerParentHide', async () => {
@@ -528,7 +518,6 @@ describe('dialog page', () => {
     expect(image).toSaveImageSnapshot()
     await page.waitFor(2000);
     await page.callMethod('closeDialogSimple')
-    await page.callMethod('setLifeCycleNum', 0);
   })
 
   if (isAndroid) {
@@ -573,7 +562,6 @@ describe('dialog page', () => {
         expect(image).toSaveImageSnapshot();
         await page.waitFor(2000);
         await page.callMethod('closeDialogSimple');
-        await page.callMethod('setLifeCycleNum', 0);
     });
   }
 
@@ -586,7 +574,6 @@ describe('dialog page', () => {
     lifecycleNum = await page.callMethod('getLifeCycleNum')
     expect(lifecycleNum).toBe(7)
     await page.callMethod('closeDialogSimple');
-    await page.callMethod('setLifeCycleNum', 0);
 
   })
 
@@ -603,7 +590,6 @@ describe('dialog page', () => {
       });
       expect(image).toSaveImageSnapshot();
       await page.callMethod('closeDialogSimple');
-      await page.callMethod('setLifeCycleNum', 0);
     })
   }
 
@@ -616,7 +602,6 @@ describe('dialog page', () => {
       expect(image).toSaveImageSnapshot();
       await tabPage.callMethod('testCloseDialogPage');
       page = await program.reLaunch(FIRST_PAGE_PATH);
-      await page.callMethod('setLifeCycleNum', 0);
     });
   }
 
@@ -643,7 +628,6 @@ describe('dialog page', () => {
     // 页面跳转后，父页面 onPageHide 和 dialogPage onHide 都应该被触发
     expect(lifecycleNum).toBe(-11);
 
-    await page.callMethod('setLifeCycleNum', 0);
     page = await program.reLaunch(FIRST_PAGE_PATH);
     await page.waitFor('view');
   });
