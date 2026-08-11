@@ -41,7 +41,7 @@ describe('dialog page', () => {
     screenShotArea.height = 16
   } else if (platformInfo.startsWith('android 8')) {
     screenShotArea.y = 4
-    screenShotArea.x = 336
+    screenShotArea.x = platformInfo.includes('480x800') ? 220 : 336
   } else if (platformInfo.startsWith('android 12')) {
     screenShotArea.x = 336
     screenShotArea.y = 3
