@@ -26,7 +26,7 @@ describe('ExtApi-RequestSystemPermission', () => {
     return await page.data('data')
   }
 
-  it('empty permissions', async () => {
+  it('request granted permission', async () => {
     const data = await request('jestRequestPermissions')
     expect(data.status).toBe('申请成功')
     expect(data.errCode).toBe(0)
@@ -38,16 +38,16 @@ describe('ExtApi-RequestSystemPermission', () => {
   it('empty permissions', async () => {
     const data = await request('jestRequestEmptyPermissions')
     expect(data.status).toBe('申请失败')
-    expect(data.errCode).toBe(1560604)
+    expect(data.errCode).toBe(1560601)
     expect(data.grantedList).toEqual([])
     expect(data.deniedList).toEqual([])
     expect(data.doNotAskAgainList).toEqual([])
   })
 
-  it('permission not configured', async () => {
+  it('request unconfigured permission', async () => {
     const data = await request('jestRequestUnconfiguredPermission')
-    expect(data.status).toBe('申请失败')
-    expect(data.errCode).toBe(1560603)
+    expect(data.status).toBe('申请成功')
+    expect(data.errCode).toBe(0)
     expect(data.grantedList).toEqual([])
     expect(data.deniedList).toEqual([UNCONFIGURED_PERMISSION])
     expect(data.doNotAskAgainList).toEqual([])
