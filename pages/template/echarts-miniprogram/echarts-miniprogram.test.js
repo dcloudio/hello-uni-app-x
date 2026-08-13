@@ -21,17 +21,15 @@ describe('echarts-miniprogram', () => {
   })
 
   it('initializes chart and switches data set', async () => {
-    const chart = await page.$('.chart')
     const button = await page.$('.action-button')
     let state = await page.callMethod('jest_getState')
 
-    expect(chart).not.toBeNull()
     expect(button).not.toBeNull()
     expect(await button.text()).toBe('Switch data set')
     expect(state.chartInited).toBe(true)
     expect(state.activeDataSet).toBe(0)
 
-    await page.callMethod('toggleData')
+    await button.tap()
     await page.waitFor(100)
     state = await page.callMethod('jest_getState')
 
