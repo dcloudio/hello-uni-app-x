@@ -29,9 +29,12 @@
     }
   });
   const emit = defineEmits(["init", "inited", "touchstart", "touchmove", "touchend"]);
-  const instance = getCurrentInstance().proxy;
-  const curChart = ref({});
-  const toHandleList = ref([]);
+  const currentInstance = getCurrentInstance();
+  if (!currentInstance) {
+    throw new Error("[echarts-miniprogram-canvas] Component instance is unavailable");
+  }
+  const instance = currentInstance.proxy;
+  const curChart = shallowRef({});
   const isUseNewCanvas = ref(true);
   let ctx;
 
@@ -69,7 +72,7 @@
     return 0;
   }
 
-  function init(callback) {
+  function init(callback = null) {
     // The uni-app x canvas API exposes a Canvas 2D node directly.
     isUseNewCanvas.value = true;
     initByNewWay(callback);
@@ -112,17 +115,16 @@
           .fields({
             node: true,
             size: true
-          })
-          .exec(res => {
-            if (!res || !res[0] || !res[0].node) {
+          }, res => {
+            if (!res || !res.node) {
               console.error("[echarts-miniprogram-canvas] Canvas 2D node is unavailable", res);
               return;
             }
-            const canvasNode = res[0].node;
+            const canvasNode = res.node;
 
             const canvasDpr = uni.getSystemInfoSync().pixelRatio;
-            const canvasWidth = res[0].width;
-            const canvasHeight = res[0].height;
+            const canvasWidth = res.width;
+            const canvasHeight = res.height;
             if (canvasWidth <= 0 || canvasHeight <= 0) {
               console.error("[echarts-miniprogram-canvas] Canvas has no drawable size");
               return;
@@ -156,15 +158,25 @@
                 devicePixelRatio: canvasDpr
               });
             }
-          });
+          })
+          .exec();
   }
 
   function setOption(val) {
-    if (!curChart.value || !curChart.value.setOption) {
-      toHandleList.value.push(val);
-    } else {
-      curChart.value.setOption(val);
+    const chart = curChart.value;
+    const applyOption = Reflect.get(chart, "setOption");
+    if (typeof applyOption === "function") {
+      applyOption.call(chart, val);
     }
+  }
+
+  function getChartHandler() {
+    const chart = curChart.value;
+    const getZr = Reflect.get(chart, "getZr");
+    if (typeof getZr !== "function") {
+      return null;
+    }
+    return getZr.call(chart).handler;
   }
 
   function canvasToTempFilePath(opt) {
@@ -176,12 +188,12 @@
             .fields({
               node: true,
               size: true
-            })
-            .exec(res => {
-              const canvasNode = res[0].node;
+            }, res => {
+              const canvasNode = res.node;
               opt.canvas = canvasNode;
-              uni.canvasToTempFilePath(opt);
-            });
+              uni.canvasToTempFilePath(opt, instance);
+            })
+            .exec();
         } else {
           // 旧的
           if (!opt.canvasId) {
@@ -194,15 +206,15 @@
   }
 
   function touchStart(e) {
-        if (props.ec.stopTouchEvent) {
+        if (props.ec?.stopTouchEvent) {
           e.preventDefault();
           e.stopPropagation();
           return;
         }
         emit("touchstart", e);
-        if (curChart.value && e.touches.length > 0) {
+        if (e.touches.length > 0) {
           var touch = e.touches[0];
-          var handler = curChart.value.getZr().handler;
+          var handler = getChartHandler();
           if (handler) {
             handler.dispatch("mousedown", {
               zrX: touch.x,
@@ -218,15 +230,15 @@
   }
 
   function touchMove(e) {
-        if (props.ec.stopTouchEvent) {
+        if (props.ec?.stopTouchEvent) {
           e.preventDefault();
           e.stopPropagation();
           return;
         }
         emit("touchmove", e);
-        if (curChart.value && e.touches.length > 0) {
+        if (e.touches.length > 0) {
           var touch = e.touches[0];
-          var handler = curChart.value.getZr().handler;
+          var handler = getChartHandler();
           if (handler) {
             handler.dispatch("mousemove", {
               zrX: touch.x,
@@ -238,39 +250,41 @@
   }
 
   function touchEnd(e) {
-        if (props.ec.stopTouchEvent) {
+        if (props.ec?.stopTouchEvent) {
           e.preventDefault();
           e.stopPropagation();
           return;
         }
         emit("touchend", e);
-        if (curChart.value) {
-          const touch = e.changedTouches ? e.changedTouches[0] : {};
-          var handler = curChart.value.getZr().handler;
-          if (handler) {
-            handler.dispatch("mouseup", {
-              zrX: touch.x,
-              zrY: touch.y
-            });
-            handler.dispatch("click", {
-              zrX: touch.x,
-              zrY: touch.y
-            });
-            handler.processGesture(wrapTouch(e), "end");
-          }
+        const touch = e.changedTouches ? e.changedTouches[0] : {};
+        var handler = getChartHandler();
+        if (handler) {
+          handler.dispatch("mouseup", {
+            zrX: touch.x,
+            zrY: touch.y
+          });
+          handler.dispatch("click", {
+            zrX: touch.x,
+            zrY: touch.y
+          });
+          handler.processGesture(wrapTouch(e), "end");
         }
   }
 
   function initChart(canvas, width, height, canvasDpr) {
-        curChart.value = echarts.init(canvas, null, {
+        const chart = echarts.init(canvas, null, {
           width: width,
           height: height,
           devicePixelRatio: canvasDpr
         });
-        canvas.setChart(curChart.value);
-        curChart.value.setOption(props.ec.option);
-        emit('inited', curChart.value)
-        return curChart.value
+        curChart.value = chart;
+        canvas.setChart(chart);
+        const option = props.ec?.option;
+        if (option) {
+          chart.setOption(option);
+        }
+        emit('inited', chart)
+        return chart
     }
 
   watch(
