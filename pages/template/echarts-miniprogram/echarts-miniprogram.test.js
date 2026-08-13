@@ -1,11 +1,12 @@
 const platformInfo = process.env.uniTestPlatformInfo.toLocaleLowerCase()
 const isVapor = process.env.UNI_APP_X_DOM2 === 'true'
-const isSupported = platformInfo.startsWith('web') || platformInfo.startsWith('mp-') || isVapor
+const isApp = platformInfo.startsWith('android') || platformInfo.startsWith('ios') || platformInfo.startsWith('harmony')
+const isSupported = platformInfo.startsWith('web') || platformInfo.startsWith('mp-weixin') || (isApp && isVapor)
 const PAGE_PATH = '/pages/template/echarts-miniprogram/echarts-miniprogram'
 
 describe('echarts-miniprogram', () => {
   if (!isSupported) {
-    it('only supports web, mini program or app vapor', () => {
+    it('only supports web, WeChat mini program or app vapor', () => {
       expect(1).toBe(1)
     })
     return
