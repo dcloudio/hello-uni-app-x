@@ -9,8 +9,7 @@
         <checkbox v-if="isMultiSelectMode" style="margin-left: 10px;" :checked="selectedIds.includes(item.id)"
           @click="toggleSelect(item.id)" />
         <view class="item-content"
-          :style="{ height: item.height + 'px', transform: 'translateX(' + itemMetas[index].translateX + 'px)', transition: itemMetas[index].contentTransition }"
-          @transitionend="() => onDeleteItemTransitionEnd(index)">
+          :style="{ height: item.height + 'px', transform: 'translateX(' + itemMetas[index].translateX + 'px)', transition: itemMetas[index].contentTransition }">
           <text class="item-text">试试左滑和长按 {{ item.id + 1 }}</text>
           <text class="item-info">高度: {{ item.height }}px</text>
           <view class="item-sub-items">
@@ -149,9 +148,11 @@
   let deleteAnimationIndexToDelete = -1
   const DELETE_ANIMATION_DURATION = 280
   const DELETE_ANIMATION_TRANSITION = 'transform ' + DELETE_ANIMATION_DURATION + 'ms ease-out'
+  let deleteAnimationInitialScrollTop = 0
 
   // 滚动状态
   let isScrolling = false
+  let isDeleteScrolling = false
   let scrollEndTimer : number | null = null
   const SCROLL_END_DELAY = 150 // 滚动结束判定延迟(ms)
 
@@ -212,42 +213,45 @@
     for (let i = start; i <= end; i++) {
       const meta = itemMetas.value[i]
       if (i > deletingIndex) {
-        // #ifndef APP-ANDROID && VUE3-VAPOR
-        meta.wrapperTransition = DELETE_ANIMATION_TRANSITION
-        meta.translateY = -deleteAnimationTargetBelow
-        // #endif
         meta.zIndex = 1
-      } else if (i < deletingIndex) {
-        // #ifndef APP-ANDROID && VUE3-VAPOR
-        meta.wrapperTransition = DELETE_ANIMATION_TRANSITION
-        meta.translateY = deleteAnimationTargetAbove
+        // #ifndef VUE3-VAPOR && APP-ANDROID
+        if (deleteAnimationTargetAbove === 0) {
+          meta.wrapperTransition = DELETE_ANIMATION_TRANSITION
+          meta.translateY = -deleteAnimationTargetBelow
+        } else {
+          meta.wrapperTransition = 'none'
+          // 设置一个极小值，以便后续reset能正常触发
+          meta.translateY = -0.01
+        }
         // #endif
-        meta.zIndex = 1
       } else {
-        meta.contentTransition = DELETE_ANIMATION_TRANSITION
-        meta.translateX = deleteAnimationTargetHorizontal
         meta.zIndex = 0
       }
     }
-    // #ifdef APP-ANDROID && VUE3-VAPOR
-    const sortedListItems = Array.from(listRef.value!.querySelectorAll('.item-wrapper'))
-    sortedListItems.sort((a, b) => {
-      return a.getBoundingClientRect().top - b.getBoundingClientRect().top
-    })
-    const currentListItemRenderIndex = sortedListItems.findIndex(el => el === currentListItemElement)
-    if (currentListItemRenderIndex === -1) {
-      return
-    }
-    for (let i = 0; i < sortedListItems.length; i++) {
-      if (i > currentListItemRenderIndex) {
-        sortedListItems[i].style.setProperty('transition', DELETE_ANIMATION_TRANSITION)
-        sortedListItems[i].style.setProperty('transform', `translateY(${-deleteAnimationTargetBelow}px)`)
-      } else if (i < currentListItemRenderIndex) {
-        sortedListItems[i].style.setProperty('transition', DELETE_ANIMATION_TRANSITION)
-        sortedListItems[i].style.setProperty('transform', `translateY(${deleteAnimationTargetAbove}px)`)
+    if (deleteAnimationTargetAbove > 0) {
+      isDeleteScrolling = true;
+      listRef.value.scrollTo(0, deleteAnimationInitialScrollTop - deleteAnimationTargetAbove)
+    } else {
+      // #ifdef VUE3-VAPOR && APP-ANDROID
+      const sortedListItems = Array.from(listRef.value!.querySelectorAll('.item-wrapper'))
+      sortedListItems.sort((a, b) => {
+        return a.getBoundingClientRect().top - b.getBoundingClientRect().top
+      })
+      const currentListItemRenderIndex = sortedListItems.findIndex(el => el === currentListItemElement)
+      if (currentListItemRenderIndex === -1) {
+        return
       }
+      for (let i = 0; i < sortedListItems.length; i++) {
+        if (i > currentListItemRenderIndex) {
+          sortedListItems[i].style.setProperty('transition', DELETE_ANIMATION_TRANSITION)
+          sortedListItems[i].style.setProperty('transform', `translateY(${-deleteAnimationTargetBelow}px)`)
+        }
+      }
+      // #endif
+      setTimeout(() => {
+        finishDeleteAnimation()
+      }, DELETE_ANIMATION_DURATION)
     }
-    // #endif
   }
 
   let containerTop = 0
@@ -493,6 +497,25 @@
     if (menuVisible.value) {
       closeMenu()
     }
+    if (isDeleteScrolling) {
+      const scrollTop = e.detail.scrollTop
+      const delta = deleteAnimationInitialScrollTop - scrollTop
+      const sortedListItems = Array.from(listRef.value!.querySelectorAll('.item-wrapper'))
+      sortedListItems.sort((a, b) => {
+        return a.getBoundingClientRect().top - b.getBoundingClientRect().top
+      })
+      const currentListItemRenderIndex = sortedListItems.findIndex(el => el === currentListItemElement)
+      if (currentListItemRenderIndex === -1) {
+        return
+      }
+      for (let i = 0; i < sortedListItems.length; i++) {
+        if (i > currentListItemRenderIndex) {
+          sortedListItems[i].style.setProperty('transition', 'none')
+          const translateY = delta / deleteAnimationTargetAbove * deletedItemHeight
+          sortedListItems[i].style.setProperty('transform', `translateY(${-translateY}px)`)
+        }
+      }
+    }
   }
 
   // 滚动结束事件
@@ -504,6 +527,12 @@
     }
     // 标记滚动结束
     isScrolling = false
+    if (isDeleteScrolling) {
+      isDeleteScrolling = false
+      setTimeout(() => {
+        finishDeleteAnimation()
+      }, 0)
+    }
   }
 
   // 删除动画完成处理
@@ -515,18 +544,20 @@
     isDeleting = false
     menuTransition.value = 'none'
     deleteAnimationIndexToDelete = -1
+    deleteAnimationInitialScrollTop = 0
     const tempCurrentListItemElement = currentListItemElement
     currentListItemElement = null
 
     items.value.splice(indexToDelete, 1)
     itemMetas.value.splice(indexToDelete, 1)
     resetAllItemMetas()
-    // #ifdef APP-ANDROID && VUE3-VAPOR
-    const sortedListItems = Array.from(listRef.value!.querySelectorAll('.item-wrapper'))
+    // #ifdef VUE3-VAPOR && APP-ANDROID
+    // hack写法，临时方案避免闪烁
     requestAnimationFrame(() => {
       requestAnimationFrame(() => {
-        for (let i = 0; i < sortedListItems.length; i++) {
-          const element = sortedListItems[i]
+        const listItems = Array.from(listRef.value!.querySelectorAll('.item-wrapper'))
+        for (let i = 0; i < listItems.length; i++) {
+          const element = listItems[i]
           if (tempCurrentListItemElement === element) {
             continue
           }
@@ -536,12 +567,6 @@
       })
     })
     // #endif
-  }
-
-  const onDeleteItemTransitionEnd = (index : number) => {
-    if (!isDeleting) return
-    if (index != deleteAnimationIndexToDelete) return
-    finishDeleteAnimation()
   }
 
   // 删除按钮点击
@@ -563,6 +588,7 @@
     const scrollTop = listElement.scrollTop
     const scrollOffsetBottom = Math.max(0, listElement.scrollHeight - scrollTop - listRect.height)
     const scrollOffsetTop = scrollTop
+    deleteAnimationInitialScrollTop = scrollTop
     if (scrollOffsetBottom < deletedItemHeight) {
       deleteAnimationTargetBelow = scrollOffsetBottom
       deleteAnimationTargetAbove = Math.min(scrollOffsetTop, deletedItemHeight - scrollOffsetBottom)
