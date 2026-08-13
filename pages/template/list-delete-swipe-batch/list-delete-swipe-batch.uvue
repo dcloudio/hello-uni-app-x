@@ -205,6 +205,40 @@
     }
   }
 
+  // 删除动画完成处理
+  const finishDeleteAnimation = () => {
+    const indexToDelete = deleteAnimationIndexToDelete
+    // 重置动画状态
+    deletingIndex = -1
+    deletedItemHeight = 0
+    isDeleting = false
+    menuTransition.value = 'none'
+    deleteAnimationIndexToDelete = -1
+    deleteAnimationInitialScrollTop = 0
+    const tempCurrentListItemElement = currentListItemElement
+    currentListItemElement = null
+
+    items.value.splice(indexToDelete, 1)
+    itemMetas.value.splice(indexToDelete, 1)
+    resetAllItemMetas()
+    // #ifdef VUE3-VAPOR && APP-ANDROID
+    // hack写法，临时方案避免闪烁
+    requestAnimationFrame(() => {
+      requestAnimationFrame(() => {
+        const listItems = Array.from(listRef.value!.querySelectorAll('.item-wrapper'))
+        for (let i = 0; i < listItems.length; i++) {
+          const element = listItems[i]
+          if (tempCurrentListItemElement === element) {
+            continue
+          }
+          element.style.setProperty('transition', 'none')
+          element.style.setProperty('transform', `translateY(0px)`)
+        }
+      })
+    })
+    // #endif
+  }
+
   const applyDeleteAnimationMetas = () => {
     if (deletingIndex == -1) return
     const start = Math.max(0, visibleStartIndex - VISIBLE_RANGE_BUFFER)
@@ -214,7 +248,7 @@
       if (i > deletingIndex) {
         meta.zIndex = 1
         // #ifndef VUE3-VAPOR && APP-ANDROID
-        if (deleteAnimationTargetAbove === 0) {
+        if (deleteAnimationTargetAbove == 0) {
           meta.wrapperTransition = DELETE_ANIMATION_TRANSITION
           meta.translateY = -deleteAnimationTargetBelow
         } else {
@@ -511,11 +545,13 @@
       const scrollTop = e.detail.scrollTop
       const delta = deleteAnimationInitialScrollTop - scrollTop
       const sortedListItems = Array.from(listRef.value!.querySelectorAll('.item-wrapper'))
+      // #ifdef VUE3-VAPOR
       sortedListItems.sort((a, b) => {
         return a.getBoundingClientRect().top - b.getBoundingClientRect().top
       })
+      // #endif
       const currentListItemRenderIndex = sortedListItems.findIndex(el => el === currentListItemElement)
-      if (currentListItemRenderIndex === -1) {
+      if (currentListItemRenderIndex == -1) {
         return
       }
       for (let i = 0; i < sortedListItems.length; i++) {
@@ -536,40 +572,6 @@
       scrollEndTimer = null
     }
     realScrollEnd()
-  }
-
-  // 删除动画完成处理
-  const finishDeleteAnimation = () => {
-    const indexToDelete = deleteAnimationIndexToDelete
-    // 重置动画状态
-    deletingIndex = -1
-    deletedItemHeight = 0
-    isDeleting = false
-    menuTransition.value = 'none'
-    deleteAnimationIndexToDelete = -1
-    deleteAnimationInitialScrollTop = 0
-    const tempCurrentListItemElement = currentListItemElement
-    currentListItemElement = null
-
-    items.value.splice(indexToDelete, 1)
-    itemMetas.value.splice(indexToDelete, 1)
-    resetAllItemMetas()
-    // #ifdef VUE3-VAPOR && APP-ANDROID
-    // hack写法，临时方案避免闪烁
-    requestAnimationFrame(() => {
-      requestAnimationFrame(() => {
-        const listItems = Array.from(listRef.value!.querySelectorAll('.item-wrapper'))
-        for (let i = 0; i < listItems.length; i++) {
-          const element = listItems[i]
-          if (tempCurrentListItemElement === element) {
-            continue
-          }
-          element.style.setProperty('transition', 'none')
-          element.style.setProperty('transform', `translateY(0px)`)
-        }
-      })
-    })
-    // #endif
   }
 
   // 删除按钮点击
