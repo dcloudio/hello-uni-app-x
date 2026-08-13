@@ -30,10 +30,9 @@
     <!-- 多选模式底部工具栏 -->
     <view v-if="isMultiSelectMode" class="bottom-toolbar">
       <view class="toolbar">
-        <view @click="toggleSelectAll">
-          <checkbox :checked="isAllSelected" />
+        <checkbox :checked="isAllSelected" @click="toggleSelectAll">
           <text>{{ isAllSelected ? '取消全选' : '全选' }}</text>
-        </view>
+        </checkbox>
         <text style="margin: 0px 10px;">已选 {{ selectedIds.length }} 项</text>
         <button style="margin: 0px 10px;" @click="exitMultiSelectMode">取消</button>
         <button type="warn" :disabled="selectedIds.length == 0" @click="onBatchDelete">删除</button>
@@ -230,7 +229,7 @@
     }
     if (deleteAnimationTargetAbove > 0) {
       isDeleteScrolling = true;
-      listRef.value.scrollTo(0, deleteAnimationInitialScrollTop - deleteAnimationTargetAbove)
+      listRef.value!.scrollTop = deleteAnimationInitialScrollTop - deleteAnimationTargetAbove
     } else {
       // #ifdef VUE3-VAPOR && APP-ANDROID
       const sortedListItems = Array.from(listRef.value!.querySelectorAll('.item-wrapper'))
@@ -477,6 +476,17 @@
     swipeStarted = false
   }
 
+  function realScrollEnd() {
+    // 标记滚动结束
+    isScrolling = false
+    if (isDeleteScrolling) {
+      isDeleteScrolling = false
+      setTimeout(() => {
+        finishDeleteAnimation()
+      }, 0)
+    }
+  }
+
   // 列表滚动事件
   const onListScroll = (e : UniScrollEvent) => {
     // 标记正在滚动
@@ -489,8 +499,8 @@
 
     // 设置滚动结束检测定时器（作为备用方案）
     scrollEndTimer = setTimeout(() => {
-      isScrolling = false
       scrollEndTimer = null
+      realScrollEnd()
     }, SCROLL_END_DELAY) as number
 
     // 滚动时关闭菜单
@@ -525,14 +535,7 @@
       clearTimeout(scrollEndTimer!)
       scrollEndTimer = null
     }
-    // 标记滚动结束
-    isScrolling = false
-    if (isDeleteScrolling) {
-      isDeleteScrolling = false
-      setTimeout(() => {
-        finishDeleteAnimation()
-      }, 0)
-    }
+    realScrollEnd()
   }
 
   // 删除动画完成处理
