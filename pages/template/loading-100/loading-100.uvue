@@ -26,6 +26,13 @@
   let timerId : number | null = null
   let timerRunning = false
 
+  let isBackPress = false;
+  let startime = Date.now();
+
+  onBackPress(() => {
+    isBackPress = true
+  });
+
   function updateTime() {
     const now = new Date()
     const hours = now.getHours().toString().padStart(2, '0')
@@ -61,6 +68,12 @@
 
   onReady(() => {
     startTimer()
+    // #ifdef APP
+    if (isBackPress) { return }
+    const endtime = Date.now();
+    console.log(`total duration(click -> render end):${endtime - startime}`)
+    // #endif
+
   })
 
   onUnload(() => {
