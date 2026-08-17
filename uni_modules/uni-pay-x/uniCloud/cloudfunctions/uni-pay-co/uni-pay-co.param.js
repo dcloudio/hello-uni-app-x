@@ -1,11 +1,17 @@
 // 模拟clientInfo
 const clientInfo = {
-	uniPlatform: 'web',
-	source: 'client', // 调用来源，不传时默认为 client
-	clientIP: '127.0.0.1', // 客户端ip，不传时默认为 127.0.0.1
-	userAgent: 'xx MicroMessenger/xxx', // 客户端ua，不传时默认为 HBuilderX
-	uniIdToken: 'xxx'
+  uniPlatform: 'mp-alipay',
+  source: 'client', // 调用来源，不传时默认为 client
+  clientIP: '127.0.0.1', // 客户端ip，不传时默认为 127.0.0.1
+  userAgent: 'xx MicroMessenger/xxx', // 客户端ua，不传时默认为 HBuilderX
+  uniIdToken: 'xxx'
 };
+
+
+getOpenid({
+  "provider": "alipay",
+  "code": "9f8d5cd4c1734e46bfc2ec280430NX21"
+})
 
 // verifyReceiptFromAppleiap({
 // 	out_trade_no:"001-test00000001",

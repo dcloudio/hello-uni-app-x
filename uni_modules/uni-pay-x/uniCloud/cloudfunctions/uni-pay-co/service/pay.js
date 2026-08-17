@@ -285,7 +285,6 @@ class service {
 
 		// 获取支付信息
 		let getOrderInfoParam = {
-			openid: openid,
 			subject: subject,
 			body: body,
 			outTradeNo: out_trade_no,
@@ -293,6 +292,14 @@ class service {
 			notifyUrl: finalNotifyUrl,
 			tradeType: tradeType
 		};
+    if (openid) {
+      if (provider === "alipay" && provider_pay_type === "mp" && !openid.startsWith('2088')) {
+        // 兼容支付宝小程序新版openid
+        getOrderInfoParam.buyerOpenId = openid;
+      } else {
+        getOrderInfoParam.openid = openid;
+      }
+    }
 		if (provider === "wxpay" && provider_pay_type === "mweb") {
 			getOrderInfoParam.spbillCreateIp = client_ip;
 			if (uniPayConifg.version !== 3) {

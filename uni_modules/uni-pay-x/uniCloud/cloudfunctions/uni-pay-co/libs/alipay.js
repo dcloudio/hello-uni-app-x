@@ -19,6 +19,7 @@ var alipay = {
 		let {
 			config={},
 			code,
+			app_auth_token
 		} = data;
 		if (!config.appId) throw new Error("uni-pay配置alipay.mp节点下的appId不能为空");
 		if (!config.privateKey) throw new Error("uni-pay配置alipay.mp节点下的privateKey不能为空");
@@ -29,6 +30,9 @@ var alipay = {
 			code,
 			grant_type: "authorization_code"
 		};
+		if (app_auth_token) {
+			params.app_auth_token = app_auth_token;
+		}
 		let signData = this._getSign(method, params, config);
 		// 格式化url和请求参数
 		const { url, execParams } = this._formatUrl(signData);
@@ -39,17 +43,18 @@ var alipay = {
 		});
 		const result = JSON.parse(res.data)
 		let response = result.alipay_system_oauth_token_response;
-		if (res.status === 200 && response && response.user_id) {
+		const openid = response.open_id || response.user_id;
+		if (res.status === 200 && response && openid) {
 			return {
 				errCode: 0,
 				errMsg: 'ok',
-				openid: response.user_id,
+				openid,
 				user_id: response.user_id,
 			}
 		} else {
 			return {
 				errCode: -1,
-				errMsg: result.error_response.sub_msg
+				errMsg: result.error_response ? result.error_response.sub_msg : "alipay获取openid失败："+JSON.stringify(result)
 			}
 		}
 	},
@@ -78,7 +83,7 @@ var alipay = {
 			appCertSn,
 			alipayRootCertSn
 		} = config;
-		
+
 		if (!alipayPublicCertContent && alipayPublicCertPath) {
 			alipayPublicCertContent = fs.readFileSync(alipayPublicCertPath);
 		}
@@ -100,14 +105,14 @@ var alipay = {
 		if (!alipayRootCertSn && alipayRootCertContent) {
 			alipayRootCertSn = certutil.alipay.getSN(alipayRootCertContent, true);
 		}
-		
+
 		if (appCertSn && alipayRootCertSn) {
 			signParams = Object.assign({
 				app_cert_sn: appCertSn,
 				alipay_root_cert_sn: alipayRootCertSn,
 			}, signParams);
 		}
-		
+
 		const bizContent = params.biz_content;
 		if (bizContent) {
 			signParams.biz_content = JSON.stringify(bizContent);
