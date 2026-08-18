@@ -52,4 +52,23 @@ describe('native-view.uvue', () => {
     const buttonTapValue = await page.callMethod('getButtonTapValueTest')
     expect(buttonTapValue).toBe('CustomValue')
   })
+
+  it('fixed test-native-view可通过v-if切换显隐', async () => {
+
+    let fixedNativeView = await page.$('#fixed-test-native-view')
+    expect(fixedNativeView).not.toBeNull()
+
+    const toggleButton = await page.$('#toggle-fixed-test-native-view')
+    await toggleButton.tap()
+    await page.waitFor(200)
+
+    fixedNativeView = await page.$('#fixed-test-native-view')
+    expect(fixedNativeView).toBeNull()
+
+    await toggleButton.tap()
+    await page.waitFor(200)
+
+    fixedNativeView = await page.$('#fixed-test-native-view')
+    expect(fixedNativeView).not.toBeNull()
+  })
 })
