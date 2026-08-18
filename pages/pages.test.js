@@ -290,6 +290,7 @@ const CSS = [
   '/pages/CSS/padding/padding-bottom',
   '/pages/CSS/padding/padding-left',
   '/pages/CSS/padding/padding-right',
+  '/pages/CSS/prefers-color-scheme/prefers-color-scheme',
   // 单独测试例中截图
   // '/pages/CSS/background/background-image',
   // '/pages/CSS/border/border',
