@@ -228,8 +228,22 @@ async function getPageMetrics(page) {
       "uni-page-body"
     ];
 
+    const isVisibleForScreenshot = (element) => {
+      const style = window.getComputedStyle(element);
+      const rect = element.getBoundingClientRect();
+      return (
+        style.display !== "none" &&
+        style.visibility !== "hidden" &&
+        Number(style.opacity) !== 0 &&
+        rect.width > 0 &&
+        rect.height > 0 &&
+        rect.bottom > 0
+      );
+    };
+
     for (const selector of importantSelectors) {
       for (const element of document.querySelectorAll(selector)) {
+        if (!isVisibleForScreenshot(element)) continue;
         const rect = element.getBoundingClientRect();
         contentHeight = Math.max(
           contentHeight,
@@ -241,9 +255,8 @@ async function getPageMetrics(page) {
 
     let scrollContainerHeight = documentHeight;
     for (const element of document.querySelectorAll("*")) {
+      if (!isVisibleForScreenshot(element)) continue;
       const rect = element.getBoundingClientRect();
-      if (rect.width <= 0 || rect.height <= 0) continue;
-
       const style = window.getComputedStyle(element);
       const canScroll = /(auto|scroll|hidden)/.test(style.overflowY);
       if (!canScroll || element.scrollHeight <= element.clientHeight + 20) continue;
