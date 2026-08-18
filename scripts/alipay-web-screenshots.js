@@ -14,24 +14,19 @@ const PAGE_STABLE_WAIT = 2500;
 const CONTENT_TILE_HEIGHT = 2000;
 
 const config = {
-  project: path.join(rootDir, "unpackage/dist/dev/mp-alipay"), // 支付宝小程序产物路径
-  outputDir: path.join(rootDir, "screenshoots-alipay"), // 截图输出路径
+  project: path.join(rootDir, "unpackage/dist/build/mp-alipay"), // 支付宝小程序产物路径
+  outputDir: path.join(rootDir, "screenshots/mp-alipay"), // 截图输出路径
   minidevOutput: path.join(rootDir, ".tmp/minidev-mp-alipay"), // minidev 编译输出路径
   appId: "touristappid",
   devServerPort: 3456,
-  webPort: 9001,
   chromeExecutable: "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome",
   viewport: { width: 1280, height: 900 },
   phone: { width: 390, background: "#f8f8f8" },
   crop: {
     screenX: 32,
     screenWidth: 361,
-    header: { top: 58, height: 87 },
-    tabbar: { top: 797, height: 54 }
-  },
-  pages: process.env.ALIPAY_SCREENSHOT_PAGES
-    ? process.env.ALIPAY_SCREENSHOT_PAGES.split(",").map((pagePath) => pagePath.trim()).filter(Boolean)
-    : []
+    navigation: { top: 100, height: 41 }
+  }
 };
 
 const stripAnsi = (text) =>
@@ -39,15 +34,37 @@ const stripAnsi = (text) =>
 
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
+function formatDuration(ms) {
+  const seconds = ms / 1000;
+  if (seconds < 60) return `${seconds.toFixed(1)}s`;
+
+  const minutes = Math.floor(seconds / 60);
+  const remainingSeconds = Math.round(seconds % 60);
+  return `${minutes}m ${remainingSeconds}s`;
+}
+
 const safeName = (text) =>
   text.replace(/^\//, "").replace(/\/+/g, "-").replace(/[^a-zA-Z0-9._-]+/g, "-");
 
 const joinPagePath = (...parts) =>
   parts.filter(Boolean).join("/").replace(/\/+/g, "/").replace(/^\//, "");
 
-async function getAlipayPages(config) {
-  if (config.pages.length > 0) return config.pages;
+const normalizePagePath = (pagePath) => pagePath.replace(/^\//, "");
 
+function filterRequestedPages(pages) {
+  const requestedPages = process.argv.slice(2).map(normalizePagePath);
+  if (requestedPages.length === 0) return pages;
+
+  const pageSet = new Set(pages.map(normalizePagePath));
+  const missingPages = requestedPages.filter((pagePath) => !pageSet.has(pagePath));
+  if (missingPages.length > 0) {
+    throw new Error(`Pages not found in app.json: ${missingPages.join(", ")}`);
+  }
+
+  return requestedPages;
+}
+
+async function getAlipayPages(config) {
   const appJsonPath = path.join(config.project, "app.json");
   const app = JSON.parse(await fs.readFile(appJsonPath, "utf8"));
   const tabBarPages = new Set(
@@ -60,9 +77,10 @@ async function getAlipayPages(config) {
     (subPackage.pages ?? []).map((pagePath) => joinPagePath(subPackage.root, pagePath))
   );
 
-  return [...new Set([...mainPages, ...subPackagePages])]
+  const pages = [...new Set([...mainPages, ...subPackagePages])]
     .filter((pagePath) => !tabBarPages.has(pagePath))
     .filter((pagePath) => !pagePath.startsWith("pages/tabBar/"));
+  return filterRequestedPages(pages);
 }
 
 function startMinidev(config) {
@@ -84,7 +102,6 @@ function startMinidev(config) {
     ],
     {
       cwd: rootDir,
-      env: { ...process.env, PORT: String(config.webPort) },
       stdio: ["pipe", "pipe", "pipe"],
       detached: process.platform !== "win32"
     }
@@ -117,6 +134,14 @@ async function stopMinidev(child) {
   await sleep(3000);
   if (child.exitCode === null) kill("SIGTERM");
   await sleep(1000);
+}
+
+async function cleanupMinidevOutput(config) {
+  try {
+    await fs.rm(config.minidevOutput, { recursive: true, force: true });
+  } catch (error) {
+    console.warn(`failed to cleanup ${path.relative(rootDir, config.minidevOutput)}: ${error.message}`);
+  }
 }
 
 async function waitForOutput(output, predicate, timeout, description, from = 0) {
@@ -284,29 +309,28 @@ async function crop(source, area, config) {
 }
 
 async function composeLongImage(viewportPath, contentPath, outputPath, config) {
-  const header = await crop(viewportPath, config.crop.header, config);
-  const tabbar = await crop(viewportPath, config.crop.tabbar, config);
+  const header = await crop(viewportPath, config.crop.navigation, config);
   const content = await sharp(contentPath).resize({ width: config.phone.width }).png().toBuffer();
 
-  const [headerInfo, contentInfo, tabbarInfo] = await Promise.all([
+  const [headerInfo, contentInfo] = await Promise.all([
     sharp(header).metadata(),
-    sharp(content).metadata(),
-    sharp(tabbar).metadata()
+    sharp(content).metadata()
   ]);
+  const composites = [
+    { input: header, left: 0, top: 0 },
+    { input: content, left: 0, top: headerInfo.height }
+  ];
+  let height = headerInfo.height + contentInfo.height;
 
   await sharp({
     create: {
       width: config.phone.width,
-      height: headerInfo.height + contentInfo.height + tabbarInfo.height,
+      height,
       channels: 4,
       background: config.phone.background
     }
   })
-    .composite([
-      { input: header, left: 0, top: 0 },
-      { input: content, left: 0, top: headerInfo.height },
-      { input: tabbar, left: 0, top: headerInfo.height + contentInfo.height }
-    ])
+    .composite(composites)
     .png()
     .toFile(outputPath);
 }
@@ -362,6 +386,8 @@ async function screenshotPage(browser, url, pagePath, config) {
 }
 
 async function main() {
+  const startedAt = Date.now();
+
   await fs.mkdir(config.outputDir, { recursive: true });
   config.pages = await getAlipayPages(config);
 
@@ -380,14 +406,15 @@ async function main() {
 
     console.log(`capturing ${config.pages.length} pages`);
     for (const pagePath of config.pages) {
+      const pageStartedAt = Date.now();
       console.log(`capturing ${pagePath}`);
       try {
         const url = await getWebUrl(minidev.child, minidev.output, pagePath);
         const filePath = await screenshotPage(browser, url, pagePath, config);
-        console.log(`saved ${path.relative(rootDir, filePath)}`);
+        console.log(`saved ${path.relative(rootDir, filePath)} in ${formatDuration(Date.now() - pageStartedAt)}`);
       } catch (error) {
         failures.push({ pagePath, message: error.message });
-        console.error(`failed ${pagePath}: ${error.message}`);
+        console.error(`failed ${pagePath} in ${formatDuration(Date.now() - pageStartedAt)}: ${error.message}`);
       }
     }
 
@@ -401,6 +428,8 @@ async function main() {
   } finally {
     if (browser) await browser.close();
     await stopMinidev(minidev.child);
+    await cleanupMinidevOutput(config);
+    console.log(`finished in ${formatDuration(Date.now() - startedAt)}`);
   }
 }
 
