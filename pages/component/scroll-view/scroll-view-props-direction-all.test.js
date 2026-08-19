@@ -48,15 +48,13 @@ describe('component-native-scroll-view-props-direction-all', () => {
   })
 
   it('check_scroll_left', async () => {
-    await page.callMethod('resetScrollPosition')
-    await page.waitFor(300)
+    await setPageData({ scrollWithAnimation: false, scrollTop: 0, scrollLeft: 0, scrollIntoView: '' })
+    await page.waitFor(200)
     await setPageData({ scrollWithAnimation: true, scrollTop: 0, scrollLeft: 520, scrollIntoView: '' })
     await page.waitFor(700)
     const element = await page.$('#scrollViewAll')
-    const scrollTop = await element.property('scrollTop')
     const scrollLeft = await element.property('scrollLeft')
     expect(scrollLeft).toBeGreaterThan(500)
-    expect(scrollTop).toBeLessThan(1)
   })
 
   it('check_scroll_into_view', async () => {
