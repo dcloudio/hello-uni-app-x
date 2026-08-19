@@ -13,7 +13,7 @@ const WAIT_FOR_RELEASE = 800
 
 describe('template-swipe-card-stack', () => {
   // TODO: 小程序端待补充适配后放开。
-  if (isMP || (isHarmony && isPad)) {
+  if (isMP) {
     it('skip', () => {
       expect(1).toBe(1)
     })
