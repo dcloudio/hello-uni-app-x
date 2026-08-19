@@ -32,13 +32,12 @@
         style="padding-left: 10px;padding-top: 10px;padding-right: 10px;">播放倍率(Web/HarmonyOS 不支持)</text>
       <radio-group class="uni-row radio-group" @change="playbackRateChange"
         style="flex-wrap: wrap;padding: 10px;">
-        <radio value="0.5" style="margin-right: 3px">0.5
-        </radio>
-        <radio value="0.8" style="margin-right: 3px">0.8</radio>
-        <radio value="1.0" style="margin-right: 3px" :checked="data.playbackRateChecked">1.0</radio>
-        <radio value="1.25" style="margin-right: 3px">1.25</radio>
-        <radio value="1.5" style="margin-right: 3px">1.5</radio>
-        <radio value="2.0">2.0</radio>
+        <view style="margin-right: 3px"><radio value="0.5" /><text>0.5</text></view>
+        <view style="margin-right: 3px"><radio value="0.8" /><text>0.8</text></view>
+        <view style="margin-right: 3px"><radio value="1.0" :checked="data.playbackRateChecked" /><text>1.0</text></view>
+        <view style="margin-right: 3px"><radio value="1.25" /><text>1.25</text></view>
+        <view style="margin-right: 3px"><radio value="1.5" /><text>1.5</text></view>
+        <view><radio value="2.0" /><text>2.0</text></view>
       </radio-group>
 
       <view class="uni-title">
@@ -121,6 +120,14 @@
     onWaitingTest: false
   } as DataType)
 
+  const updateVolumeFromAudioContext = () => {
+    const volume = data._audioContext!.volume
+    // 避免拿到空值/无效值时 加音量计算出 NaN
+    if (typeof volume === 'number' && !isNaN(volume)) {
+      data.volume = volume
+    }
+  }
+
   const position = computed(() : number => {
     return data.isPlayEnd ? 0 : data.currentTime;
   })
@@ -143,7 +150,7 @@
       data.isCanplay = true;
       // #ifdef MP
       // 微信小程序安卓端过早的时机获取的volume为undefine，改为在此处获取
-      data.volume = data._audioContext!.volume;
+      updateVolumeFromAudioContext()
       // #endif
       // 当音频可以播放时，获取缓冲信息
       data.buffered = data._audioContext!.buffered;
@@ -306,7 +313,7 @@
   onReady(() => {
     data._audioContext = uni.createInnerAudioContext();
     data._audioContext!.src = audioUrl;
-    data.volume = data._audioContext!.volume;
+    updateVolumeFromAudioContext()
     onCanplay()
     data._audioContext!.onPlay(() => {
       data.isPaused = false;

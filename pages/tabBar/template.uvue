@@ -1,8 +1,8 @@
 <template>
-  <!-- #ifdef APP -->
+  <!-- #ifdef APP && !VUE3-VAPOR -->
   <scroll-view style="flex: 1;" enable-back-to-top="true">
   <!-- #endif -->
-    <view class="uni-container" :class="isDarkMode ? 'theme-dark' : 'theme-light'">
+    <view class="uni-container uni-theme-root">
       <view v-if="!hasLeftWin" class="uni-header-logo">
         <image class="uni-header-image" src="/static/templateIndex.png"></image>
       </view>
@@ -38,7 +38,7 @@
         </template>
       </uni-collapse>
     </view>
-  <!-- #ifdef APP -->
+  <!-- #ifdef APP && !VUE3-VAPOR -->
   </scroll-view>
   <!-- #endif -->
 </template>
@@ -119,6 +119,7 @@
       pages: [] as Page[],
     },
     // #endif
+    // #ifndef MP-ALIPAY
     {
       id: 'long-list',
       url: 'long-list',
@@ -142,12 +143,16 @@
           url: 'banner-waterfall-nested-scroll'
         },
         // #endif
+        // #ifndef MP-ALIPAY
         {
           name: '带搜索框的分栏长列表',
           url: 'search-header-long-list'
         }
+        // #endif
       ] as Page[],
     },
+    // #endif
+    // #ifndef MP-ALIPAY
     {
       id: 'news-feed-list',
       url: 'news-feed-list',
@@ -155,7 +160,8 @@
       open: false,
       pages: [] as Page[],
     },
-    // #ifdef APP || WEB
+    // #endif
+    // #ifdef APP && VUE3-VAPOR || WEB
     {
       id: 'list-delete-swipe-batch',
       url: 'list-delete-swipe-batch',
@@ -165,6 +171,7 @@
     },
     // #endif
     // #ifndef VUE3-VAPOR
+    // #ifndef MP-ALIPAY
     {
       id: 'batch-load-long-list',
       url: 'batch-load-long-list',
@@ -172,6 +179,7 @@
       open: false,
       pages: [] as Page[],
     },
+    // #endif
     {
       id: 'recycle-long-list',
       url: 'recycle-long-list',
@@ -219,13 +227,15 @@
       pages: [] as Page[],
     },
     // #endif
-	    {
-	      id: 'keyboard-adjust',
-	      url: 'keyboard-adjust',
-	      name: '输入框上推示例',
-	      open: false,
-	      pages: [] as Page[],
-	    },
+    // #ifndef MP-ALIPAY
+    {
+      id: 'keyboard-adjust',
+      url: 'keyboard-adjust',
+      name: '输入框上推示例',
+      open: false,
+      pages: [] as Page[],
+    },
+    // #endif
     {
       id: 'scroll-fade-navbar',
       url: 'scroll-fade-navbar',
@@ -270,6 +280,7 @@
       open: false,
       pages: [] as Page[],
     },
+    // #ifndef MP-ALIPAY
     {
       id: 'shopping-cart-animation',
       url: 'shopping-cart-animation',
@@ -277,6 +288,7 @@
       open: false,
       pages: [] as Page[],
     },
+    // #endif
     // #ifdef APP && !VUE3-VAPOR
     {
       id: 'calendar',
@@ -291,6 +303,15 @@
       id: 'calendar',
       url: 'calendar-vapor',
       name: '日历',
+      open: false,
+      pages: [] as Page[],
+    },
+    // #endif
+    // #ifdef WEB || MP-WEIXIN || (APP && VUE3-VAPOR)
+    {
+      id: 'echarts-miniprogram',
+      url: 'echarts-miniprogram',
+      name: 'eCharts 小程序版',
       open: false,
       pages: [] as Page[],
     },
@@ -342,9 +363,6 @@
   })
   const leftWinActive = computed(() : string => {
     return state.leftWinActive.split('/')[3]
-  })
-  const isDarkMode = computed(() : boolean => {
-    return state.isDarkMode
   })
   const netless = computed(() : boolean => {
     return state.netless
