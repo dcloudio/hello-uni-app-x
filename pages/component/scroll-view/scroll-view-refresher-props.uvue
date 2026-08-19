@@ -106,22 +106,27 @@
     value : string,
   }
 
+  // #ifdef APP-ANDROID && VUE3-VAPOR
   type AndroidRefresherColorOption = {
     key : string,
     label : string,
     value : string | null,
   }
+  // #endif
 
   const items = ref<Item[]>([])
   const bounces = ref(true)
   const refresherEnabled = ref(true)
   const refresherTriggered = ref(false)
+  // #ifdef APP-ANDROID && VUE3-VAPOR
   const androidOverscroll = ref(false)
   const androidRefresherColor = ref("#000000" as string | null)
+  // #endif
   const refresherRefreshCount = ref(0)
   const refresherThreshold = ref(45)
   const refresherDefaultStyle = ref("black")
   const refresherBackground = ref("transparent")
+  // #ifdef APP-ANDROID && VUE3-VAPOR
   const androidRefresherColorOptions : AndroidRefresherColorOption[] = [
     {
       key: "unset",
@@ -149,6 +154,7 @@
       value: "#00aa00"
     }
   ]
+  // #endif
   const refresherBackgroundOptions : RefresherBackgroundOption[] = [
     {
       label: "透明",
@@ -209,6 +215,7 @@
     }
   }
 
+  // #ifdef APP-ANDROID && VUE3-VAPOR
   function handleAndroidOverscrollChange() {
     androidOverscroll.value = !androidOverscroll.value;
   }
@@ -224,6 +231,7 @@
   function getAndroidRefresherColorBinding() : any {
     return androidRefresherColor.value
   }
+  // #endif
 
   function handleBouncesChange() {
     bounces.value = !bounces.value
@@ -261,6 +269,7 @@
   }
 
   // 自动化测试专用
+  // #ifdef APP-ANDROID && VUE3-VAPOR
   function toggleAndroidOverscrollForTest() {
     handleAndroidOverscrollChange()
   }
@@ -274,6 +283,7 @@
   function setAndroidRefresherColorForTest(value : string | null) {
     androidRefresherColor.value = value
   }
+  // #endif
 
   // 自动化测试专用
   function setRefresherEnabledForTest(value : boolean) {
@@ -282,6 +292,7 @@
   }
 
   // 自动化测试专用
+  // #ifdef APP-ANDROID && VUE3-VAPOR
   function getAndroidOverscrollForTest() : boolean {
     return androidOverscroll.value
   }
@@ -290,6 +301,7 @@
   function getAndroidRefresherColorForTest() : string | null {
     return androidRefresherColor.value
   }
+  // #endif
 
   // 自动化测试专用
   function getRefresherRefreshCountForTest() : number {
@@ -303,8 +315,10 @@
 
   // 自动化测试专用
   function resetAndroidOverscrollForTest() {
+    // #ifdef APP-ANDROID && VUE3-VAPOR
     androidOverscroll.value = false
     androidRefresherColor.value = "#000000"
+    // #endif
     refresherEnabled.value = true
     refresherTriggered.value = false
     refresherRefreshCount.value = 0
@@ -312,14 +326,16 @@
 
   defineExpose({
     getBoundingClientRectForTest,
-    getAndroidRefresherColorForTest,
-    getAndroidOverscrollForTest,
     getRefresherRefreshCountForTest,
     resetAndroidOverscrollForTest,
+    setRefresherEnabledForTest,
+    // #ifdef APP-ANDROID && VUE3-VAPOR
+    getAndroidRefresherColorForTest,
+    getAndroidOverscrollForTest,
     setAndroidRefresherColorForTest,
     setAndroidOverscrollForTest,
-    setRefresherEnabledForTest,
     toggleAndroidOverscrollForTest,
+    // #endif
   })
 </script>
 
