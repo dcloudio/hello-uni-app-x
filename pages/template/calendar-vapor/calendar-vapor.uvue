@@ -28,11 +28,10 @@
 			class="calendar-swiper"
 			:circular="true"
 			:current="swiperCurrent"
-			:style="calendarSizeStyle"
 			@change="onSwiperChange"
 		>
-			<swiper-item v-for="(item, index) in swiperItems" :key="`${item.year}-${item.month}`" class="calendar-swiper-item" :style="calendarSizeStyle">
-				<view :id="'calendar-grid-' + index" class="calendar-grid" :style="calendarSizeStyle" @click="onCalendarClick">
+			<swiper-item v-for="(item, index) in swiperItems" :key="`${item.year}-${item.month}`" class="calendar-swiper-item">
+				<view :id="'calendar-grid-' + index" class="calendar-grid" @click="onCalendarClick">
 					<text flatten
 						v-for="(day, dayIndex) in item.days"
 						:key="dayIndex"
@@ -121,10 +120,6 @@
 	const calendarWidth = ref(uni.getWindowInfo().windowWidth)
 
 	let lastItemIndex = 1;  // 初始显示的是 index 1
-
-	const calendarSizeStyle = computed(() : string => {
-		return `width: ${calendarWidth.value}px; height: ${calendarHeight}px;`
-	})
 
 	function updateCalendarSize(width : number) {
 		const nextWidth = Math.floor(width)
@@ -477,14 +472,6 @@
 	selectedDate.value = `${today.getFullYear()}-${(today.getMonth() + 1).toString().padStart(2, '0')}-${today.getDate().toString().padStart(2, '0')}`
 	initSwiperItems()
 
-	onReady(() => {
-		updateCalendarSize(uni.getWindowInfo().windowWidth)
-	})
-
-	onResize((options : OnResizeOptions) => {
-		updateCalendarSize(options.size.windowWidth)
-	})
-
   // 自动化测试
 	function jest_getState() : CalendarVaporState {
 		const currentItem = swiperItems.value[lastItemIndex]
@@ -625,14 +612,9 @@
 		background-color: var(--list-background-color, #ffffff);
 	}
 
-	/* .calendar-swiper-item {
-		height: 420px;
-	} */
-
 	.calendar-grid {
 		flex-direction: row;
 		flex-wrap: wrap;
-		/* height: 420px; */
 	}
 
 	.day-text {
