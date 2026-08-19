@@ -81,6 +81,11 @@
         <text id="varImportantText" class="important_var_text_1 important_var_text_2 important_var_text">变量值包含 !important</text>
       </view>
     </view>
+    <view class="use_computed_style_suite">
+      <text class="use_computed_style_title">useComputedStyle 颜色测试</text>
+      <text class="use_computed_style_desc">在 use-computed-style 中使用 css 变量时，background-color 对应的 value 应为 #ff0000。</text>
+      <vucs class="use-computed-style-red use_computed_style_stage" @colorchange="updateUseComputedStyleBackgroundColor"></vucs>
+    </view>
   </view>
 
   <!-- #ifdef APP && !VUE3-VAPOR -->
@@ -88,6 +93,11 @@
   <!-- #endif -->
 </template>
 <script setup lang="uts">
+  import vucs from './variable-use-computed-style.uvue'
+
+  const data = reactive({
+    useComputedStyleBackgroundColor: ''
+  })
 
   const var_bind = ref("var_1_bind_1")
   const var_v_if = ref(false)
@@ -158,6 +168,14 @@
       nested_paren_fallback_state_text.value = "变量生效：红色"
     }
   }
+
+  const updateUseComputedStyleBackgroundColor = (backgroundColor: string) => {
+    data.useComputedStyleBackgroundColor = backgroundColor
+  }
+
+  defineExpose({
+    data
+  })
 </script>
 
 <style>
@@ -406,5 +424,34 @@
   .important_var_text {
     color: var(--important-color);
     font-size: 16px;
+  }
+
+  .use_computed_style_suite {
+    margin-top: 24px;
+    padding: 12px;
+    border: 1px solid var(--border-color, #d0d7de);
+    background-color: var(--list-background-color, #f6f8fa);
+  }
+
+  .use_computed_style_title {
+    font-size: 16px;
+    font-weight: bold;
+    color: var(--text-color, #333333);
+  }
+
+  .use_computed_style_desc {
+    margin-top: 6px;
+    margin-bottom: 8px;
+    color: var(--active-color, #57606a);
+    font-size: 13px;
+  }
+
+  .use_computed_style_stage {
+    padding: 8px;
+  }
+
+  .use-computed-style-red {
+    --color-red: #ff0000;
+    background-color: var(--color-red);
   }
 </style>
