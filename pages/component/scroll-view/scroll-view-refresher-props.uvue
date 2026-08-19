@@ -8,10 +8,10 @@
         :refresher-default-style="refresherDefaultStyle" :refresher-background="refresherBackground"
         <!-- #ifdef APP-ANDROID && VUE3-VAPOR -->
         :android-overscroll="androidOverscroll"
+        :android-refresher-color="getAndroidRefresherColorBinding()"
         <!-- #endif -->
-        :refresher-triggered="refresherTriggered" @refresherpulling="refresherpulling"
-        @refresherrefresh="refresherrefresh" @refresherrestore="refresherrestore" @refresherabort="refresherabort"
-        style="width: 100%;height: 100%;">
+        :refresher-triggered="refresherTriggered" @refresherpulling="refresherpulling" @refresherrefresh="refresherrefresh"
+        @refresherrestore="refresherrestore" @refresherabort="refresherabort" style="width: 100%;height: 100%;">
         <view class="item" :id="item.id" v-for="(item,_) in items">
           <text class="uni-text">{{item.label}}</text>
         </view>
@@ -41,6 +41,17 @@
       <view class="uni-list-cell uni-list-cell-padding">
         <text>是否开启弹簧回弹效果</text>
         <switch :checked="androidOverscroll" @change="handleAndroidOverscrollChange"></switch>
+      </view>
+
+      <view class="uni-list-cell-padding">
+        <text>设置默认下拉刷新前景色</text>
+        <text class="refresher-background-value">当前值：{{ androidRefresherColor == null ? '未设置' : androidRefresherColor }}</text>
+        <radio-group class="refresher-background-group" @change="handleAndroidRefresherColorChange">
+          <view v-for="(option, _) in androidRefresherColorOptions" class="refresher-background-radio">
+            <radio :value="option.key" :checked="androidRefresherColor == option.value" :disabled="!refresherEnabled" />
+            <text>{{ option.label }}</text>
+          </view>
+        </radio-group>
       </view>
       <!-- #endif -->
 
@@ -95,15 +106,49 @@
     value : string,
   }
 
+  type AndroidRefresherColorOption = {
+    key : string,
+    label : string,
+    value : string | null,
+  }
+
   const items = ref<Item[]>([])
   const bounces = ref(true)
   const refresherEnabled = ref(true)
   const refresherTriggered = ref(false)
   const androidOverscroll = ref(false)
+  const androidRefresherColor = ref("#000000" as string | null)
   const refresherRefreshCount = ref(0)
   const refresherThreshold = ref(45)
   const refresherDefaultStyle = ref("black")
   const refresherBackground = ref("transparent")
+  const androidRefresherColorOptions : AndroidRefresherColorOption[] = [
+    {
+      key: "unset",
+      label: "不设置",
+      value: null
+    },
+    {
+      key: "black",
+      label: "黑色",
+      value: "#000000"
+    },
+    {
+      key: "blue",
+      label: "蓝色",
+      value: "#0000ff"
+    },
+    {
+      key: "red",
+      label: "红色",
+      value: "#ff0000"
+    },
+    {
+      key: "green",
+      label: "绿色",
+      value: "#00aa00"
+    }
+  ]
   const refresherBackgroundOptions : RefresherBackgroundOption[] = [
     {
       label: "透明",
@@ -168,6 +213,18 @@
     androidOverscroll.value = !androidOverscroll.value;
   }
 
+  function handleAndroidRefresherColorChange(event : UniRadioGroupChangeEvent) {
+    const selectedKey = event.detail.value
+    const option = androidRefresherColorOptions.find(item => item.key == selectedKey)
+    if (option != null) {
+      androidRefresherColor.value = option.value
+    }
+  }
+
+  function getAndroidRefresherColorBinding() : any {
+    return androidRefresherColor.value
+  }
+
   function handleBouncesChange() {
     bounces.value = !bounces.value
   }
@@ -214,6 +271,11 @@
   }
 
   // 自动化测试专用
+  function setAndroidRefresherColorForTest(value : string | null) {
+    androidRefresherColor.value = value
+  }
+
+  // 自动化测试专用
   function setRefresherEnabledForTest(value : boolean) {
     refresherTriggered.value = false
     refresherEnabled.value = value
@@ -222,6 +284,11 @@
   // 自动化测试专用
   function getAndroidOverscrollForTest() : boolean {
     return androidOverscroll.value
+  }
+
+  // 自动化测试专用
+  function getAndroidRefresherColorForTest() : string | null {
+    return androidRefresherColor.value
   }
 
   // 自动化测试专用
@@ -237,6 +304,7 @@
   // 自动化测试专用
   function resetAndroidOverscrollForTest() {
     androidOverscroll.value = false
+    androidRefresherColor.value = "#000000"
     refresherEnabled.value = true
     refresherTriggered.value = false
     refresherRefreshCount.value = 0
@@ -244,9 +312,11 @@
 
   defineExpose({
     getBoundingClientRectForTest,
+    getAndroidRefresherColorForTest,
     getAndroidOverscrollForTest,
     getRefresherRefreshCountForTest,
     resetAndroidOverscrollForTest,
+    setAndroidRefresherColorForTest,
     setAndroidOverscrollForTest,
     setRefresherEnabledForTest,
     toggleAndroidOverscrollForTest,
