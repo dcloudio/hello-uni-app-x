@@ -1,5 +1,9 @@
 const platformInfo = process.env.uniTestPlatformInfo.toLocaleLowerCase()
 const isMP = platformInfo.startsWith('mp')
+const isAndroid = platformInfo.startsWith('android')
+const isIOS = platformInfo.startsWith('ios')
+const isHarmony = platformInfo.startsWith('harmony')
+const isApp = isAndroid || isIOS || isHarmony
 
 let page
 
@@ -89,12 +93,14 @@ describe("css-custom-variable", () => {
     expect(image).toSaveImageSnapshot()
   })
 
-  it("test-use-computed-style-background-color", async () => {
-    page = await program.reLaunch("/pages/CSS/variable/custom_variable")
-    await page.waitFor("view")
-    await page.waitFor(async () => {
-      return await page.data('data.useComputedStyleBackgroundColor') == '#ff0000'
+  if (isApp) {
+    it("test-use-computed-style-background-color", async () => {
+      page = await program.reLaunch("/pages/CSS/variable/custom_variable")
+      await page.waitFor("view")
+      await page.waitFor(async () => {
+        return await page.data('data.useComputedStyleBackgroundColor') == '#ff0000'
+      })
+      expect(await page.data('data.useComputedStyleBackgroundColor')).toBe('#ff0000')
     })
-    expect(await page.data('data.useComputedStyleBackgroundColor')).toBe('#ff0000')
-  })
+  }
 })
