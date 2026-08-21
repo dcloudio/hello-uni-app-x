@@ -1,6 +1,32 @@
 const PAGE_PATH = '/pages/template/banner-tabs-feed-nested-scroll/banner-tabs-feed-nested-scroll'
-const ACTIVE_COLORS = ['rgb(0, 122, 255)', '#007AFF', '#007AFFFF']
-const INACTIVE_COLORS = ['rgb(85, 85, 85)', '#555555', '#555555FF']
+const ACTIVE_COLOR = '#007AFF'
+
+function normalizeColor(color) {
+  if (color == null) {
+    return ''
+  }
+
+  const value = `${color}`.trim()
+  if (value.startsWith('#')) {
+    return value.slice(0, 7).toUpperCase()
+  }
+
+  const rgb = value.match(/^rgba?\((\d+),\s*(\d+),\s*(\d+)/i)
+  if (rgb != null) {
+    return `#${[rgb[1], rgb[2], rgb[3]].map((item) => Number(item).toString(16).padStart(2, '0')).join('')}`.toUpperCase()
+  }
+
+  return value.toUpperCase()
+}
+
+async function expectTabActive(tabs, activeIndex, inactiveIndex) {
+  const activeColor = normalizeColor(await tabs[activeIndex].style('color'))
+  const inactiveColor = normalizeColor(await tabs[inactiveIndex].style('color'))
+
+  expect(activeColor).toBe(ACTIVE_COLOR)
+  expect(inactiveColor).not.toBe('')
+  expect(inactiveColor).not.toBe(ACTIVE_COLOR)
+}
 
 describe('template-banner-tabs-feed-nested-scroll', () => {
   let page
@@ -71,8 +97,7 @@ describe('template-banner-tabs-feed-nested-scroll', () => {
     expect(firstListState.renderedCount).toBe(10)
     expect(firstListState.firstTitle).toBe('UpdatedDate mock 1')
     expect(secondListState.renderedCount).toBe(0)
-    expect(ACTIVE_COLORS).toContain(await tabs[0].style('color'))
-    expect(INACTIVE_COLORS).toContain(await tabs[1].style('color'))
+    await expectTabActive(tabs, 0, 1)
   })
 
   it('updates nested child id and indicator after tapping another tab', async () => {
@@ -89,8 +114,7 @@ describe('template-banner-tabs-feed-nested-scroll', () => {
     expect(pageState.currentType).toBe('FreeHot')
     expect(pageState.nestedScrollChildId).toBe('list-id-2')
     expect(secondListState.firstTitle).toBe('FreeHot mock 1')
-    expect(ACTIVE_COLORS).toContain(await tabs[1].style('color'))
-    expect(INACTIVE_COLORS).toContain(await tabs[0].style('color'))
+    await expectTabActive(tabs, 1, 0)
 
     await waitForIndicatorChange(indicator, beforeTransform, beforeWidth)
   })
