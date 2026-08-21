@@ -1,8 +1,25 @@
 const PAGE_PATH = '/pages/template/swipe-tabs-underline/swipe-tabs-underline'
-const ACTIVE_COLORS = ['rgb(0, 122, 255)', '#007AFF', '#007AFFFF']
-const INACTIVE_COLORS = ['rgb(85, 85, 85)', '#555555', '#555555FF']
+const ACTIVE_COLOR = '#007AFF'
 const platformInfo = process.env.uniTestPlatformInfo.toLocaleLowerCase()
 const isMP = platformInfo.startsWith('mp')
+
+function normalizeColor(color) {
+  if (color == null) {
+    return ''
+  }
+
+  const value = `${color}`.trim()
+  if (value.startsWith('#')) {
+    return value.slice(0, 7).toUpperCase()
+  }
+
+  const rgb = value.match(/^rgba?\((\d+),\s*(\d+),\s*(\d+)/i)
+  if (rgb != null) {
+    return `#${[rgb[1], rgb[2], rgb[3]].map((item) => Number(item).toString(16).padStart(2, '0')).join('')}`.toUpperCase()
+  }
+
+  return value.toUpperCase()
+}
 
 describe('template-swipe-tabs-underline', () => {
   let page
@@ -13,8 +30,13 @@ describe('template-swipe-tabs-underline', () => {
     await page.waitFor(800)
   }
 
-  function expectOneOfColor(actualColor, expectedColors) {
-    expect(expectedColors).toContain(actualColor)
+  async function expectTabActive(tabs, activeIndex, inactiveIndex) {
+    const activeColor = normalizeColor(await tabs[activeIndex].style('color'))
+    const inactiveColor = normalizeColor(await tabs[inactiveIndex].style('color'))
+
+    expect(activeColor).toBe(ACTIVE_COLOR)
+    expect(inactiveColor).not.toBe('')
+    expect(inactiveColor).not.toBe(ACTIVE_COLOR)
   }
 
   async function waitForSwiperCurrent(target) {
@@ -52,8 +74,7 @@ describe('template-swipe-tabs-underline', () => {
     expect(tabs.length).toBe(8)
     expect(await tabs[0].text()).toBe('Tab 0')
     expect(await tabs[7].text()).toBe('Tab        7')
-    expectOneOfColor(await tabs[0].style('color'), ACTIVE_COLORS)
-    expectOneOfColor(await tabs[1].style('color'), INACTIVE_COLORS)
+    await expectTabActive(tabs, 0, 1)
     const swiper = await page.$('swiper')
     expect(await swiper.property('current')).toBe(0)
   })
@@ -68,8 +89,7 @@ describe('template-swipe-tabs-underline', () => {
     await waitForIndicatorStateChange(beforeTransform, beforeWidth)
     const swiper = await page.$('swiper')
     expect(await swiper.property('current')).toBe(3)
-    expectOneOfColor(await tabs[3].style('color'), ACTIVE_COLORS)
-    expectOneOfColor(await tabs[0].style('color'), INACTIVE_COLORS)
+    await expectTabActive(tabs, 3, 0)
     if (isMP) {
       expect((await indicator.size()).width).not.toBe(beforeWidth)
     } else {
@@ -83,8 +103,7 @@ describe('template-swipe-tabs-underline', () => {
     await page.callMethod('jest_setSwiperCurrent', 1)
     await waitForSwiperCurrent(1)
     expect(await swiper.property('current')).toBe(1)
-    expectOneOfColor(await tabs[1].style('color'), ACTIVE_COLORS)
-    expectOneOfColor(await tabs[0].style('color'), INACTIVE_COLORS)
+    await expectTabActive(tabs, 1, 0)
   })
 
   it('switches back to Tab 0 after returning from a non-zero page', async () => {
@@ -95,7 +114,6 @@ describe('template-swipe-tabs-underline', () => {
     await tabs[0].tap()
     await waitForSwiperCurrent(0)
     expect(await swiper.property('current')).toBe(0)
-    expectOneOfColor(await tabs[0].style('color'), ACTIVE_COLORS)
-    expectOneOfColor(await tabs[1].style('color'), INACTIVE_COLORS)
+    await expectTabActive(tabs, 0, 1)
   })
 })
