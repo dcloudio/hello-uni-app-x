@@ -1,9 +1,10 @@
 const PAGE_PATH = '/pages/component/web-view/web-view-associative-container'
 const platformInfo = process.env.uniTestPlatformInfo.toLocaleLowerCase()
 const isHarmony = platformInfo.startsWith('harmony')
+const isAndroid = platformInfo.startsWith('android')
 
 describe('web-view-associative-container', () => {
-  if (!isHarmony) {
+  if (!isHarmony && !isAndroid) {
     it('skip', () => {
       expect(1).toBe(1)
     })
