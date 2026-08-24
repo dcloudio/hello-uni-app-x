@@ -1,0 +1,151 @@
+<template>
+  <view ref="pageRef" class="page">
+    <text class="title  element-bottom">CSS calc</text>
+
+    <view class="track ">
+      <view ref="switchRef" class="basic-case">
+        <text class="case-text">{{ calcMode ? '50% / 2 + 24px' : '375rpx' }}</text>
+      </view>
+    </view>
+    <button class="switch-button element-bottom" size="mini" @click="toggleCalcValue">切换 calc / 375rpx</button>
+
+    <view class="variable-row  element-bottom">
+      <view class="variable-case">
+        <text class="case-text">var * 2</text>
+      </view>
+      <button size="mini" @click="toggleVariable">切换变量</button>
+    </view>
+
+    <view class="safe-area-case  element-bottom">
+      <text class="safe-area-text" style="background-color: #1f9d68;">safe area</text>
+    </view>
+
+    <view class="rpx-test element-bottom" style="background-color: #2878d0;">
+      <text style="font-size: 12px;color: #ffffff;">width:calc(375rpx + 50% - 12px);</text>
+    </view>
+
+    <view class="padding-test element-bottom" style="background-color: #2878d0;">
+      <text style="font-size: 12px;color: #ffffff;background-color: #1f9d68;">padding: calc(10px);</text>
+    </view>
+
+    <view class="element-bottom" style="background-color: #2878d0;">
+      <text class="margin-test" style="font-size: 12px;color: #ffffff;background-color: #1f9d68;">margin: calc(var(--calc-base) + 2px);</text>
+    </view>
+
+  </view>
+</template>
+
+<script setup lang="uts">
+  const pageRef = ref(null as UniElement | null)
+  const switchRef = ref(null as UniElement | null)
+  const calcMode = ref(true)
+  let expanded = false
+
+  const toggleCalcValue = () => {
+    calcMode.value = !calcMode.value
+    switchRef.value?.style.setProperty(
+      'width',
+      calcMode.value ? 'calc(50% / 2 + 24px)' : '375rpx'
+    )
+  }
+
+  const toggleVariable = () => {
+    expanded = !expanded
+    pageRef.value?.style.setProperty('--calc-base', expanded ? '48px' : '28px')
+  }
+</script>
+
+<style>
+  .page {
+    --calc-base: 28px;
+    flex: 1;
+    padding: 12px;
+    background-color: #f4f5f7;
+  }
+
+  .element-bottom {
+    margin-bottom: 12px;
+  }
+
+  .title {
+    font-size: 18px;
+    font-weight: 600;
+    color: #202124;
+  }
+
+  .track {
+    width: 100%;
+    height: 40px;
+    background-color: #dfe3e8;
+  }
+
+  .switch-button {
+    margin-top: 6px;
+  }
+
+  .basic-case {
+    width: calc(50% / 2 + 24px);
+    height: calc((12px + 8px) * 2);
+    align-items: center;
+    justify-content: center;
+    background-color: #2878d0;
+  }
+
+  .variable-row {
+    flex-direction: row;
+    align-items: center;
+  }
+
+  .variable-case {
+    width: calc(var(--calc-base) * 2);
+    height: calc(var(--calc-base) + 12px);
+    margin-right: 12px;
+    align-items: center;
+    justify-content: center;
+    background-color: #2878d0;
+  }
+
+  .case-text,
+  .safe-area-text {
+    font-size: 12px;
+    color: #ffffff;
+  }
+
+  .safe-area-case {
+    width: 100%;
+    height: calc(var(--uni-safe-area-inset-top) + var(--uni-safe-area-inset-bottom) + 48px);
+    padding-top: calc(var(--uni-safe-area-inset-top) + 6px);
+    padding-right: calc(var(--uni-safe-area-inset-right) + 6px);
+    padding-bottom: calc(var(--uni-safe-area-inset-bottom) + 6px);
+    padding-left: calc(var(--uni-safe-area-inset-left) + 6px);
+    background-color: #2878d0;
+    margin-bottom: 12px;
+  }
+
+  .fixed-test {
+    position: fixed;
+    height: 60px;
+    width: 100%;
+    background-color: #2878d0;
+    top: calc(100% - 70px);
+  }
+
+  .rpx-test {
+    width:calc(375rpx + 50% - 12px);
+  }
+
+  .border-test {
+    border-width: calc(80px + 5px);
+    border-style: solid;
+    border-color: darkred;
+  }
+
+  .padding-test {
+    background-color: #dfe3e8;
+    padding: calc(10px);
+  }
+
+  .margin-test {
+    margin: calc(var(--calc-base) + 2px);
+  }
+</style>
