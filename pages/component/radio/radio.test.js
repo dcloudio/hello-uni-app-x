@@ -1,5 +1,6 @@
 const platformInfo = process.env.uniTestPlatformInfo.toLocaleLowerCase()
 const isMP = platformInfo.startsWith('mp')
+const isMpAlipay = platformInfo === 'mp-alipay'
 const isHarmony = platformInfo.startsWith('harmony')
 const isIOS = platformInfo.startsWith('ios')
 const isAndroid = platformInfo.startsWith('android')
@@ -36,14 +37,17 @@ describe('Radio.uvue', () => {
     const radioElements = await page.$$('.radio')
     expect(radioElements.length).toBe(12)
   })
-  it('text', async () => {
-    const radio = await page.$('.r1')
-    expect(await radio.text()).toEqual('未选中')
-    await setPageData({
-      text: 'not selected'
+  // Lyra 原生 radio 当前不暴露内部文本，后续支持后恢复支付宝上的 text 测试。
+  if (!isMpAlipay) {
+    it('text', async () => {
+      const radio = await page.$('.r1')
+      expect(await radio.text()).toEqual('未选中')
+      await setPageData({
+        text: 'not selected'
+      })
+      expect(await radio.text()).toEqual('not selected')
     })
-    expect(await radio.text()).toEqual('not selected')
-  })
+  }
   if(!isMP) {
     // TODO property('checked')应取到实际显示的值（微信小程序）还是绑定的值（web、app）
     it('checked', async () => {
