@@ -1,11 +1,14 @@
 const platformInfo = process.env.uniTestPlatformInfo.toLocaleLowerCase()
 const isMP = platformInfo.startsWith('mp')
 const isApp = platformInfo.startsWith('android') || platformInfo.startsWith('ios') || platformInfo.startsWith('harmony')
+const isHarmony = platformInfo.startsWith('harmony')
 const isVapor = process.env.UNI_APP_X_DOM2 === 'true'
 
 describe('component-native-scroll-view-props-direction-all', () => {
-  if (!isApp || !isVapor || isMP) {
-    it('only supports app vapor', () => {
+  // 鸿蒙 NativeNode 的 ARKUI_SCROLL_DIRECTION_FREE 无法稳定应用 NODE_SCROLL_OFFSET 双轴偏移。
+  // 鸿蒙官方问题单：https://developer.huawei.com/consumer/cn/support/feedback/#/ticketDetail?ticketNo=P30408
+  if (!isApp || !isVapor || isMP || isHarmony) {
+    it('only supports non-Harmony app vapor', () => {
       expect(1).toBe(1)
     })
     return
