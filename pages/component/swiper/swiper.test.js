@@ -7,6 +7,8 @@ describe('test swiper', () => {
   const isAndroid = platformInfo.startsWith('android')
   const isMpAlipay = platformInfo === 'mp-alipay'
   const isDom2 = process.env.UNI_APP_X_DOM2 === "true"
+  // 支付宝 Lyra Web 模拟器更新 current 后不会触发 change 事件，待模拟器支持后恢复该事件校验。
+  const checkCurrentIt = isMpAlipay ? it.skip : it
 
   let page;
   const detailResWithCurrentItemId = {
@@ -46,7 +48,7 @@ describe('test swiper', () => {
     });
   }
 
-  it('check current', async () => {
+  checkCurrentIt('check current', async () => {
     if(isMP) {
       // 微信小程序表现较为怪异，interval显式的设置非0的情况下，会无视autoplay属性。interval默认值5000
       await page.setData({

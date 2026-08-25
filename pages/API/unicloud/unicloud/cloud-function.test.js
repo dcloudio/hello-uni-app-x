@@ -1,9 +1,18 @@
 const platformInfo = process.env.uniTestPlatformInfo.toLocaleLowerCase()
 const isAndroid = platformInfo.startsWith('android')
+const isMpAlipay = platformInfo === 'mp-alipay'
 
 const PAGE_PATH = '/pages/API/unicloud/unicloud/cloud-function'
 
 describe('unicloud-call-function', () => {
+  if (isMpAlipay) {
+    // 支付宝 Web 模拟器当前没有可用的 uniCloud 运行环境，配置完成后恢复云函数测试。
+    it('支付宝 Web 模拟器暂不支持 uniCloud', () => {
+      expect(1).toBe(1)
+    })
+    return
+  }
+
   if (isAndroid) {
     it('android 部分模拟器会造成自动化测试 socket 断开', () => {
       expect(1).toBe(1)
