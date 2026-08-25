@@ -24,10 +24,9 @@ describe('web-view-associative-container', () => {
   async function getWebViewPoint() {
     const x = await page.data('data.webviewX')
     const y = await page.data('data.webviewY')
-    const width = await page.data('data.webviewWidth')
     const height = await page.data('data.webviewHeight')
     return {
-      x: x + width / 2,
+      x: x + 20,
       y: y + height / 2
     }
   }
