@@ -1,7 +1,7 @@
 // 仅测试 console.log 时机问题
-import './test-main-console.uts'
+import './test-main-console.ts'
 // #ifdef APP-ANDROID || APP-IOS || WEB || MP-WEIXIN || APP-HARMONY
-import { uniStat } from '@/uni_modules/uni-stat/plugin.uts'
+import { uniStat } from '@/uni_modules/uni-stat/plugin.ts'
 // #endif
 import App from './App.uvue'
 
