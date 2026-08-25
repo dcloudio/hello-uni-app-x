@@ -16,7 +16,7 @@
   </view>
 </template>
 
-<script lang="uts" setup>
+<script lang="ts" setup>
   const title = ref('tababr')
   const hasSetTabBarBadge = ref(false)
   const hasShownTabBarRedDot = ref(false)
