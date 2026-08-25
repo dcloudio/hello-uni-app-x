@@ -42,7 +42,7 @@
 
     <!-- 详情区域：宽屏时，右侧显示-->
     <view v-if="isWideScreen" class="detail-container">
-      <detail
+      <detail-content
         v-if="post_id != '' && title != '' && cover != ''"
         :key="post_id"
         :post_id="post_id"
@@ -62,7 +62,7 @@
    * @optimization: 宽屏模式下预加载首条详情内容，并在切换设备宽度时复用同一套列表和详情数据，减少首屏等待。
    */
   // 导入详情组件，宽屏时，右侧直接展示详情内容
-  import detail from './detail/detail.uvue'
+  import DetailContent from './detail/detail-content.uvue'
 
   type Item = {
     author_name : string,
@@ -201,9 +201,20 @@
 
   function bannerClick(e:UTSJSONObject) {
     // const detail = e;
-    const post_id_val = e.post_id as string;
-    const cover_val = e.cover as string;
-    const title_val = e.title as string;
+    const post_id_val = e.post_id as string
+    const cover_val = e.cover as string
+    const title_val = e.title as string
+
+    // #ifdef MP-ALIPAY
+    if (isWideScreen.value) {
+      post_id.value = post_id_val
+      cover.value = cover_val
+      title.value = title_val
+      currentIndex.value = -1
+      return
+    }
+    // #endif
+
     uni.navigateTo({
       url: '/pages/template/news-feed-list/detail/detail?post_id=' + encodeURIComponent(post_id_val) + "&cover=" + encodeURIComponent(cover_val) + "&title=" + encodeURIComponent(title_val)
     });
