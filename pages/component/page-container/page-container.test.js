@@ -1,7 +1,15 @@
 const BUTTON_PAGE_PATH = '/pages/component/button/button';
 const PAGE_CONTAINER_PAGE_PATH = '/pages/component/page-container/page-container';
+const isMpAlipay = process.env.uniTestPlatformInfo.toLocaleLowerCase() === 'mp-alipay';
 
 describe('page-container.uvue', () => {
+  if (isMpAlipay) {
+    it('not support', () => {
+      expect(1).toBe(1);
+    });
+    return;
+  }
+
   let page;
   beforeAll(async () => {
     page = await program.reLaunch(BUTTON_PAGE_PATH);

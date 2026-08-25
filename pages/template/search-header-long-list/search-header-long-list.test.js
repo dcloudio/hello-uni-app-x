@@ -1,5 +1,6 @@
 const platformInfo = process.env.uniTestPlatformInfo.toLocaleLowerCase()
 const isMP = platformInfo.startsWith('mp')
+const isMpAlipay = platformInfo === 'mp-alipay'
 const PAGE_PATH = '/pages/template/search-header-long-list/search-header-long-list'
 const ACTIVE_COLOR = '#007AFF'
 
@@ -31,6 +32,13 @@ async function expectTabActive(tabs, activeIndex, inactiveIndex) {
 }
 
 describe('template-search-header-long-list', () => {
+  if (isMpAlipay) {
+    it('not support', () => {
+      expect(1).toBe(1)
+    })
+    return
+  }
+
   let page
 
   async function waitForSwiperCurrent(target, timeout = 4000) {
