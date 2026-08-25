@@ -1,6 +1,16 @@
 const PAGE_PATH = '/pages/API/report/report'
+const platformInfo = process.env.uniTestPlatformInfo.toLocaleLowerCase()
+const isMP = platformInfo.startsWith('mp')
+const isHarmony = platformInfo.startsWith('harmony')
 
 describe('uni-stat report', () => {
+  if (isMP || isHarmony) {
+    it('not support', () => {
+      expect(1).toBe(1)
+    })
+    return
+  }
+
   let page = null
 
   beforeAll(async () => {
