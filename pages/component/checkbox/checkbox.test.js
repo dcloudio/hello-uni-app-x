@@ -1,5 +1,6 @@
 const platformInfo = process.env.uniTestPlatformInfo.toLocaleLowerCase()
 const isMP = platformInfo.startsWith('mp')
+const isMpAlipay = platformInfo === 'mp-alipay'
 const isHarmony = platformInfo.startsWith('harmony')
 const isIOS = platformInfo.startsWith('ios')
 const isAndroid = platformInfo.startsWith('android')
@@ -45,12 +46,15 @@ describe('Checkbox.uvue', () => {
     const checkboxElements = await page.$$('.checkbox')
     expect(checkboxElements.length).toBe(12)
   })
-  it('text', async () => {
-    const cb = await page.$('.cb1')
-    expect(await cb.text()).toEqual('未选中')
-    await setPageData({text: 'not selected'})
-    expect(await cb.text()).toEqual('not selected')
-  })
+  // Lyra 原生 checkbox 当前不暴露内部文本，后续支持后恢复支付宝上的 text 测试。
+  if (!isMpAlipay) {
+    it('text', async () => {
+      const cb = await page.$('.cb1')
+      expect(await cb.text()).toEqual('未选中')
+      await setPageData({text: 'not selected'})
+      expect(await cb.text()).toEqual('not selected')
+    })
+  }
   if(isMP) {
     it('disabled', async () => {
       const cb = await page.$('.cb2')
