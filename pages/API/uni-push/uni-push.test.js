@@ -2,9 +2,6 @@ const platformInfo = process.env.uniTestPlatformInfo.toLocaleLowerCase()
 const isWeb = platformInfo.startsWith('web')
 const isMP = platformInfo.startsWith('mp')
 const isHarmony = platformInfo.startsWith('harmony')
-const isMpAlipay = platformInfo === 'mp-alipay'
-// 支付宝 Lyra Web 模拟器不会实际投递 sendPushMessage 消息，保留客户端 ID 及回调注册能力测试。
-const supportsPushMessage = (isWeb || isMP) && !isMpAlipay
 describe('uni-push', () => {
   let page;
   beforeAll(async () => {
@@ -26,7 +23,7 @@ describe('uni-push', () => {
     expect(jestResult.clientId.length).toBe(32);
   });
 
-  if(supportsPushMessage){
+  if(isWeb || isMP){
     // app端需要自定义基座
     // 发送通知消息 | sendPushMessage：成功提示
     it('sendPushMessage', async () => {
@@ -43,7 +40,7 @@ describe('uni-push', () => {
     expect(await page.data('isRegister.state')).toBe(true);
   });
 
-  if(supportsPushMessage){
+  if(isWeb || isMP){
     // 发送通知消息 | sendPushMessage：回调信息
     it('sendPushMessage', async () => {
       await page.callMethod('handleSendPushMessage')
@@ -70,7 +67,7 @@ describe('uni-push', () => {
     expect(await page.data('isRegister.state')).toBe(false);
   });
 
-  if(supportsPushMessage){
+  if(isWeb || isMP){
     // 发送通知消息 | sendPushMessage：成功提示
     it('sendPushMessage', async () => {
       await page.callMethod('handleSendPushMessage')
