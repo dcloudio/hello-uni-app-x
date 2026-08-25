@@ -1,5 +1,6 @@
 const platformInfo = process.env.uniTestPlatformInfo.toLocaleLowerCase()
 const isWeb = platformInfo.startsWith('web')
+const isMpAlipay = platformInfo === 'mp-alipay'
 const isTablet =
   platformInfo.includes('平板') ||
   platformInfo.includes('matepad') ||
@@ -9,6 +10,13 @@ const PAGE_PATH = '/pages/template/news-feed-list/news-feed-list'
 const DETAIL_PAGE_PATH = 'pages/template/news-feed-list/detail/detail'
 
 describe('template-news-feed-list', () => {
+  if (isMpAlipay) {
+    it('not support', () => {
+      expect(1).toBe(1)
+    })
+    return
+  }
+
   let page
 
   async function openListPage(useMockData = false) {

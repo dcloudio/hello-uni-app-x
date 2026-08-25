@@ -1,5 +1,6 @@
 const PAGE_PATH = '/pages/template/banner-tabs-feed-nested-scroll/banner-tabs-feed-nested-scroll'
 const ACTIVE_COLOR = '#007AFF'
+const isMpAlipay = process.env.uniTestPlatformInfo.toLocaleLowerCase() === 'mp-alipay'
 
 function normalizeColor(color) {
   if (color == null) {
@@ -29,6 +30,13 @@ async function expectTabActive(tabs, activeIndex, inactiveIndex) {
 }
 
 describe('template-banner-tabs-feed-nested-scroll', () => {
+  if (isMpAlipay) {
+    it('not support', () => {
+      expect(1).toBe(1)
+    })
+    return
+  }
+
   let page
 
   async function waitForSwiperCurrent(target, timeout = 4000) {
