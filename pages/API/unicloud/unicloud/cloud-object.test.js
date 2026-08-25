@@ -1,6 +1,16 @@
 const PAGE_PATH = '/pages/API/unicloud/unicloud/cloud-object'
+const platformInfo = process.env.uniTestPlatformInfo.toLocaleLowerCase()
+const isMpAlipay = platformInfo === 'mp-alipay'
 
 describe('unicloud-import-object', () => {
+  if (isMpAlipay) {
+    // 支付宝 Web 模拟器当前没有可用的 uniCloud 运行环境，配置完成后恢复云对象测试。
+    it('支付宝 Web 模拟器暂不支持 uniCloud', () => {
+      expect(1).toBe(1)
+    })
+    return
+  }
+
   let page
   beforeAll(async () => {
     page = await program.reLaunch(PAGE_PATH)

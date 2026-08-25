@@ -2,8 +2,17 @@ const PAGE_PATH = '/pages/API/unicloud/unicloud/database'
 const platformInfo = process.env.uniTestPlatformInfo.toLocaleLowerCase()
 const isSafari = platformInfo.indexOf('safari') > -1
 const isAndroid = platformInfo.startsWith('android')
+const isMpAlipay = platformInfo === 'mp-alipay'
 
 describe('unicloud-database', () => {
+  if (isMpAlipay) {
+    // 支付宝 Web 模拟器当前没有可用的 uniCloud 运行环境，配置完成后恢复云数据库测试。
+    it('支付宝 Web 模拟器暂不支持 uniCloud', () => {
+      expect(1).toBe(1)
+    })
+    return
+  }
+
   if (isSafari) {
     it('web safari 暂时规避', () => {
       expect(1).toBe(1)
