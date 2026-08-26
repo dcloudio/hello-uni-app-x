@@ -156,9 +156,12 @@ describe("onLoad", () => {
   }
   it("showToast", async () => {
     await navigateToOnLoadScreenshotCase('showToast')
-    await saveScreenshot()
-    await page.callMethod('hideToast')
-    await page.waitFor(OVERLAY_HIDE_SETTLE_TIME)
+    try {
+      await saveScreenshot()
+    } finally {
+      await page.callMethod('hideToast')
+      await page.waitFor(OVERLAY_HIDE_SETTLE_TIME)
+    }
   });
   it("showLoading", async () => {
     await navigateToOnLoadScreenshotCase('showLoading')
