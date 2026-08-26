@@ -1,10 +1,11 @@
 const PAGE_PATH = '/pages/API/report/report'
-const platformInfo = process.env.uniTestPlatformInfo.toLocaleLowerCase()
-const isMP = platformInfo.startsWith('mp')
-const isHarmony = platformInfo.startsWith('harmony')
+// const platformInfo = process.env.uniTestPlatformInfo.toLocaleLowerCase()
+// const isMP = platformInfo.startsWith('mp')
+// const isHarmony = platformInfo.startsWith('harmony')
+const isDom2 = process.env.UNI_APP_X_DOM2 === "true"
 
 describe('uni-stat report', () => {
-  if (isMP || isHarmony) {
+  if (isDom2) {
     it('not support', () => {
       expect(1).toBe(1)
     })
