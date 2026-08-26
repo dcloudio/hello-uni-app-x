@@ -69,10 +69,30 @@ function doClear() {
 
 // Lifecycle
 onReady(() => {
+  // #ifdef MP-ALIPAY
   uni.createCanvasContextAsync({
     id: 'tablet',
     success: (context : CanvasContext) => {
-      console.log('success')
+      renderingContext = context.getContext('2d')!
+      const canvas = renderingContext!.canvas
+
+      uni.createSelectorQuery().select('#tablet').boundingClientRect().exec((ret) => {
+        const rect = ret.length > 0 ? ret[0] as NodeInfo : null
+        const canvasWidth = rect != null ? rect.width : 0
+        const canvasHeight = rect != null ? rect.height : 0
+        const dpr = uni.getWindowInfo().pixelRatio
+        canvas.width = canvasWidth * dpr
+        canvas.height = canvasHeight * dpr
+        renderingContext!.scale(dpr, dpr)
+      })
+    }
+  })
+  // #endif
+
+  // #ifndef MP-ALIPAY
+  uni.createCanvasContextAsync({
+    id: 'tablet',
+    success: (context : CanvasContext) => {
       renderingContext = context.getContext('2d')!
       const canvas = renderingContext!.canvas
 
@@ -91,6 +111,7 @@ onReady(() => {
       })
     }
   })
+  // #endif
 })
 </script>
 
