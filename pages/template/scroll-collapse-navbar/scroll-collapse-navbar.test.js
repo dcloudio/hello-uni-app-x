@@ -7,9 +7,6 @@ const isHarmony = platformInfo.startsWith('harmony')
 
 const PAGE_PATH = '/pages/template/scroll-collapse-navbar/scroll-collapse-navbar'
 
-// 支付宝 Web 模拟器暂不支持 deviceShot，后续实现完整设备屏幕截图后恢复相关截图断言。
-const deviceShotIt = isMpAlipay ? it.skip : it
-
 describe('scroll-collapse-navbar', () => {
   let page
   let screenShotOptions = {};
@@ -54,10 +51,13 @@ describe('scroll-collapse-navbar', () => {
     }
     // navigationStyle is custom, so only exclude the system status bar.
     // The collapsing navbar itself is page content covered by this test.
-    const top = topSafeArea
-    const bottom = windowInfo.safeArea.bottom
-    const left = windowInfo.safeArea.left
-    const right = windowInfo.safeArea.right
+    // 支付宝透明导航页的 windowHeight 包含原生区域，页面下边界需扣除 screenTop。
+    const top = isMpAlipay ? windowInfo.statusBarHeight : topSafeArea
+    const bottom = isMpAlipay
+      ? windowInfo.screenHeight - windowInfo.screenTop
+      : windowInfo.safeArea.bottom
+    const left = isMpAlipay ? 0 : windowInfo.safeArea.left
+    const right = isMpAlipay ? windowInfo.windowWidth : windowInfo.safeArea.right
     screenShotOptions = {
       deviceShot: true,
       area: {
@@ -68,7 +68,7 @@ describe('scroll-collapse-navbar', () => {
       },
     }
   })
-  deviceShotIt('screenshot before scroll', async () => {
+  it('screenshot before scroll', async () => {
     const image = await program.screenshot(screenShotOptions);
     expect(image).toSaveImageSnapshot();
   });
@@ -78,10 +78,6 @@ describe('scroll-collapse-navbar', () => {
     const currentScrollTop = await page.callMethod('jest_getScrollTop')
     expect(currentScrollTop).toBeGreaterThan(399)
 
-    // 保留支付宝的滚动行为验证，仅在 deviceShot 可用后恢复设备截图。
-    if (isMpAlipay) {
-      return
-    }
     const image = await program.screenshot(screenShotOptions);
     expect(image).toSaveImageSnapshot();
   });
