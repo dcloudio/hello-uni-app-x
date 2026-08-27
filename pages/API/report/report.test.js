@@ -1,12 +1,13 @@
 const PAGE_PATH = '/pages/API/report/report'
-// const platformInfo = process.env.uniTestPlatformInfo.toLocaleLowerCase()
-// const isMP = platformInfo.startsWith('mp')
-// const isHarmony = platformInfo.startsWith('harmony')
-const isDom2 = process.env.UNI_APP_X_DOM2 === "true"
+const platformInfo = process.env.uniTestPlatformInfo.toLocaleLowerCase()
+const isApp = platformInfo.startsWith('android') ||
+  platformInfo.startsWith('ios') ||
+  platformInfo.startsWith('harmony')
+const isVapor = process.env.UNI_APP_X_DOM2 === 'true'
 
 describe('uni-stat report', () => {
-  if (isDom2) {
-    it('not support', () => {
+  if (isApp && !isVapor) {
+    it('not support in app vdom', () => {
       expect(1).toBe(1)
     })
     return
