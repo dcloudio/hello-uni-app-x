@@ -45,6 +45,7 @@ describe('Radio.uvue', () => {
       await setPageData({
         text: 'not selected'
       })
+      await page.nextTick()
       expect(await radio.text()).toEqual('not selected')
     })
   }

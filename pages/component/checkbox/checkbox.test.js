@@ -52,6 +52,7 @@ describe('Checkbox.uvue', () => {
       const cb = await page.$('.cb1')
       await page.nextTick()
       expect(await cb.text()).toEqual('未选中')
+      await page.nextTick()
       await setPageData({text: 'not selected'})
       await page.nextTick()
       expect(await cb.text()).toEqual('not selected')
