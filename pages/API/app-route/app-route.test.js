@@ -1,7 +1,7 @@
 jest.setTimeout(30000)
 
 const platformInfo = process.env.uniTestPlatformInfo.toLocaleLowerCase()
-const isMpWeixin = platformInfo === 'mp-weixin'
+const isMpWeixin = platformInfo.startsWith('mp-weixin')
 const isMpAlipay = platformInfo === 'mp-alipay'
 const isMpWeixinRemote = process.env.UNI_TEST_WEIXIN_REMOTE === 'true'
 const isMpWeixinSimulator =
