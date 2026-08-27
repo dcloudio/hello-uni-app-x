@@ -50,8 +50,10 @@ describe('Checkbox.uvue', () => {
   if (!isMpAlipay) {
     it('text', async () => {
       const cb = await page.$('.cb1')
+      await page.nextTick()
       expect(await cb.text()).toEqual('未选中')
       await setPageData({text: 'not selected'})
+      await page.nextTick()
       expect(await cb.text()).toEqual('not selected')
     })
   }
