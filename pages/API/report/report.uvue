@@ -28,20 +28,10 @@
     message: string
   }
 
-  type StatUni = {
-    report?: (type: string, value?: any) => void
-  }
-
   const state = reactive({ message: '页面打开事件已触发' } as StateType)
 
   const reportStat = (type: string, value?: any): boolean => {
-    const statUni = uni as StatUni
-    if (typeof statUni.report != 'function') {
-      state.message = '当前运行时未提供统计事件入口：' + type
-      console.warn('[uni-stat-test] uni.report unavailable: ' + type)
-      return false
-    }
-    statUni.report!(type, value)
+    uni.report(type, value)
     return true
   }
 
