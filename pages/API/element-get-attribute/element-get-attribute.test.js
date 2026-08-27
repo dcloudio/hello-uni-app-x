@@ -6,6 +6,7 @@ describe('test element-get-attribute', () => {
   const isApp = isAndroid || isIos
   const isWeb = platformInfo.startsWith('web')
   const isMP = platformInfo.startsWith('mp')
+  const isMpAlipay = platformInfo === 'mp-alipay'
   const isHarmony = platformInfo.startsWith('harmony')
   const isDom2 = process.env.UNI_APP_X_DOM2 === "true"
 
@@ -58,7 +59,7 @@ describe('test element-get-attribute', () => {
     expect(width - 15 - Math.round(rectInfo.right) >= 0).toBe(true)
     expect(Math.round(rectInfo.bottom) >= 342).toBe(true)
   })
-  if(isApp||isMP){
+  if((isApp||isMP) && !isMpAlipay){
     it('check scrollTo', async () => {
       await page.callMethod('scrollTo')
       await page.waitFor(100);

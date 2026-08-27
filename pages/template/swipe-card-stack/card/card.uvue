@@ -63,6 +63,26 @@ const dislikeOpacity = computed(() : number => {
 })
 
 // Methods
+function getTouchX(touch : Touch) : number {
+  if (touch.screenX > 0) {
+    return touch.screenX
+  }
+  if (touch.clientX > 0) {
+    return touch.clientX
+  }
+  return touch.pageX
+}
+
+function getTouchY(touch : Touch) : number {
+  if (touch.screenY > 0) {
+    return touch.screenY
+  }
+  if (touch.clientY > 0) {
+    return touch.clientY
+  }
+  return touch.pageY
+}
+
 function setElementStyle(refName : string, propertyName : string, propertyStyle : any) : void {
   let element : UniElement | null = $elementMap.get(refName)
   if (element == null) {
@@ -114,8 +134,12 @@ function touchstart(e : TouchEvent) {
   if (floating) {
     return
   }
-  sX = e.touches[0].screenX
-  sY = e.touches[0].screenY
+  const touch = e.touches[0]
+  if (touch == null) {
+    return
+  }
+  sX = getTouchX(touch)
+  sY = getTouchY(touch)
   x.value = 0
   y.value = 0
   touchstartAfter = true
@@ -126,10 +150,16 @@ function touchmove(e : TouchEvent) {
   if (!touchstartAfter || floating) {
     return
   }
-  x.value += e.touches[0].screenX - sX
-  y.value += e.touches[0].screenY - sY
-  sX = e.touches[0].screenX
-  sY = e.touches[0].screenY
+  const touch = e.touches[0]
+  if (touch == null) {
+    return
+  }
+  const touchX = getTouchX(touch)
+  const touchY = getTouchY(touch)
+  x.value += touchX - sX
+  y.value += touchY - sY
+  sX = touchX
+  sY = touchY
   moveCard()
 }
 

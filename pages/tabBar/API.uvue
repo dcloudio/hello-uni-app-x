@@ -2,7 +2,7 @@
   <!-- #ifdef APP && !VUE3-VAPOR -->
   <scroll-view style="flex: 1;" enable-back-to-top="true">
   <!-- #endif -->
-    <view class="uni-container" :class="isDarkMode ? 'theme-dark' : 'theme-light'">
+    <view class="uni-container uni-theme-root">
       <view v-if="!hasLeftWin" class="uni-header-logo">
         <image class="uni-header-image" src="/static/apiIndex.png"></image>
       </view>
@@ -85,6 +85,39 @@
 
   const menu = ref(menuData as MenuItem[])
 
+  // #ifdef APP && VUE3-VAPOR
+  type OnTabItemTapTestResult = {
+    count: number
+    index: number
+    text: string
+    pagePath: string
+  }
+
+  const onTabItemTapTestResult = reactive<OnTabItemTapTestResult>({
+    count: 0,
+    index: -1,
+    text: '',
+    pagePath: ''
+  })
+
+  onTabItemTap((options) => {
+    console.log(`API onTabItemTap: index=${options.index}, text=${options.text}, pagePath=${options.pagePath}`)
+    onTabItemTapTestResult.count++
+    onTabItemTapTestResult.index = options.index
+    onTabItemTapTestResult.text = options.text
+    onTabItemTapTestResult.pagePath = options.pagePath
+  })
+
+  function getOnTabItemTapTestResult() : OnTabItemTapTestResult {
+    return {
+      count: onTabItemTapTestResult.count,
+      index: onTabItemTapTestResult.index,
+      text: onTabItemTapTestResult.text,
+      pagePath: onTabItemTapTestResult.pagePath
+    }
+  }
+  // #endif
+
   const hasLeftWin = computed((): boolean => {
     return !state.noMatchLeftWindow
   })
@@ -95,10 +128,6 @@
 
   const windowWidth = computed((): number => {
     return uni.getWindowInfo().windowWidth
-  })
-
-  const isDarkMode = computed((): boolean => {
-    return state.isDarkMode
   })
 
   const netless = computed((): boolean => {
@@ -177,11 +206,17 @@
     uni.closeDialogPage();
   }
 
+  // #endif
+
   defineExpose({
+    // #ifdef APP && VUE3-VAPOR
+    getOnTabItemTapTestResult,
+    // #endif
+    // #ifdef APP-ANDROID
     testOpenDialogPage,
     testCloseDialogPage
+    // #endif
   })
-  // #endif
 </script>
 
 <style>
