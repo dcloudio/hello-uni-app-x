@@ -8,7 +8,7 @@ const isWeb = platformInfo.startsWith('web') || platformInfo.startsWith('h5')
 const isMP = platformInfo.startsWith('mp')
 // 原生 page-container 遮罩层的坐标点击命中在不同系统版本上存在差异，当前仅在已验证通过的版本执行该用例。
 const allowOverlayTap = isWeb ||
-  (isAndroid && platformInfo.indexOf('14') != -1) ||
+  (isAndroid && platformInfo.startsWith('android 14')) ||
   (isIOS && platformInfo.indexOf('16.4') != -1) ||
   (isHarmony && platformInfo.indexOf('22') != -1)
 
@@ -17,7 +17,6 @@ describe('template-interstitial-poster', () => {
 
   async function isPosterRendered() {
     const cardEl = await page.$('.poster-card')
-    await page.waitFor(300)
     return cardEl != null
   }
 
@@ -29,11 +28,27 @@ describe('template-interstitial-poster', () => {
     expect(await isPosterRendered()).toBe(rendered)
   }
 
+  async function waitForPosterLifecycleCount(dataKey, previousCount) {
+    const start = Date.now()
+    await page.waitFor(async () => {
+      return await page.data(dataKey) > previousCount || Date.now() - start > WAIT_FOR_RENDER
+    })
+    expect(await page.data(dataKey)).toBeGreaterThan(previousCount)
+  }
+
   async function openPoster() {
+    const enterCount = await page.data('testData.testPosterEnterCount')
     const button = await page.$('.hero-button')
     expect(button).not.toBeNull()
     await button.tap()
+    await waitForPosterLifecycleCount('testData.testPosterEnterCount', enterCount)
     await waitForPosterRendered(true)
+  }
+
+  async function tapAndWaitForPosterClosed(tapHandler) {
+    const leaveCount = await page.data('testData.testPosterLeaveCount')
+    await tapHandler()
+    await waitForPosterLifecycleCount('testData.testPosterLeaveCount', leaveCount)
   }
 
   beforeAll(async () => {
@@ -67,24 +82,27 @@ describe('template-interstitial-poster', () => {
     expect(width).toBeGreaterThan(0)
     expect(height).toBeGreaterThan(0)
     expect(posterAction).not.toBeNull()
-    await posterAction.tap()
-    await waitForPosterRendered(false)
+    await tapAndWaitForPosterClosed(async () => {
+      await posterAction.tap()
+    })
   })
 
   it('closes poster by tapping the action button', async () => {
     await openPoster()
     const posterAction = await page.$('.poster-action')
     expect(posterAction).not.toBeNull()
-    await posterAction.tap()
-    await waitForPosterRendered(false)
+    await tapAndWaitForPosterClosed(async () => {
+      await posterAction.tap()
+    })
   })
 
   it('closes poster by tapping the close button', async () => {
     await openPoster()
     const closeWrap = await page.$('.poster-close-wrap')
     expect(closeWrap).not.toBeNull()
-    await closeWrap.tap()
-    await waitForPosterRendered(false)
+    await tapAndWaitForPosterClosed(async () => {
+      await closeWrap.tap()
+    })
   })
 
   if (!isMP && allowOverlayTap) {
@@ -111,14 +129,13 @@ describe('template-interstitial-poster', () => {
           x: Math.round(closeCenterX - 50),
           y: Math.round(dialogTop + posterCardSize.height + 18 + closeSize.height / 2)
         }
-      await program.tap(tapPoint)
-      await waitForPosterRendered(false)
+      await tapAndWaitForPosterClosed(async () => {
+        await program.tap(tapPoint)
+      })
     })
-  } else if (!isMP) {
+  } else {
     it('skips overlay tap on unsupported platform versions', () => {
       expect(1).toBe(1)
     })
   }
-
-
 })

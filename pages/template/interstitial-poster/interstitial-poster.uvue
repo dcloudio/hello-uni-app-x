@@ -19,6 +19,7 @@
         overlay-style="background-color: rgba(14, 20, 34, 0.68);"
         :custom-style="alignContainerStyle"
         @clickoverlay="closePoster"
+        @afterenter="onPosterAfterEnterTest"
         @afterleave="onPosterAfterLeave">
         <scroll-view class="poster-scroll" :style="posterScrollStyle" @click="closePoster">
           <view class="poster-dialog" :style="posterDialogStyle">
@@ -83,6 +84,18 @@
   const posterScrollStyle = ref('')
   const posterDialogStyle = ref('')
 
+  type TestData = {
+    testPosterEnterCount : number
+    testPosterLeaveCount : number
+  }
+
+  // 仅用于自动化测试：记录 page-container 生命周期，测试通过这些计数等待进入/离开动画完成，
+  // 避免在 App 端依赖隐藏或退场中原生节点的查询时序。
+  const testData = reactive<TestData>({
+    testPosterEnterCount: 0,
+    testPosterLeaveCount: 0
+  })
+
   function updatePosterViewportStyle() {
     const height = Math.max(0, uni.getWindowInfo().windowHeight - 24)
     posterScrollStyle.value = `height: ${height}px;`
@@ -98,8 +111,18 @@
     showPoster.value = false
   }
 
+  // 自动化测试辅助
+  function onPosterAfterEnterTest() {
+    testData.testPosterEnterCount += 1
+  }
+
+  function onPosterAfterLeaveTest() {
+    testData.testPosterLeaveCount += 1
+  }
+
   function onPosterAfterLeave() {
     showPoster.value = false
+    onPosterAfterLeaveTest()
   }
 
   onReady(() => {
@@ -108,6 +131,11 @@
 
   onResize(() => {
     updatePosterViewportStyle()
+  })
+
+  // 暴露自动化测试辅助数据
+  defineExpose({
+    testData
   })
 </script>
 
