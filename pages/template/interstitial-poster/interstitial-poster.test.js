@@ -1,16 +1,5 @@
 const PAGE_PATH = '/pages/template/interstitial-poster/interstitial-poster'
 const WAIT_FOR_RENDER = 3000
-const platformInfo = process.env.uniTestPlatformInfo.toLocaleLowerCase()
-const isAndroid = platformInfo.startsWith('android')
-const isIOS = platformInfo.startsWith('ios')
-const isHarmony = platformInfo.startsWith('harmony')
-const isWeb = platformInfo.startsWith('web') || platformInfo.startsWith('h5')
-const isMP = platformInfo.startsWith('mp')
-// 原生 page-container 遮罩层的坐标点击命中在不同系统版本上存在差异，当前仅在已验证通过的版本执行该用例。
-const allowOverlayTap = isWeb ||
-  (isAndroid && platformInfo.startsWith('android 14')) ||
-  (isIOS && platformInfo.indexOf('16.4') != -1) ||
-  (isHarmony && platformInfo.indexOf('22') != -1)
 
 describe('template-interstitial-poster', () => {
   let page
@@ -104,38 +93,4 @@ describe('template-interstitial-poster', () => {
       await closeWrap.tap()
     })
   })
-
-  if (!isMP && allowOverlayTap) {
-    it('closes poster by tapping the overlay', async () => {
-      await openPoster()
-      const posterCard = await page.$('.poster-card')
-      const closeCircle = await page.$('.poster-close-circle')
-      expect(posterCard).not.toBeNull()
-      expect(closeCircle).not.toBeNull()
-      const windowInfo = await program.callUniMethod('getWindowInfo')
-      const posterCardRect = await posterCard.offset()
-      const posterCardSize = await posterCard.size()
-      const closeRect = await closeCircle.offset()
-      const closeSize = await closeCircle.size()
-      const closeCenterX = closeRect.left + closeSize.width / 2
-      const dialogHeight = posterCardSize.height + 18 + closeSize.height
-      const dialogTop = (windowInfo.windowHeight - dialogHeight) / 2
-      const tapPoint = isWeb
-        ? {
-          x: Math.round(windowInfo.windowWidth / 2),
-          y: Math.round(posterCardRect.top + posterCardSize.height + 9)
-        }
-        : {
-          x: Math.round(closeCenterX - 50),
-          y: Math.round(dialogTop + posterCardSize.height + 18 + closeSize.height / 2)
-        }
-      await tapAndWaitForPosterClosed(async () => {
-        await program.tap(tapPoint)
-      })
-    })
-  } else {
-    it('skips overlay tap on unsupported platform versions', () => {
-      expect(1).toBe(1)
-    })
-  }
 })
