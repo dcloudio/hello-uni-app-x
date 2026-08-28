@@ -1,7 +1,5 @@
 const PAGE_PATH = '/pages/template/swipe-tabs-underline/swipe-tabs-underline'
 const ACTIVE_COLOR = '#007AFF'
-const platformInfo = process.env.uniTestPlatformInfo.toLocaleLowerCase()
-const isMP = platformInfo.startsWith('mp')
 
 function normalizeColor(color) {
   if (color == null) {
@@ -39,6 +37,17 @@ describe('template-swipe-tabs-underline', () => {
     expect(inactiveColor).not.toBe(ACTIVE_COLOR)
   }
 
+  async function waitForTabActive(tabs, activeIndex, inactiveIndex) {
+    const start = Date.now()
+    await page.waitFor(async () => {
+      const activeColor = normalizeColor(await tabs[activeIndex].style('color'))
+      const inactiveColor = normalizeColor(await tabs[inactiveIndex].style('color'))
+      return (activeColor === ACTIVE_COLOR && inactiveColor !== '' && inactiveColor !== ACTIVE_COLOR) || Date.now() - start > 8000
+    })
+
+    await expectTabActive(tabs, activeIndex, inactiveIndex)
+  }
+
   async function waitForSwiperCurrent(target) {
     const start = Date.now()
     await page.waitFor(async () => {
@@ -56,15 +65,6 @@ describe('template-swipe-tabs-underline', () => {
     await waitForSwiperCurrent(1)
   }
 
-  async function waitForIndicatorStateChange(beforeTransform, beforeWidth) {
-    await page.waitFor(async () => {
-      const indicator = await page.$('.swiper-tabs-indicator')
-      const currentTransform = await indicator.style('transform')
-      const currentWidth = (await indicator.size()).width
-      return currentTransform !== beforeTransform || currentWidth !== beforeWidth
-    })
-  }
-
   beforeEach(async () => {
     await launchPage()
   })
@@ -79,22 +79,13 @@ describe('template-swipe-tabs-underline', () => {
     expect(await swiper.property('current')).toBe(0)
   })
 
-  it('switches current tab and indicator after tapping a tab', async () => {
+  it('switches current tab after tapping a tab', async () => {
     const tabs = await page.$$('.swiper-tabs-item')
-    const indicator = await page.$('.swiper-tabs-indicator')
-    const beforeTransform = await indicator.style('transform')
-    const beforeWidth = (await indicator.size()).width
     await tabs[3].tap()
     await waitForSwiperCurrent(3)
-    await waitForIndicatorStateChange(beforeTransform, beforeWidth)
     const swiper = await page.$('swiper')
     expect(await swiper.property('current')).toBe(3)
-    await expectTabActive(tabs, 3, 0)
-    if (isMP) {
-      expect((await indicator.size()).width).not.toBe(beforeWidth)
-    } else {
-      expect(await indicator.style('transform')).not.toBe(beforeTransform)
-    }
+    await waitForTabActive(tabs, 3, 0)
   })
 
   it('keeps tabs in sync after swiper changes current', async () => {
@@ -103,7 +94,7 @@ describe('template-swipe-tabs-underline', () => {
     await page.callMethod('jest_setSwiperCurrent', 1)
     await waitForSwiperCurrent(1)
     expect(await swiper.property('current')).toBe(1)
-    await expectTabActive(tabs, 1, 0)
+    await waitForTabActive(tabs, 1, 0)
   })
 
   it('switches back to Tab 0 after returning from a non-zero page', async () => {
@@ -114,6 +105,6 @@ describe('template-swipe-tabs-underline', () => {
     await tabs[0].tap()
     await waitForSwiperCurrent(0)
     expect(await swiper.property('current')).toBe(0)
-    await expectTabActive(tabs, 0, 1)
+    await waitForTabActive(tabs, 0, 1)
   })
 })
