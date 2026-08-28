@@ -99,7 +99,7 @@ describe('Radio.uvue', () => {
     it('trigger UniRadioGroupChangeEvent', async () => {
       const { current } = await page.data('data')
       const nextCurrent = current == 0 ? 1 : 0
-      const elements = await page.$$('.recommand')
+      const elements = await page.$$('.recommend')
       await elements[nextCurrent].tap()
       await page.waitFor(500)
       const { eventTest } = await page.data('data')
