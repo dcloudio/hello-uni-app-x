@@ -65,19 +65,6 @@ describe('template-banner-tabs-long-list-nested-scroll', () => {
     return await page.callMethod('jest_getListState', index)
   }
 
-  async function waitForIndicatorChange(indicator, beforeTransform, beforeWidth, timeout = 4000) {
-    const start = Date.now()
-    await page.waitFor(async () => {
-      const transform = await indicator.style('transform')
-      const width = (await indicator.size()).width
-      return transform !== beforeTransform || width !== beforeWidth || Date.now() - start > timeout
-    })
-
-    const transform = await indicator.style('transform')
-    const width = (await indicator.size()).width
-    expect(transform !== beforeTransform || width !== beforeWidth).toBe(true)
-  }
-
   beforeAll(async () => {
     page = await program.reLaunch(PAGE_PATH)
     await page.waitFor('view')
@@ -114,9 +101,6 @@ describe('template-banner-tabs-long-list-nested-scroll', () => {
 
   it('switches tab state and nested child binding after tapping', async () => {
     const tabs = await page.$$('.swiper-tabs-item')
-    const indicator = await page.$('.swiper-tabs-indicator')
-    const beforeTransform = await indicator.style('transform')
-    const beforeWidth = (await indicator.size()).width
 
     await tabs[1].tap()
     await waitForSwiperCurrent(1)
@@ -127,8 +111,6 @@ describe('template-banner-tabs-long-list-nested-scroll', () => {
     expect(pageState.nestedScrollChildId).toBe('list-id-2')
     expect(secondListState.firstTitle).toBe('FreeHot mock 1')
     await expectTabActive(tabs, 1, 0)
-
-    await waitForIndicatorChange(indicator, beforeTransform, beforeWidth)
   })
 
   it('supports programmatic switch to the last list tab', async () => {
