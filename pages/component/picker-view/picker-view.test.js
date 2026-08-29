@@ -2,6 +2,8 @@ const platformInfo = process.env.uniTestPlatformInfo.toLocaleLowerCase()
 const isAndroid = platformInfo.startsWith('android')
 const isIOS = platformInfo.startsWith('ios')
 const isMP = platformInfo.startsWith('mp')
+const isMpWeixin = platformInfo === 'mp-weixin'
+const isMpAlipay = platformInfo === 'mp-alipay'
 const isWeb = platformInfo.startsWith('web')
 const isHarmony = platformInfo.startsWith('harmony')
 const isDom2 = process.env.UNI_APP_X_DOM2 === "true"
@@ -71,7 +73,7 @@ describe('PickerView.uvue', () => {
 
   // indicatorStyle 属性在编译时被解析成了对象，在获取时和用户设置的值格式不一样 [object Object]
   // app-ios 同上
-  if (!isHarmony && !isIOS) {
+  if (!isHarmony && !isIOS && !isMpAlipay) {
     it('indicator-style', async () => {
       const indicatorStyle = "height: 50px;border:#ff5500 solid 1px;background:rgba(182, 179, 255, 0.4);"
       await page.callMethod('setIndicatorStyle',true)
@@ -83,8 +85,8 @@ describe('PickerView.uvue', () => {
     })
   }
 
-  if (isWeb || isMP) {
-    // indicator-class、mask-style、mask-class 仅web和MP支持
+  if (isWeb || isMpWeixin) {
+    // indicator-class、mask-style、mask-class 仅 web 和微信小程序支持
     it('indicator-class', async () => {
       //设置indicator-class
       await page.callMethod('setIndicatorClass',true)

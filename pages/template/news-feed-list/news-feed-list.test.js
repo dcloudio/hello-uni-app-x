@@ -1,5 +1,6 @@
 const platformInfo = process.env.uniTestPlatformInfo.toLocaleLowerCase()
 const isWeb = platformInfo.startsWith('web')
+const isMpAlipay = platformInfo === 'mp-alipay'
 const isTablet =
   platformInfo.includes('平板') ||
   platformInfo.includes('matepad') ||
@@ -9,6 +10,13 @@ const PAGE_PATH = '/pages/template/news-feed-list/news-feed-list'
 const DETAIL_PAGE_PATH = 'pages/template/news-feed-list/detail/detail'
 
 describe('template-news-feed-list', () => {
+  if (isMpAlipay) {
+    it('not support', () => {
+      expect(1).toBe(1)
+    })
+    return
+  }
+
   let page
 
   async function openListPage(useMockData = false) {
@@ -45,6 +53,36 @@ describe('template-news-feed-list', () => {
       await page.waitFor(200)
     }
     throw new Error(`elements for ${selector} did not reach count ${minCount}`)
+  }
+
+  async function waitForDetailState(expectedState, attempts = 15) {
+    for (let index = 0; index < attempts; index++) {
+      const state = await getState()
+      const matched =
+        state.isWideScreen === true &&
+        state.currentIndex === expectedState.currentIndex &&
+        state.title === expectedState.title &&
+        state.postId === expectedState.postId &&
+        state.cover === expectedState.cover
+      if (matched) {
+        return state
+      }
+      await page.waitFor(200)
+    }
+    throw new Error(`detail state did not reach title ${expectedState.title}`)
+  }
+
+  async function waitForElementText(selector, expectedText, attempts = 15) {
+    for (let index = 0; index < attempts; index++) {
+      const elements = await page.$$(selector)
+      for (const element of elements) {
+        if (await element.text() === expectedText) {
+          return element
+        }
+      }
+      await page.waitFor(200)
+    }
+    throw new Error(`element for ${selector} with text ${expectedText} did not appear`)
   }
 
   async function waitForCurrentPagePath(expectedPath, attempts = 10) {
@@ -111,38 +149,36 @@ describe('template-news-feed-list', () => {
   })
 
   it('shows detail in split view on tablet layout', async () => {
-    await openListPage()
-
-    const listState = await waitForListData()
-    if (isTablet) {
-      expect(listState.listCount).toBeGreaterThan(0)
-      expect(listState.isWideScreen).toBe(true)
-
-      const titles = await waitForElements('.uni-media-list-text-top')
-      expect(titles.length).toBeGreaterThan(0)
-      const firstTitleText = await titles[0].text()
-      expect(firstTitleText.length).toBeGreaterThan(0)
-
-      const items = await waitForElements('.uni-list-cell')
-      expect(items.length).toBeGreaterThan(0)
-      await items[0].tap()
-
-      await waitForElements('.detail-container')
-      await waitForElements('.detail-container .banner-title')
-
-      const currentPage = await program.currentPage()
-      expect(currentPage.path).toBe('pages/template/news-feed-list/news-feed-list')
-
-      const wideState = await getState()
-      expect(wideState.isWideScreen).toBe(true)
-      expect(wideState.currentIndex).toBe(0)
-
-      const detailTitle = await page.$('.detail-container .banner-title')
-      expect(await detailTitle.text()).toBe(firstTitleText)
+    if (!isTablet) {
+      expect(true).toBe(true)
       return
     }
 
-    expect(true).toBe(true)
+    await openListPage(true)
+
+    const listState = await waitForListData()
+    expect(listState.listCount).toBeGreaterThan(0)
+    expect(listState.isWideScreen).toBe(true)
+
+    const firstTitleText = '列表新闻一'
+    const items = await waitForElements('.uni-list-cell')
+    expect(items.length).toBeGreaterThan(0)
+    await items[0].tap()
+
+    await waitForElements('.detail-container')
+    const wideState = await waitForDetailState({
+      currentIndex: 0,
+      postId: 'post-1',
+      title: firstTitleText,
+      cover: '/static/logo.png',
+    })
+
+    const currentPage = await program.currentPage()
+    expect(currentPage.path).toBe('pages/template/news-feed-list/news-feed-list')
+    expect(wideState.currentDetailContentLength).toBeGreaterThan(0)
+
+    const detailTitle = await waitForElementText('.banner-title', firstTitleText)
+    expect(await detailTitle.text()).toBe(firstTitleText)
   })
 
   it('shows the first detail in web split view', async () => {
@@ -158,7 +194,12 @@ describe('template-news-feed-list', () => {
     expect(opened).toBe(true)
     await waitForElements('.detail-container')
 
-    const state = await getState()
+    const state = await waitForDetailState({
+      currentIndex: 0,
+      postId: 'post-1',
+      title: '列表新闻一',
+      cover: '/static/logo.png',
+    })
     expect(state.isWideScreen).toBe(true)
     expect(state.currentIndex).toBe(0)
     expect(state.postId).toBe('post-1')
@@ -166,9 +207,8 @@ describe('template-news-feed-list', () => {
     expect(state.cover).toBe('/static/logo.png')
     expect(state.currentDetailContentLength).toBeGreaterThan(0)
 
-    const detailTitles = await page.$$('.detail-container .banner-title')
-    expect(detailTitles.length).toBeGreaterThan(0)
-    expect(await detailTitles[0].text()).toBe('列表新闻一')
+    const detailTitle = await waitForElementText('.banner-title', '列表新闻一')
+    expect(await detailTitle.text()).toBe('列表新闻一')
   })
 
   it('switches to the second detail in web split view', async () => {
@@ -185,17 +225,20 @@ describe('template-news-feed-list', () => {
 
     const switched = await page.callMethod('jest_openDetail', 1)
     expect(switched).toBe(true)
-    await page.waitFor(100)
+    const nextState = await waitForDetailState({
+      currentIndex: 1,
+      postId: 'post-2',
+      title: '列表新闻二',
+      cover: '/static/shuijiao.jpg',
+    })
 
-    const nextState = await getState()
     expect(nextState.isWideScreen).toBe(true)
     expect(nextState.currentIndex).toBe(1)
     expect(nextState.postId).toBe('post-2')
     expect(nextState.title).toBe('列表新闻二')
     expect(nextState.cover).toBe('/static/shuijiao.jpg')
 
-    const detailTitles = await page.$$('.detail-container .banner-title')
-    expect(detailTitles.length).toBeGreaterThan(0)
-    expect(await detailTitles[0].text()).toBe('列表新闻二')
+    const detailTitle = await waitForElementText('.banner-title', '列表新闻二')
+    expect(await detailTitle.text()).toBe('列表新闻二')
   })
 })

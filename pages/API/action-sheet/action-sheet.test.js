@@ -8,6 +8,7 @@ const isMP = platformInfo.startsWith('mp')
 const isAppWebView = process.env.UNI_AUTOMATOR_APP_WEBVIEW == 'true'
 
 const PAGE_PATH = '/pages/API/action-sheet/action-sheet'
+const ACTION_SHEET_SETTLE_TIME = 1000
 
 describe('showActionSheet', () => {
   if (isMP) {
@@ -26,10 +27,16 @@ describe('showActionSheet', () => {
     return await page.setData({ data: newData });
   }
 
+  async function hideActionSheet(page) {
+    await page.callMethod('hideActionSheet')
+    await page.waitFor(ACTION_SHEET_SETTLE_TIME)
+  }
+
   async function showActionSheet(page) {
+    await hideActionSheet(page)
     const btn = await page.$('#btn-action-sheet-show')
     await btn.tap()
-    await page.waitFor(1000);
+    await page.waitFor(ACTION_SHEET_SETTLE_TIME)
   }
 
   async function screenshot(fileName) {
@@ -71,10 +78,8 @@ describe('showActionSheet', () => {
         } else if (platformInfo.startsWith('android 12')) {
           topSafeArea = 24
           windowInfo.safeArea.bottom = 716
-        } else if (platformInfo.startsWith('android 13') || platformInfo.startsWith('android 15')) {
+        } else if (platformInfo.startsWith('android 13') || platformInfo.startsWith('android 14') || platformInfo.startsWith('android 15')) {
           topSafeArea = 49
-          windowInfo.safeArea.bottom = 891
-        } else if (platformInfo.startsWith('android 14')) {
           windowInfo.safeArea.bottom = 891
         }
       } else if (isHarmony) {
@@ -192,6 +197,7 @@ describe('showActionSheet', () => {
     })
   }
   it("showActionSheet 并在回调中再次 showActionSheet", async () => {
+    await hideActionSheet(page)
     await page.callMethod('showActionSheetAndShowAgainInCallback')
     await page.waitFor(1000);
     await screenshot('showActionSheetAndShowAgainInCallback1');
