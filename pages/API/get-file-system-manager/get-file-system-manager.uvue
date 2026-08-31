@@ -29,12 +29,14 @@
       id="btn-clear-file">删除文件夹{{data.rmDirFile}}下的所有文件</button>
     <button class="btnstyle" type="primary" @tap="rmdirTest" id="btn-remove-dir">删除文件夹{{data.rmDirFile}}</button>
 
+    <!-- #ifndef MP-ALIPAY -->
     <button class="btnstyle" type="primary" @tap="statFileInfoSyncTest"
       id="btn-stat-file-sync">同步递归获取目录files的Stats对象{{data.statFile}}</button>
     <button class="btnstyle" type="primary" @tap="appendFileTest"
       id="btn-append-file">在文件{{data.readFile}}结尾追加内容</button>
     <button class="btnstyle" type="primary" @tap="appendFileSyncTest"
       id="btn-append-file-sync">同步在文件{{data.readFile}}结尾追加内容</button>
+    <!-- #endif -->
     <button class="btnstyle" type="primary" @tap="writeFileSyncTest"
       id="btn-write-file-sync">同步覆盖写入文件{{data.writeFile}}</button>
     <button class="btnstyle" type="primary" @tap="readFileSyncTest"
@@ -46,15 +48,20 @@
       id="btn-remove-dir-sync">同步删除文件夹{{data.rmDirFile}}</button>
     <button class="btnstyle" type="primary" @tap="readDirSyncTest"
       id="btn-read-dir-sync">同步读取文件夹{{data.readDir}}</button>
+    <!-- #ifndef MP-ALIPAY -->
     <button class="btnstyle" type="primary" @tap="accessFileSyncTest"
       id="btn-access-file-sync">同步判断文件{{data.accessFile}}是否存在</button>
     <button class="btnstyle" type="primary" @tap="renameFileSync"
       id="btn-rename-file-sync">同步重命名文件{{data.renameFromFile}}到{{data.renameToFile}}</button>
+    <!-- #endif -->
     <button class="btnstyle" type="primary" @tap="copyFileSyncTest"
       id="btn-copy-file-sync">同步复制文件{{data.copyFromFile}}到{{data.copyToFile}}</button>
+    <!-- #ifndef MP-ALIPAY -->
     <button class="btnstyle" type="primary" @tap="removeSavedFileTest" id="btn-remove-saved-file">删除已保存的本地文件</button>
     <button class="btnstyle" type="primary" @tap="getSavedFileListTest"
       id="btn-getsaved-filelist">获取该已保存的本地缓存文件列表</button>
+    <!-- #endif -->
+    <!-- #ifndef MP-ALIPAY -->
     <button class="btnstyle" type="primary" @tap="truncateFileTest"
       id="btn-truncate-file">对文件{{data.writeFile}}内容进行截断操作</button>
     <button class="btnstyle" type="primary" @tap="openFileTest" id="btn-open-file">打开文件{{data.readFile}}，返回描述符</button>
@@ -84,6 +91,7 @@
       ArrayBuffer</button>
     <button class="btnstyle" type="primary" @tap="testAppendFileBufferSync" id="btn-appendfilesync-buffer">同步在文件末尾追加
       ArrayBuffer</button>
+    <!-- #endif -->
 
     <!-- #ifdef APP -->
     <button class="btnstyle" type="primary" @tap="copyStaticToFilesTest"
@@ -99,6 +107,7 @@
     <button class="btnstyle" type="primary" @tap="saveFileAndReadFileTest" id="btn-save-file-read-file">saveFile成功后验证是否可以readFile</button>
     <button class="btnstyle" type="primary" @tap="saveFileSyncTest" id="btn-save-file-sync">同步保存临时文件到本地</button>
     <button class="btnstyle" type="primary" @tap="unzipFileTest" id="btn-unzip-file-sync">解压文件</button>
+    <!-- #ifndef MP-ALIPAY -->
     <button class="btnstyle" type="primary" @tap="truncateFileSyncTest"
       id="btn-truncate-file-sync">同步对文件{{data.writeFile}}内容进行截断操作</button>
     <button class="btnstyle" type="primary" @tap="readCompressedFileTest"
@@ -106,6 +115,7 @@
     <button class="btnstyle" type="primary" @tap="readCompressedFileSyncTest"
       id="btn-compressed-file-sync">同步读取指定压缩类型的本地文件内容</button>
     <button class="btnstyle" type="primary" @tap="readZipEntry" id="btn-readzip-entry">读取压缩包内的文件</button>
+    <!-- #endif -->
     <button class="btnstyle" type="primary" @tap="testWriteReadFileSyncBuffer" id="btn-writereadfilesync-buffer">同步写入/读取
       ArrayBuffer</button>
     <button class="btnstyle" type="primary" @tap="testReadFileEncoding('base64')">readFile(content://base64)</button>
@@ -247,7 +257,7 @@
     /**
      * 待测试的全局环境变量
      */
-    // #ifdef MP-WEIXIN
+    // #ifdef MP
     basePath: uni.env.USER_DATA_PATH + '/',
     copyToBasePath: uni.env.USER_DATA_PATH + '/',
     // TODO uni.env类型拉齐
@@ -255,7 +265,7 @@
     globalRootPath: uni.env.SANDBOX_PATH || '',
     globalUserDataPath: uni.env.USER_DATA_PATH + '/',
     // #endif
-    // #ifndef MP-WEIXIN
+    // #ifndef MP
     basePath: uni.env.USER_DATA_PATH,
     copyToBasePath: uni.env.USER_DATA_PATH,
     globalTempPath: uni.env.CACHE_PATH,
@@ -680,6 +690,7 @@
     } as CopyFileOptions)
   }
   //start
+  // #ifndef MP-ALIPAY
   const appendFileTest = (_ : any) => {
     const fileManager = uni.getFileSystemManager()
     fileManager.appendFile({
@@ -710,6 +721,7 @@
       }
     } as AppendFileOptions)
   }
+  // #endif
   const writeFileSyncTest = (_ : any) => {
     try {
       const fileManager = uni.getFileSystemManager()
@@ -805,6 +817,7 @@
       data.done = true
     }
   }
+  // #ifndef MP-ALIPAY
   const accessFileSyncTest = () => {
     data.accessFileRet = ''
     const fileManager = uni.getFileSystemManager()
@@ -835,6 +848,7 @@
       data.done = true
     }
   }
+  // #endif
   const copyFileSyncTest = () => {
     const fileManager = uni.getFileSystemManager()
     try {
@@ -849,6 +863,7 @@
       data.done = true
     }
   }
+  // #ifndef MP-ALIPAY
   const appendFileSyncTest = (_ : any) => {
     const fileManager = uni.getFileSystemManager()
     try {
@@ -864,7 +879,9 @@
       data.done = true
     }
   }
+  // #endif
 
+  // #ifndef MP-ALIPAY
   const saveFileTest = (_ : any) => {
     const fileManager = uni.getFileSystemManager()
     writeFileSyncTest("")
@@ -1090,6 +1107,7 @@
       data.done = true
     }
   }
+  // #endif
   const unzipFileTest = (_ : any) => {
     const fileManager = uni.getFileSystemManager()
     try {
@@ -1120,6 +1138,7 @@
     } as UnzipFileOptions)
   }
 
+  // #ifndef MP-ALIPAY
   const getSavedFileListTest = () => {
     const fileManager = uni.getFileSystemManager()
     fileManager.getSavedFileList({
@@ -1151,6 +1170,8 @@
       }
     } as GetSavedFileListOptions)
   }
+  // #endif
+  // #ifndef MP-ALIPAY
   const truncateFileTest = () => {
     const fileManager = uni.getFileSystemManager()
     fileManager.truncate({
@@ -1234,6 +1255,8 @@
     }
 
   }
+  // #endif
+  // #ifndef MP-ALIPAY
   const removeSavedFileTest = () => {
     console.log("removeSavedFileTest enter")
     const fileManager = uni.getFileSystemManager()
@@ -1278,6 +1301,8 @@
     }
 
   }
+  // #endif
+  // #ifndef MP-ALIPAY
   const openFileTest = () => {
     const fileManager = uni.getFileSystemManager()
     fileManager.open({
@@ -1570,6 +1595,7 @@
       }
     } as ReadZipEntryOptions)
   }
+  // #endif
 
   const testReadFileBuffer = () => {
     const fs = uni.getFileSystemManager()
@@ -1689,6 +1715,7 @@
     }
   }
 
+  // #ifndef MP-ALIPAY
   const testWriteReadBuffer = () => {
     const fileManager = uni.getFileSystemManager()
     try {
@@ -1927,6 +1954,7 @@
       console.error(e)
     }
   }
+  // #endif
   // #ifdef APP
   const testReadFileEncoding = (encoding : string) => {
     console.log('testEncoding', encoding)
@@ -2061,6 +2089,7 @@
     })
   }
 
+  // #ifndef MP-ALIPAY
   const testOpenFlagWrite = () => {
     try {
       uni.getFileSystemManager().mkdirSync(`${data.basePath}b/`,true)
@@ -2110,11 +2139,14 @@
       fail(e) {}
     })
   }
+  // #endif
 
   defineExpose({
     data,
+    // #ifndef MP-ALIPAY
     testOpenFlagWrite,
     testWriteLongString
+    // #endif
   })
 </script>
 
