@@ -1,8 +1,8 @@
 <template>
-  <view class="page">
-    <text class="title2">组件</text>
+  <view class="page uni-theme-root">
+    <text class="title2 uni-theme-text">组件</text>
     <view_text></view_text>
-    <text class="title2" style="margin-top: 30px;">页面</text>
+    <text class="title2 uni-theme-text" style="margin-top: 30px;">页面</text>
     <view class="flex-row">
       <text class="day">白天样式：\n默认效果</text>
       <text class="day light-scheme">白天样式：\n系统为浅色时会变化</text>
@@ -15,27 +15,20 @@
     </view>
 
     <view class="flex-row" style="margin-top: 30px;">
-      <text>osTheme:</text>
-      <text id="theme">{{ data.osTheme }}</text>
+      <text class="uni-theme-text">osTheme:</text>
+      <text class="uni-theme-text" id="theme">{{ data.osTheme }}</text>
     </view>
     <view class="flex-row">
-      <text>应用当前主题:</text>
-      <text id="theme">{{ data.appTheme }}</text>
+      <text class="uni-theme-text">应用当前主题:</text>
+      <text class="uni-theme-text" id="theme">{{ data.appTheme }}</text>
     </view>
-    <view class="uni-list uni-common-pl">
-      <radio-group @change="radioChange" class="radio-group">
-        <radio class="uni-list-cell uni-list-cell-pd radio" v-for="(item, index) in data.items" :key="item"
-          :class="index < data.items.length - 1 ? 'uni-list-cell-line' : ''" :value="item"
-          :checked="index === data.current">
-          {{ item }}
-        </radio>
-      </radio-group>
-    </view>
+    <enum-data :items="themeItems" title="设置应用主题" @change="radioChange"></enum-data>
   </view>
 </template>
 
 <script setup lang="uts">
   import view_text from './view_text.uvue'
+  import { ItemType } from '@/components/enum-data/enum-data-types'
   type PageData = {
     osThemeChangeId : number;
     appThemeChangeId : number;
@@ -59,6 +52,23 @@
       'auto'
     ]
   })
+
+  const themeItems = computed(() : ItemType[] => {
+    return data.items.map((item, index) : ItemType => {
+      return {
+        value: index,
+        name: item,
+        checked: index == data.current
+      }
+    })
+  })
+
+  function syncCurrentTheme(theme : string) {
+    const index = data.items.indexOf(theme)
+    if (index >= 0) {
+      data.current = index
+    }
+  }
 
   function bindOsThemeChange() : number {
     return uni.onOsThemeChange((res : OsThemeChangeResult) => {
@@ -92,8 +102,11 @@
     })
   }
 
-  function radioChange(e : UniRadioGroupChangeEvent) {
-    setAppTheme(e.detail.value)
+  function radioChange(value : number) {
+    if (value >= 0 && value < data.items.length) {
+      data.current = value
+      setAppTheme(data.items[value])
+    }
   }
 
   onReady(() => {
@@ -102,7 +115,7 @@
         data.osTheme = res.osTheme!
         data.originalTheme = res.appTheme!
         data.appTheme = res.appTheme == 'auto' ? res.osTheme! : res.appTheme!
-        data.current = data.items.indexOf(res.appTheme!)
+        syncCurrentTheme(res.appTheme!)
       }
     })
     // #ifdef APP

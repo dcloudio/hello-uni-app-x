@@ -18,6 +18,10 @@ const props = defineProps({
     type: String,
     required: true,
     default: ''
+  },
+  disabled: {
+    type: Boolean,
+    default: false
   }
 })
 
@@ -83,16 +87,17 @@ function focus() {
     </view>
   </view>
   <view class="input-wrapper uni-theme-root">
-    <input class="uni-input" :type="inputType" :value="inputClearValue" :placeholder="title" <!-- #ifndef MP-ALIPAY -->
+    <input class="uni-input _input" :type="inputType" :value="inputClearValue" :placeholder="title" :disabled="disabled"
+      <!-- #ifndef MP-ALIPAY -->
       :maxlength="-1"
       <!-- #endif -->
       @input="input" @blur="blur"
       @focus="focus" />
     <!-- #ifdef WEB || MP -->
-    <image class="input-wrapper_image" src="/static/icons/clear.png" v-if="showClearIcon" @touchstart="clearIcon" @mousedown="clearIcon">
+    <image class="input-wrapper_image" src="/static/icons/clear.png" v-if="showClearIcon && !disabled" @touchstart="clearIcon" @mousedown="clearIcon">
     <!-- #endif -->
     <!-- #ifndef WEB || MP -->
-    <image class="input-wrapper_image" src="/static/icons/clear.png" v-if="showClearIcon" @touchstart="clearIcon">
+    <image class="input-wrapper_image" src="/static/icons/clear.png" v-if="showClearIcon && !disabled" @touchstart="clearIcon">
     <!-- #endif -->
     </image>
   </view>
@@ -117,10 +122,17 @@ function focus() {
     margin-right: 5px;
   }
 
+  ._input {
+    color: #000;
+  }
+
   @media (prefers-color-scheme: dark) {
     .input-wrapper {
       --input-data-border-color: rgba(255, 255, 255, 0.1);
       --input-data-background-color: #2d2d2d;
+    }
+    ._input {
+      color: #fff;
     }
   }
 </style>
