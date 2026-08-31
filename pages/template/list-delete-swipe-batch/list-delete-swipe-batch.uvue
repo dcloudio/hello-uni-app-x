@@ -215,28 +215,11 @@
     menuTransition.value = 'none'
     deleteAnimationIndexToDelete = -1
     deleteAnimationInitialScrollTop = 0
-    const tempCurrentListItemElement = currentListItemElement
     currentListItemElement = null
 
     items.value.splice(indexToDelete, 1)
     itemMetas.value.splice(indexToDelete, 1)
     resetAllItemMetas()
-    // #ifdef VUE3-VAPOR && APP-ANDROID
-    // hack写法，临时方案避免闪烁
-    requestAnimationFrame(() => {
-      requestAnimationFrame(() => {
-        const listItems = Array.from(listRef.value!.querySelectorAll('.item-wrapper'))
-        for (let i = 0; i < listItems.length; i++) {
-          const element = listItems[i]
-          if (tempCurrentListItemElement === element) {
-            continue
-          }
-          element.style.setProperty('transition', 'none')
-          element.style.setProperty('transform', `translateY(0px)`)
-        }
-      })
-    })
-    // #endif
   }
 
   const applyDeleteAnimationMetas = () => {
@@ -282,8 +265,22 @@
       }
       // #endif
       setTimeout(() => {
+        const tempCurrentListItemElement = currentListItemElement
         finishDeleteAnimation()
-      }, DELETE_ANIMATION_DURATION)
+        // #ifdef VUE3-VAPOR && APP-ANDROID
+        // hack写法，临时方案避免闪烁
+        requestAnimationFrame(() => {
+          for (let i = 0; i < sortedListItems.length; i++) {
+            const element = sortedListItems[i]
+            if (tempCurrentListItemElement == element) {
+              continue
+            }
+            element.style.setProperty('transition', 'none')
+            element.style.setProperty('transform', `translateY(0px)`)
+          }
+        })
+        // #endif
+      }, DELETE_ANIMATION_DURATION + 50)
     }
   }
 

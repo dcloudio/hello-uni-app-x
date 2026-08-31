@@ -1,12 +1,7 @@
 <template>
   <view class="page" id="page-canvas-main">
     <page-intro content="本页演示 canvas 画布组件：toDataURL、createImage、createPath2D、requestAnimationFrame 等；可跳转 CanvasContext API 子页，展示绘图与异步上下文。"></page-intro>
-    <!-- #ifdef MP-ALIPAY -->
     <canvas id="canvasMain" class="canvas-element" @ready="onCanvasReady"></canvas>
-    <!-- #endif -->
-    <!-- #ifndef MP-ALIPAY -->
-    <canvas id="canvasMain" class="canvas-element"></canvas>
-    <!-- #endif -->
     <scroll-view class="scroll-view">
       <!-- #ifdef WEB -->
       <button class="canvas-drawing-button" @click="canvasToBlob">canvasToBlob</button>
@@ -110,10 +105,10 @@
     return data.testCanvasCtx1 && data.testCanvasCtx2
   })
 
-  // #ifdef MP
-  const testImageSrc = "../../../static/test-image/logo.png"
+  // #ifdef MP-ALIPAY
+  const testImageSrc = "https://qiniu-web-assets.dcloud.net.cn/unidoc/zh/uni@2x.png"
   // #endif
-  // #ifndef MP
+  // #ifndef MP-ALIPAY
   const testImageSrc = "/static/test-image/logo.png"
   // #endif
 
@@ -233,7 +228,7 @@
     data.testCounter = count
   }
 
-  const canvasContextOptions = {
+  const canvasContextOptions : CreateCanvasContextAsyncOptions = {
     id: CANVAS_ID,
     // #ifndef MP-ALIPAY
     component: instance!,
@@ -266,11 +261,11 @@
     }
   }
 
-  // #ifdef MP-ALIPAY
   function onCanvasReady() {
+    // #ifdef MP-ALIPAY
     uni.createCanvasContextAsync(canvasContextOptions)
+    // #endif
   }
-  // #endif
 
   onReady(() => {
     // #ifndef MP-ALIPAY

@@ -1396,6 +1396,25 @@ describe('set css', () => {
     }
   }
 
+  const waitForExpectedValue = async (page, expectedValue, label, timeout = 3000, interval = 100) => {
+    const entries = Object.entries(expectedValue ?? {})
+    if (entries.length === 0) {
+      return
+    }
+
+    const start = Date.now()
+    while (Date.now() - start < timeout) {
+      const afterData = await page.data('data')
+      if (entries.every(([key, value]) => afterData[key] === value)) {
+        return
+      }
+      await page.waitFor(interval)
+    }
+
+    const afterData = await page.data('data')
+    throw new Error(`[WAIT FAILED] ${label}\nexpected ${stringifyLogData(expectedValue)}\nreceived ${stringifyLogData(afterData)}`)
+  }
+
   const mergeOverride = (testCase, override) => {
     if ('expectedValue' in testCase || 'expectedValue' in override) {
       return {
@@ -1472,7 +1491,12 @@ describe('set css', () => {
         const page = await program.reLaunch(testCase.path);
         await page.waitFor(3000);
 
+        const assertConfig = getAssertConfig(testCase)
+
         await page.callMethod(testCase.method, testCase.valueIndex);
+        if (!assertConfig.skipAssert) {
+          await waitForExpectedValue(page, assertConfig.expectedValue, `${testCase.path} (${currentMode})`);
+        }
         await page.waitFor(100);
 
         const image = await program.screenshot({
@@ -1484,7 +1508,6 @@ describe('set css', () => {
           }
         });
 
-        const assertConfig = getAssertConfig(testCase)
         const afterData = await page.data('data');
         const expectedValue = assertConfig.expectedValue ?? {}
         console.log(`[getPropertyValue] ${testCase.path} (${currentMode}) ${stringifyLogData(afterData)}`);

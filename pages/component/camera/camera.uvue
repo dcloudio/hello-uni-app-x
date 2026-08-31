@@ -1,7 +1,10 @@
 <template>
 	<view style="flex: 1;">
-		<camera style="width: 100%; height: 300px;" :resolution="'medium'" :device-position="devicePosition" photo-resolution="high"
-			:flash="flash" :frame-size="frameSize" @stop="handleStop" @error="handleError" @initdone="handleInitDone">
+		<camera id="camera" style="width: 100%; height: 300px;" :resolution="'medium'" :device-position="devicePosition" photo-resolution="high"
+			:flash="flash" :frame-size="frameSize" <!-- #ifdef MP-ALIPAY -->
+			@ready="onCameraReady"
+			<!-- #endif -->
+			@stop="handleStop" @error="handleError" @initdone="handleInitDone">
 		</camera>
 
 		<scroll-view style="flex: 1;">
@@ -84,6 +87,7 @@
 	const remain = ref(0)
 	let intervalId = -1
 	let timeoutStr = '30'
+	let context = null
 
 	const handleScanCode = () => {
 		uni.navigateTo({
@@ -114,7 +118,9 @@
 
 	const zoomSliderChange = (event : UniSliderChangeEvent) => {
 		const value = event.detail.value
+		// #ifndef MP-ALIPAY
 		const context = uni.createCameraContext();
+		// #endif
 		context?.setZoom({
 			zoom: value,
 			success: (e : any) => {
@@ -124,7 +130,9 @@
 	}
 
 	const handleTakePhoto = () => {
+		// #ifndef MP-ALIPAY
 		const context = uni.createCameraContext();
+		// #endif
 		context?.takePhoto({
 			quality: quality,
 			selfieMirror: false,
@@ -144,7 +152,9 @@
 	}
 
 	const setOnFrameListener = () => {
+	    // #ifndef MP-ALIPAY
 		const context = uni.createCameraContext();
+		// #endif
 		listener = context?.onCameraFrame((frame : CameraContextOnCameraFrame) => {
 			console.log("OnFrame :", frame);
 		})
@@ -182,7 +192,9 @@
   }
 
 	const startRecord = () => {
+	    // #ifndef MP-ALIPAY
 		const context = uni.createCameraContext();
+		// #endif
 		let timeoutValue = getTimeout()
 		timeout.value = timeoutValue
 		context?.startRecord({
@@ -220,7 +232,9 @@
 
 	const stopRecord = () => {
 		startRecordStatus.value = false
+		// #ifndef MP-ALIPAY
 		const context = uni.createCameraContext();
+		// #endif
 		context?.stopRecord({
 			compressed: compressed,
 			success: (res : CameraContextStopRecordResult) => {
@@ -243,6 +257,12 @@
 		timeoutStr = event.detail.value
 	}
 
+	// #ifdef MP-ALIPAY
+	const onCameraReady = (e) => {
+		context = uni.createCameraContext('camera');
+		handleInitDone(e)
+	}
+	// #endif
 </script>
 
 <style>

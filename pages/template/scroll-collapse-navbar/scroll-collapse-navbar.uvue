@@ -23,7 +23,7 @@
         <!-- #endif -->
         <text ref="titleRef" class="title">DCloud 为开发者而生</text>
       </view>
-      <view ref="searchbarRef" class="searchbar" @tap="search">
+      <view :style="inputWidthStyle" ref="searchbarRef" class="searchbar" @tap="search">
         <image class="searchimg" src="/static/template/scroll-fold-nav/search.png" mode="widthFix"></image>
         <text class="searchinput">请输入你要搜索的内容</text>
         <text class="searchbutton">搜索</text>
@@ -51,6 +51,11 @@ const navigatorbarRef = ref<UniElement | null>(null)
 const searchbarRef = ref<UniElement | null>(null)
 const titleRef = ref<UniElement | null>(null)
 const seatbarRef = ref<UniElement | null>(null)
+const inputWidth = ref<string | null>(null)
+const inputWidthStyle = computed(() : string => {
+  return inputWidth.value == null ? '' : 'width: ' + inputWidth.value + ';'
+})
+let hasInitAlipayInputWidth = false
 
 type ScrollCollapseNavbarTestState = {
   scrollTop: number;
@@ -70,8 +75,31 @@ function updateNavbarByScrollTop(scrollTop : number) {
   searchbarRef.value?.style?.setProperty('left', ((offset<0)?0:BACKWIDTH*offset/SEARCHBARHEIGHT)+'px');
 }
 
+// #ifdef MP-ALIPAY
+function updateAlipayInputWidth(scrollTop : number) {
+  if (scrollTop < SEARCHBARHEIGHT) {
+    inputWidth.value = null
+    hasInitAlipayInputWidth = false
+    return
+  }
+  // 这里的阈值和导航栏折叠动画一致，先在折叠到位时取一次宽度，后续继续滚动则恢复为 null
+  if (hasInitAlipayInputWidth) {
+    return
+  }
+  const menuButton = uni.getMenuButtonBoundingClientRect();
+  const leftButton = my.getLeftButtonsBoundingClientRect();
+  console.log('menuButton', menuButton, 'leftButton', leftButton)
+  inputWidth.value = ((menuButton.optionMenuLeft || menuButton.left) - leftButton.backButtonInteractive.right - 20) + 'px'
+  hasInitAlipayInputWidth = true
+}
+// #endif
+
 function onScroll(e : ScrollEvent) {
-  updateNavbarByScrollTop(e.detail.scrollTop)
+  const scrollTop = e.detail.scrollTop
+  updateNavbarByScrollTop(scrollTop)
+  // #ifdef MP-ALIPAY
+  updateAlipayInputWidth(scrollTop)
+  // #endif
 }
 
 function search() {
