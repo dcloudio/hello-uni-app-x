@@ -82,8 +82,10 @@
 
     if (!hasSetLongTitle.value) {
       tabBarOptions.text = "超长标题内容超长标题内容超长标题内容超长标题测试";
+      // #ifndef MP_ALIPAY
       tabBarOptions.iconPath = "";
       tabBarOptions.selectedIconPath = "";
+      // #endif
     } else {
       tabBarOptions.text = "接口";
       tabBarOptions.iconPath = "/static/api.png";
