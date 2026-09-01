@@ -106,7 +106,10 @@
 
     <button class="btnstyle" type="primary" @tap="saveFileAndReadFileTest" id="btn-save-file-read-file">saveFile成功后验证是否可以readFile</button>
     <button class="btnstyle" type="primary" @tap="saveFileSyncTest" id="btn-save-file-sync">同步保存临时文件到本地</button>
-    <button class="btnstyle" type="primary" @tap="unzipFileTest" id="btn-unzip-file-sync">解压文件</button>
+    <button class="btnstyle" type="primary" @tap="unzipFileTest" id="btn-unzip-file">解压文件</button>
+    <!-- #ifdef APP-IOS -->
+    <button class="btnstyle" type="primary" @tap="unzipFileSyncTest" id="btn-unzip-file-sync">同步解压文件</button>
+    <!-- #endif -->
     <!-- #ifndef MP-ALIPAY -->
     <button class="btnstyle" type="primary" @tap="truncateFileSyncTest"
       id="btn-truncate-file-sync">同步对文件{{data.writeFile}}内容进行截断操作</button>
@@ -1136,6 +1139,18 @@
         data.done = true
       }
     } as UnzipFileOptions)
+  }
+
+  const unzipFileSyncTest = (_ : any) => {
+    const fileManager = uni.getFileSystemManager()
+    const success = fileManager.unzipSync({
+      zipFilePath: '/static/filemanager/to.zip',
+      targetPath: `${data.basePath}${data.targetZip}-sync`
+    } as UnzipFileOptions)
+    if (data.logAble) {
+      data.log += `unzipFileSyncTest result:${success}\n\n`
+    }
+    data.done = true
   }
 
   // #ifndef MP-ALIPAY
