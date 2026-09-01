@@ -1,9 +1,9 @@
 <template>
   <!-- #ifdef APP -->
-  <view class="page-scroll-view">
+  <view class="page-scroll-view uni-theme-root">
   <!-- #endif -->
     <page-head title="下拉刷新的scroll-view属性示例"></page-head>
-    <view class="uni-margin-wrap">
+    <view class="uni-margin-wrap uni-theme-root">
       <scroll-view id="refresher-scroll-view" direction="vertical" :bounces="bounces" :refresher-enabled="refresherEnabled" :refresher-threshold="refresherThreshold"
         :refresher-default-style="refresherDefaultStyle" :refresher-background="refresherBackground"
         <!-- #ifdef APP-ANDROID && VUE3-VAPOR -->
@@ -18,70 +18,43 @@
       </scroll-view>
     </view>
 
-    <scroll-view class="uni-list" style="padding-top: 16px;">
+    <scroll-view class="uni-list uni-theme-root" style="padding-top: 16px;">
       <view class="uni-list-cell-padding">
         <text class="refresher-tips">**下拉刷新的属性设置需要先打开下拉刷新开关**</text>
       </view>
-      <view class="uni-list-cell uni-list-cell-padding">
-        <text>是否开启下拉刷新</text>
-        <switch :checked="refresherEnabled" @change="handleTrunOnRefresher"></switch>
-      </view>
-      <view class="uni-list-cell uni-list-cell-padding">
-        <text>设置下拉刷新状态</text>
-        <switch :disabled="!refresherEnabled" :checked="refresherTriggered"
-          @change="refresherTriggered=!refresherTriggered"></switch>
-      </view>
+      <boolean-data :defaultValue="refresherEnabled" title="是否开启下拉刷新"
+        @change="handleTrunOnRefresher"></boolean-data>
+      <boolean-data :defaultValue="refresherTriggered" :disabled="!refresherEnabled" title="设置下拉刷新状态"
+        @change="handleRefresherTriggeredChange"></boolean-data>
 
-      <view class="uni-list-cell uni-list-cell-padding">
-        <text>是否开启回弹效果</text>
-        <switch :checked="bounces" @change="handleBouncesChange"></switch>
-      </view>
+      <boolean-data :defaultValue="bounces" title="是否开启回弹效果"
+        @change="handleBouncesChange"></boolean-data>
 
       <!-- #ifdef APP-ANDROID && VUE3-VAPOR -->
-      <view class="uni-list-cell uni-list-cell-padding">
-        <text>是否开启弹簧回弹效果</text>
-        <switch :checked="androidOverscroll" @change="handleAndroidOverscrollChange"></switch>
-      </view>
+      <boolean-data :defaultValue="androidOverscroll" title="是否开启弹簧回弹效果"
+        @change="setAndroidOverscroll"></boolean-data>
 
       <view class="uni-list-cell-padding">
-        <text>设置默认下拉刷新前景色</text>
         <text class="refresher-background-value">当前值：{{ androidRefresherColor == null ? '未设置' : androidRefresherColor }}</text>
-        <radio-group class="refresher-background-group" @change="handleAndroidRefresherColorChange">
-          <view v-for="(option, _) in androidRefresherColorOptions" class="refresher-background-radio">
-            <radio :value="option.key" :checked="androidRefresherColor == option.value" :disabled="!refresherEnabled" />
-            <text>{{ option.label }}</text>
-          </view>
-        </radio-group>
       </view>
+      <enum-data :items="androidRefresherColorEnum" :disabled="!refresherEnabled" title="设置默认下拉刷新前景色"
+        @change="handleAndroidRefresherColorChange"></enum-data>
       <!-- #endif -->
 
-      <view class="uni-list-cell uni-list-cell-padding">
-        <text>设置下拉刷新阈值</text>
-        <input class="uni-list-cell-input" :disabled="!refresherEnabled" :value="refresherThreshold" type="number"
-          @input="handleRefresherThresholdInput" />
-      </view>
+      <input-data :defaultValue="refresherThreshold.toString()" :disabled="!refresherEnabled" title="设置下拉刷新阈值"
+        type="number" @confirm="handleRefresherThresholdInput"></input-data>
 
       <view class="uni-list-cell-padding">
-        <text>设置下拉刷新区域背景颜色</text>
         <text class="refresher-background-value">当前值：{{ refresherBackground }}</text>
-        <radio-group class="refresher-background-group" @change="handleRefresherBackgroundChange">
-          <view v-for="(option, _) in refresherBackgroundOptions" class="refresher-background-radio">
-            <radio :value="option.value" :checked="refresherBackground == option.value" :disabled="!refresherEnabled" />
-            <text>{{ option.label }}</text>
-          </view>
-        </radio-group>
       </view>
+      <enum-data :items="refresherBackgroundEnum" :disabled="!refresherEnabled" title="设置下拉刷新区域背景颜色"
+        @change="handleRefresherBackgroundChange"></enum-data>
 
       <view class="uni-list-cell-padding">
-        <text>设置下拉刷新默认样式</text>
         <text class="refresher-background-value">当前值：{{ refresherDefaultStyle }}</text>
-        <radio-group class="refresher-background-group" @change="handleRefresherDefaultStyleChange">
-          <view v-for="(option, _) in refresherStyleOptions" class="refresher-background-radio">
-            <radio :value="option.value" :checked="refresherDefaultStyle == option.value" :disabled="!refresherEnabled" />
-            <text>{{ option.label }}</text>
-          </view>
-        </radio-group>
       </view>
+      <enum-data :items="refresherStyleEnum" :disabled="!refresherEnabled" title="设置下拉刷新默认样式"
+        @change="handleRefresherDefaultStyleChange"></enum-data>
     </scroll-view>
   <!-- #ifdef APP -->
   </view>
@@ -89,7 +62,7 @@
 </template>
 
 <script setup lang="uts">
-
+  import { ItemType } from '@/components/enum-data/enum-data-types'
 
   type Item = {
     id : string,
@@ -188,6 +161,38 @@
     }
   ]
 
+  // #ifdef APP-ANDROID && VUE3-VAPOR
+  const androidRefresherColorEnum = computed(() : ItemType[] => {
+    return androidRefresherColorOptions.map((option, index) : ItemType => {
+      return {
+        value: index,
+        name: option.label,
+        checked: androidRefresherColor.value == option.value
+      }
+    })
+  })
+  // #endif
+
+  const refresherBackgroundEnum = computed(() : ItemType[] => {
+    return refresherBackgroundOptions.map((option, index) : ItemType => {
+      return {
+        value: index,
+        name: option.label,
+        checked: refresherBackground.value == option.value
+      }
+    })
+  })
+
+  const refresherStyleEnum = computed(() : ItemType[] => {
+    return refresherStyleOptions.map((option, index) : ItemType => {
+      return {
+        value: index,
+        name: option.label,
+        checked: refresherDefaultStyle.value == option.value
+      }
+    })
+  })
+
   onLoad(() => {
     for (let i = 0; i < 10; i++) {
       const item : Item = {
@@ -198,20 +203,23 @@
     }
   })
 
-  function handleTrunOnRefresher() {
+  function handleTrunOnRefresher(value : boolean) {
     refresherTriggered.value = false;
     //不能同时关闭下拉状态和关闭下拉刷新。
     setTimeout(() => {
-      refresherEnabled.value = !refresherEnabled.value;
+      refresherEnabled.value = value;
     }, 0)
   }
 
-  function handleRefresherThresholdInput(e : InputEvent) {
-    const value = e.detail.value;
-    if (value == "") {
+  function handleRefresherTriggeredChange(value : boolean) {
+    refresherTriggered.value = value
+  }
+
+  function handleRefresherThresholdInput(value : number) {
+    if (isNaN(value)) {
       refresherThreshold.value = 45;
     } else {
-      refresherThreshold.value = parseInt(e.detail.value);
+      refresherThreshold.value = Math.trunc(value);
     }
   }
 
@@ -220,11 +228,13 @@
     androidOverscroll.value = !androidOverscroll.value;
   }
 
-  function handleAndroidRefresherColorChange(event : UniRadioGroupChangeEvent) {
-    const selectedKey = event.detail.value
-    const option = androidRefresherColorOptions.find(item => item.key == selectedKey)
-    if (option != null) {
-      androidRefresherColor.value = option.value
+  function setAndroidOverscroll(value : boolean) {
+    androidOverscroll.value = value
+  }
+
+  function handleAndroidRefresherColorChange(value : number) {
+    if (value >= 0 && value < androidRefresherColorOptions.length) {
+      androidRefresherColor.value = androidRefresherColorOptions[value].value
     }
   }
 
@@ -233,16 +243,20 @@
   }
   // #endif
 
-  function handleBouncesChange() {
-    bounces.value = !bounces.value
+  function handleBouncesChange(value : boolean) {
+    bounces.value = value
   }
 
-  function handleRefresherBackgroundChange(event : UniRadioGroupChangeEvent) {
-    refresherBackground.value = event.detail.value;
+  function handleRefresherBackgroundChange(value : number) {
+    if (value >= 0 && value < refresherBackgroundOptions.length) {
+      refresherBackground.value = refresherBackgroundOptions[value].value;
+    }
   }
 
-  function handleRefresherDefaultStyleChange(event : UniRadioGroupChangeEvent) {
-    refresherDefaultStyle.value = event.detail.value;
+  function handleRefresherDefaultStyleChange(value : number) {
+    if (value >= 0 && value < refresherStyleOptions.length) {
+      refresherDefaultStyle.value = refresherStyleOptions[value].value;
+    }
   }
 
   //响应事件
@@ -377,21 +391,11 @@
     flex: 1;
   }
 
-  .uni-list-cell-input {
-    max-width: 100px;
-    border: 1px solid #ccc;
-    text-align: center;
-  }
+  @media (prefers-color-scheme: dark) {
+    .refresher-background-value {
+      color: #a0a0a0;
+    }
 
-  .refresher-background-group {
-    flex-direction: row;
-    flex-wrap: wrap;
-    margin-top: 5px;
-  }
-
-  .refresher-background-radio {
-    margin-right: 12px;
-    margin-bottom: 8px;
   }
 
 </style>
