@@ -11,23 +11,10 @@
   </list-view>
 </template>
 
-<script setup lang="ts">
+<script setup lang="js">
 
 
-type RefresherEventTest = {
-  type : string;
-  target : UniElement | null;
-  currentTarget : UniElement | null;
-  dy : number;
-}
 
-type DataType = {
-  refresherTriggered: boolean,
-  refresherrefreshTest: string,
-  onRefresherabortTest: string,
-  onRefresherrestoreTest: string,
-  onRefresherpullingTest: string,
-}
 
 // Data
 const item_count = ref(20)
@@ -38,10 +25,10 @@ const data = reactive({
   onRefresherabortTest: "",
   onRefresherrestoreTest: "",
   onRefresherpullingTest: "",
-} as DataType)
+})
 
 // Methods
-function checkEventTest(e : RefresherEventTest, eventName : String) {
+function checkEventTest(e, eventName) {
   const isPass = e.type === eventName && e.target instanceof UniElement && e.currentTarget instanceof UniElement && e.dy > 0
   const result = isPass ? `${eventName}:Success` : `${eventName}:Fail`
   switch (eventName) {
@@ -62,7 +49,7 @@ function checkEventTest(e : RefresherEventTest, eventName : String) {
   }
 }
 
-function onRefresherrefresh(e : UniRefresherEvent) {
+function onRefresherrefresh(e) {
   console.log('refresherrefresh-----下拉刷新被触发', e.detail.dy)
   data.refresherTriggered = true
   checkEventTest({
@@ -70,40 +57,40 @@ function onRefresherrefresh(e : UniRefresherEvent) {
     target: e.target,
     currentTarget: e.currentTarget,
     dy: e.detail.dy,
-  } as RefresherEventTest, 'refresherrefresh')
+  }, 'refresherrefresh')
   setTimeout(() => {
     data.refresherTriggered = false
   }, 1000)
 }
 
-function onRefresherabort(e : UniRefresherEvent) {
+function onRefresherabort(e) {
   console.log("onRefresherabort------下拉刷新被中止", e.detail)
   checkEventTest({
     type: e.type,
     target: e.target,
     currentTarget: e.currentTarget,
     dy: e.detail.dy,
-  } as RefresherEventTest, 'refresherabort')
+  }, 'refresherabort')
 }
 
-function onRefresherrestore(e : UniRefresherEvent) {
+function onRefresherrestore(e) {
   console.log("onRefresherrestore------下拉刷新被复位", e.detail.dy)
   checkEventTest({
     type: e.type,
     target: e.target,
     currentTarget: e.currentTarget,
     dy: e.detail.dy,
-  } as RefresherEventTest, 'refresherrestore')
+  }, 'refresherrestore')
 }
 
-function onRefresherpulling(e : UniRefresherEvent) {
+function onRefresherpulling(e) {
   console.log("onRefresherpulling------拉刷新控件被下拉-dy=" + e.detail.dy)
   checkEventTest({
     type: e.type,
     target: e.target,
     currentTarget: e.currentTarget,
     dy: e.detail.dy,
-  } as RefresherEventTest, 'refresherpulling')
+  }, 'refresherpulling')
 }
 
 // Lifecycle

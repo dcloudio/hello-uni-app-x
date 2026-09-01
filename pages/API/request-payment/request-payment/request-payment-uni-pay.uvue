@@ -67,7 +67,7 @@
             </view>
             <view class="table-tr">
               <view class="table-td label"><text class="text align-left">支付方式</text></view>
-              <view class="table-td"><text class="text align-right">{{ providerFormat(getOrderRes['provider'] as string) }}</text></view>
+              <view class="table-td"><text class="text align-right">{{ providerFormat(getOrderRes['provider']) }}</text></view>
             </view>
             <view class="table-tr">
               <view class="table-td label"><text class="text align-left">第三方交易单号</text></view>
@@ -97,7 +97,7 @@
   </view>
 </template>
 
-<script setup lang="ts">
+<script setup lang="js">
   // 响应式数据
   const total_fee = ref("1") // 支付金额，单位分 100 = 1元
   const order_no = ref("") // 业务系统订单号（即你自己业务系统的订单表的订单号）
@@ -108,17 +108,17 @@
   const custom = ref({
     a: "a",
     b: 1
-  } as UTSJSONObject)
+  })
   const adpid = ref("1000000001") // uni-ad的广告位id
 
   const transaction_id = ref("") // 查询订单接口的查询条件
-  const getOrderRes = ref({} as UTSJSONObject) // 查询订单支付成功后的返回值
+  const getOrderRes = ref({}) // 查询订单支付成功后的返回值
   const useUniCloud = ref(true)
   const errMsg = ref("")
 
   // 组件引用
-  const payRef = ref<UniPayComponentPublicInstance | null>(null)
-  const getOrderPopupRef = ref<UniPayPopupComponentPublicInstance | null>(null)
+  const payRef = ref(null)
+  const getOrderPopupRef = ref(null)
 
   // 计算属性
   // 计算当前WEB环境
@@ -171,7 +171,7 @@
     order_no.value = `test` + Date.now();
     out_trade_no.value = `${order_no.value}-1`;
     // 打开支付收银台
-    const payInstance = payRef.value as UniPayComponentPublicInstance;
+    const payInstance = payRef.value;
     payInstance.open({
       total_fee: parseInt(total_fee.value), // 支付金额，单位分 100 = 1元
       order_no: order_no.value, // 业务系统订单号（即你自己业务系统的订单表的订单号）
@@ -188,11 +188,11 @@
    * 发起支付（不唤起收银台，手动指定支付方式）
    * 在调用此api前，你应该先创建自己的业务系统订单，并获得订单号 order_no，把order_no当参数传给此api，而示例中为了简化跟支付插件无关的代码，这里直接已时间戳生成了order_no
    */
-  const createOrder = (provider : string) => {
+  const createOrder = (provider) => {
     order_no.value = `test` + Date.now();
     out_trade_no.value = `${order_no.value}-1`;
     // 发起支付
-    const payInstance = payRef.value as UniPayComponentPublicInstance;
+    const payInstance = payRef.value;
     payInstance.createOrder({
       provider: provider, // 支付供应商
       total_fee: parseInt(total_fee.value), // 支付金额，单位分 100 = 1元
@@ -210,11 +210,11 @@
    * 生成支付独立二维码（只返回支付二维码）
    * 在调用此api前，你应该先创建自己的业务系统订单，并获得订单号 order_no，把order_no当参数传给此api，而示例中为了简化跟支付插件无关的代码，这里直接已时间戳生成了order_no
    */
-  const createQRcode = (provider : string) => {
+  const createQRcode = (provider) => {
     order_no.value = `test` + Date.now();
     out_trade_no.value = `${order_no.value}-1`;
     // 发起支付
-    const payInstance = payRef.value as UniPayComponentPublicInstance;
+    const payInstance = payRef.value;
     payInstance.createOrder({
       provider: provider, // 支付供应商
       total_fee: parseInt(total_fee.value), // 支付金额，单位分 100 = 1元
@@ -251,8 +251,8 @@
   }
 
   // 打开查询订单的弹窗
-  const getOrderPopup = (key : boolean) => {
-    const getOrderPopupInstance = getOrderPopupRef.value as UniPayPopupComponentPublicInstance;
+  const getOrderPopup = (key) => {
+    const getOrderPopupInstance = getOrderPopupRef.value;
     if (key) {
       getOrderPopupInstance.open();
     } else {
@@ -261,12 +261,12 @@
   }
 
   // 查询支付状态
-  const getOrder = async () : Promise<void> => {
-    getOrderRes.value = {} as UTSJSONObject;
-    const payInstance = payRef.value as UniPayComponentPublicInstance;
+  const getOrder = async () => {
+    getOrderRes.value = {};
+    const payInstance = payRef.value;
     let getOrderData = {
       await_notify: true
-    } as UTSJSONObject;
+    };
     if (transaction_id.value != "") {
       getOrderData['transaction_id'] = transaction_id.value;
     } else if (out_trade_no.value != "") {
@@ -274,17 +274,17 @@
     }
     let res = await payInstance.getOrder(getOrderData);
     if (res['errCode'] == 0) {
-      getOrderRes.value = res.getJSON('pay_order') as UTSJSONObject;
+      getOrderRes.value = res.getJSON('pay_order');
       let obj = {
         "-1": "已关闭",
         "1": "已支付",
         "0": "未支付",
         "2": "已部分退款",
         "3": "已全额退款"
-      } as UTSJSONObject;
-      let status = res['status'] as number;
+      };
+      let status = res['status'];
       let statusStr = status + "";
-      let title = obj[statusStr] as string;
+      let title = obj[statusStr];
       uni.showToast({
         title: title,
         icon: "none"
@@ -293,42 +293,42 @@
   }
 
   // 发起退款
-  const refund = async () : Promise<void> => {
-    const payInstance = payRef.value as UniPayComponentPublicInstance;
+  const refund = async () => {
+    const payInstance = payRef.value;
     let res = await payInstance.refund({
       out_trade_no: out_trade_no.value, // 插件支付单号
     });
     if (res['errCode'] == 0) {
       uni.showToast({
-        title: res['errMsg'] as string,
+        title: res['errMsg'],
         icon: "none"
       });
     }
   }
 
   // 查询退款状态
-  const getRefund = async () : Promise<void> => {
-    const payInstance = payRef.value as UniPayComponentPublicInstance;
+  const getRefund = async () => {
+    const payInstance = payRef.value;
     let res = await payInstance.getRefund({
       out_trade_no: out_trade_no.value, // 插件支付单号
     });
     if (res['errCode'] == 0) {
       uni.showModal({
-        content: res['errMsg'] as string,
+        content: res['errMsg'],
         showCancel: false
       });
     }
   }
 
   // 关闭订单
-  const closeOrder = async () : Promise<void> => {
-    const payInstance = payRef.value as UniPayComponentPublicInstance;
+  const closeOrder = async () => {
+    const payInstance = payRef.value;
     let res = await payInstance.closeOrder({
       out_trade_no: out_trade_no.value, // 插件支付单号
     });
     if (res['errCode'] == 0) {
       uni.showModal({
-        content: res['errMsg'] as string,
+        content: res['errMsg'],
         showCancel: false
       });
     }
@@ -336,14 +336,14 @@
 
   // #ifdef WEB
   // 获取公众号code
-  const getWeiXinJsCode = async (scope = "snsapi_base") : Promise<void> => {
-    const payInstance = payRef.value as UniPayComponentPublicInstance;
+  const getWeiXinJsCode = async (scope = "snsapi_base") => {
+    const payInstance = payRef.value;
     let res = await payInstance.getProviderAppId({
       provider: "wxpay",
       provider_pay_type: "jsapi"
     });
     if (res['appid'] != null && res['appid'] != "") {
-      let appid = res['appid'] as string;
+      let appid = res['appid'];
       let redirect_uri = window.location.href.split("?")[0];
       let url = `https://open.weixin.qq.com/connect/oauth2/authorize?appid=${appid}&redirect_uri=${redirect_uri}&response_type=code&scope=${scope}&state=STATE#wechat_redirect`;
       window.location.href = url;
@@ -351,12 +351,12 @@
   }
 
   // 获取公众号openid
-  const getOpenid = async (data : UTSJSONObject) : Promise<void> => {
-    const payInstance = payRef.value as UniPayComponentPublicInstance;
+  const getOpenid = async (data) => {
+    const payInstance = payRef.value;
     let res = await payInstance.getOpenid(data);
     if (res['openid'] != null && res['openid'] != "") {
-      let openidResult = res['openid'] as string;
-      let code = data['code'] as string;
+      let openidResult = res['openid'];
+      let code = data['code'];
       openid.value = openidResult;
       console.log('openid: ', openidResult)
       // 将openid缓存到本地
@@ -371,13 +371,13 @@
   // #endif
 
   // 监听事件 - 支付订单创建成功（此时用户还未支付）
-  const onCreate = (res : UTSJSONObject) => {
+  const onCreate = (res) => {
     console.log('create: ', res);
     // 如果只是想生成支付二维码，不需要组件自带的弹窗，则在这里可以获取到支付二维码 qr_code_image
   }
 
   // 监听事件 - 支付成功
-  const onSuccess = (res : UTSJSONObject) => {
+  const onSuccess = (res) => {
     console.log('success: ', res);
     let user_order_success = res.getBoolean('user_order_success');
     if (user_order_success != null && user_order_success != true) {
@@ -390,13 +390,13 @@
   }
 
   // 监听事件 - 支付失败
-  const onFail = (err : UTSJSONObject) => {
+  const onFail = (err) => {
     console.log('fail: ', err)
 
   }
 
   // 监听事件 - 取消支付
-  const onCancel = (err : UTSJSONObject) => {
+  const onCancel = (err) => {
     console.log('cancel: ', err)
     uni.showToast({
       title: "用户取消了支付",
@@ -405,14 +405,14 @@
   }
 
   // 页面跳转
-  const pageTo = (url : string) => {
+  const pageTo = (url) => {
     uni.navigateTo({
       url
     });
   }
 
   // provider格式化
-  const providerFormat = (provider ?: string) : string => {
+  const providerFormat = (provider ) => {
     if (provider == null) {
       return "";
     }
@@ -420,13 +420,13 @@
       "wxpay": "微信支付",
       "alipay": "支付宝支付",
       "appleiap": "ios内购"
-    } as UTSJSONObject;
-    let providerStr = providerObj[provider] as string;
+    };
+    let providerStr = providerObj[provider];
     return providerStr;
   }
 
   // amount格式化
-  const amountFormat = (totalFee : number | null) : string => {
+  const amountFormat = (totalFee) => {
     if (totalFee == null) {
       return "0";
     } else {
@@ -434,7 +434,7 @@
     }
   }
 
-  const checkUniCloud = () : boolean => {
+  const checkUniCloud = () => {
     let useUniCloudResult = false;
     if (typeof uniCloud != 'undefined' && typeof uniCloud.config == "object" && uniCloud.config.spaceId != "") {
       useUniCloudResult = true;
@@ -465,8 +465,8 @@
       if (openidStorage != null && openidStorage != "") {
         openid.value = openidStorage;
       }
-      let code = options['code'] as string;
-      let state = options['state'] as string;
+      let code = options['code'];
+      let state = options['state'];
       // 如果code和state有值，且此code没有被使用过，则执行获取微信公众号的openid
       if (code != null && code != "" && state != null && state != "" && code != oldCode) {
         // 获取微信公众号的openid

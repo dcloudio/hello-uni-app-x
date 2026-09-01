@@ -80,29 +80,8 @@
   </scroll-view>
   <!-- #endif -->
 </template>
-<script setup lang="ts">
-  type ScrollEventTest = {
-    type : string;
-    target : UniElement | null;
-    currentTarget : UniElement | null;
-    direction ?: string
-  }
+<script setup lang="js">
 
-  type DataType = {
-    scrollTop: number;
-    oldScrollTop: number;
-    scrollLeft: number;
-    showScrollbar: boolean;
-    // 控制外层scroll-view的direction属性
-    scrollDirection: string;
-    // 自动化测试
-    isScrollTest: string;
-    isScrolltolowerTest: string;
-    isScrolltoupperTest: string;
-    scrollDetailTest: UniScrollEventDetail | null;
-    scrollEndDetailTest: UniScrollEventDetail | null;
-
-  }
 
   const data = reactive({
     scrollTop: 0,
@@ -114,12 +93,12 @@
     isScrollTest: '',
     isScrolltolowerTest: '',
     isScrolltoupperTest: '',
-    scrollDetailTest: null as UniScrollEventDetail | null,
-    scrollEndDetailTest: null as UniScrollEventDetail | null,
-  } as DataType)
+    scrollDetailTest: null,
+    scrollEndDetailTest: null,
+  })
 
   // 自动化测试专用（由于事件event参数对象中存在循环引用，在ios端JSON.stringify报错，自动化测试无法page.data获取）
-  const checkEventTest = (e : ScrollEventTest, eventName : String) => {
+  const checkEventTest = (e, eventName) => {
     // #ifndef MP
     const isPass = e.type === eventName && e.target instanceof UniElement && e.currentTarget instanceof UniElement;
     // #endif
@@ -142,44 +121,44 @@
     }
   }
 
-  const upper = (e : UniScrollToUpperEvent) => {
+  const upper = (e) => {
     console.log('滚动到顶部/左边', e)
     checkEventTest({
       type: e.type,
       target: e.target,
       currentTarget: e.currentTarget,
       direction: e.detail.direction,
-    } as ScrollEventTest, 'scrolltoupper')
+    }, 'scrolltoupper')
   }
 
-  const lower = (e : UniScrollToLowerEvent) => {
+  const lower = (e) => {
     console.log('滚动到底部/右边', e)
     checkEventTest({
       type: e.type,
       target: e.target,
       currentTarget: e.currentTarget,
       direction: e.detail.direction,
-    } as ScrollEventTest, 'scrolltolower')
+    }, 'scrolltolower')
   }
 
-  const scroll = (e : UniScrollEvent) => {
+  const scroll = (e) => {
     data.scrollDetailTest = e.detail
     checkEventTest({
       type: e.type,
       target: e.target,
       currentTarget: e.currentTarget
-    } as ScrollEventTest, 'scroll')
+    }, 'scroll')
     data.oldScrollTop = e.detail.scrollTop
   }
 
-  const end = (e : UniScrollEvent) => {
+  const end = (e) => {
     console.log('滚动结束时触发', e)
     data.scrollEndDetailTest = e.detail
     checkEventTest({
       type: e.type,
       target: e.target,
       currentTarget: e.currentTarget
-    } as ScrollEventTest, 'scrollend')
+    }, 'scrollend')
   }
 
   const goTop = () => {
@@ -195,7 +174,7 @@
   }
 
   // 自动化测试专用
-  const setVerticalScrollBy = (y : number) => {
+  const setVerticalScrollBy = (y) => {
     const element = uni.getElementById("verticalScrollView")
     if (element != null) {
       element.scrollBy(0, y)
@@ -207,7 +186,7 @@
     setVerticalScrollBy
   })
 
-  const change_disabled_boolean = (disabled: boolean) => {
+  const change_disabled_boolean = (disabled) => {
     if(disabled) {
       data.scrollDirection = "none"
     } else {

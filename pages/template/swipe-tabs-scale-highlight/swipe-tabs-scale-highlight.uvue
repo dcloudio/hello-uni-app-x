@@ -18,15 +18,12 @@
   </view>
 </template>
 
-<script setup lang="ts">
+<script setup lang="js">
 /**
  * @description: 支持横向滑动切换内容页，并用字体缩放效果突出当前标签的分页标签栏示例。
  * @logic: 点击标签或左右滑动 swiper 时，同步计算当前标签和目标标签的缩放比例，并自动滚动标签栏，让激活项保持在视觉中心附近。
  * @optimization: 通过线性插值实时复用当前标签与目标标签的位移和缩放计算，不额外创建指示器节点，减少切换动画过程中的样式更新复杂度。
  */
-type SwiperViewItem = {
-  title : string,
-}
 
 /**
  * 根据权重在两个值之间执行线性插值.
@@ -36,15 +33,15 @@ type SwiperViewItem = {
  * @param {number} amount - 应介于 0 和 1 之间，指示内插的权重.
  * @returns {number} 内插值
  */
-function lerpNumber(value1 : number, value2 : number, amount : number) : number {
+function lerpNumber(value1, value2, amount) {
   return (value1 + (value2 - value1) * amount)
 }
 
-const swiperList = ref<SwiperViewItem[]>([])
+const swiperList = ref([])
 const swiperIndex = ref(0)
-const tabScroll = ref<UniScrollViewElement | null>(null)
-const swipertab = ref<UniTextElement[] | null>(null)
-const swiper = ref<UniSwiperElement | null>(null)
+const tabScroll = ref(null)
+const swipertab = ref(null)
+const swiper = ref(null)
 let animationFinishIndex = 0
 // 记录当前切页目标，避免过期的 animationfinish 回写旧索引。
 let swiperTargetIndex = -1
@@ -52,13 +49,13 @@ let swiperTargetIndex = -1
 let isTestFinishGuardEnabled = false
 let swiperWidth = 0
 
-function updateTabIndicator(current_index : number, move_to_index : number, percentage : number) {
+function updateTabIndicator(current_index, move_to_index, percentage) {
   if (percentage == 0) {
     return
   }
   const min_ratio = 1
   const max_ratio = 1.3
-  const tabs = swipertab.value as UniTextElement[]
+  const tabs = swipertab.value
   const current_node = tabs[current_index]
   const move_to_node = tabs[move_to_index]
   const current_scale = lerpNumber(min_ratio, max_ratio, 1 - percentage)
@@ -69,16 +66,16 @@ function updateTabIndicator(current_index : number, move_to_index : number, perc
   const center_x = target_x + move_to_node.offsetWidth / 2 - swiperWidth / 2
   // app 平台后续支持 scrollTo()
   // #ifndef MP-WEIXIN
-  tabScroll.value!.scrollLeft = center_x
+  tabScroll.value.scrollLeft = center_x
   // #endif
   // #ifdef MP-WEIXIN
-  tabScroll.value!.scrollTo({
+  tabScroll.value.scrollTo({
     left: center_x
   })
   // #endif
 }
 
-function setSwiperIndex(index : number, updateIndicator : boolean) {
+function setSwiperIndex(index, updateIndicator) {
   if (swiperIndex.value === index) {
     return
   }
@@ -88,20 +85,20 @@ function setSwiperIndex(index : number, updateIndicator : boolean) {
   }
 }
 // 自动化测试
-function jest_setSwiperCurrent(index : number) {
+function jest_setSwiperCurrent(index) {
   isTestFinishGuardEnabled = true
   swiperTargetIndex = index
   setSwiperIndex(index, true)
   animationFinishIndex = index
 }
 
-function onTabClick(index : number) {
+function onTabClick(index) {
   // 点击标签后，以最后一次明确的切页目标为准。
   swiperTargetIndex = index
   setSwiperIndex(index, false)
 }
 
-function onSwiperTransition(e : SwiperTransitionEvent) {
+function onSwiperTransition(e) {
   const offset_x = e.detail.dx
   const current_offset_x = offset_x % swiperWidth
   const current_offset_i = offset_x / swiperWidth
@@ -120,7 +117,7 @@ function onSwiperTransition(e : SwiperTransitionEvent) {
   }
 }
 
-function onSwiperAnimationfinish(e : SwiperAnimationFinishEvent) {
+function onSwiperAnimationfinish(e) {
   // 忽略晚到的旧完成事件，防止把当前页回写成上一次目标页。
   if (isTestFinishGuardEnabled && swiperTargetIndex >= 0 && e.detail.current != swiperTargetIndex) {
     return
@@ -135,12 +132,12 @@ onLoad(() => {
   for (let i = 0; i < 4; i++) {
     swiperList.value.push({
       title: "Tab " + i
-    } as SwiperViewItem)
+    })
   }
 })
 
 onReady(() => {
-  (swiper.value as UniSwiperElement).getBoundingClientRectAsync()!.then((res : DOMRect) => {
+  (swiper.value).getBoundingClientRectAsync().then((res) => {
     swiperWidth = res.width
     updateTabIndicator(swiperIndex.value, swiperIndex.value, 1)
   });

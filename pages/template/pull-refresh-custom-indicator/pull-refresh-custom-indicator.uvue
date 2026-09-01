@@ -22,7 +22,7 @@
   <!-- #endif -->
 </template>
 
-<script setup lang="ts">
+<script setup lang="js">
 /**
  * @description: 支持为 list-view 提供自定义下拉刷新指示器，并同时演示 sticky header 与 refresher 插槽协同工作的页面。
  * @logic: 页面监听下拉刷新过程中的 pulling、refresh、restore 事件，驱动自定义刷新状态变化，并通过 refresher 插槽展示刷新盒子。
@@ -31,28 +31,16 @@
 
 import refreshBox from './refresh-box/refresh-box.uvue';
 
-type PullRefreshIndicatorData = {
-  refresherTriggered: boolean
-  refresherThreshold: number
-  pullingDistance: number
-  resetting: boolean
-}
 
-type PullRefreshState = {
-  pullingDistance: number
-  refresherTriggered: boolean
-  resetting: boolean
-  state: number
-}
 
-const data = reactive<PullRefreshIndicatorData>({
+const data = reactive({
   refresherTriggered: false,
   refresherThreshold: 40,
   pullingDistance: 0,
   resetting: false
 })
 
-const state = computed(() : number => {
+const state = computed(() => {
   if (data.resetting) {
     return 3;
   }
@@ -66,7 +54,7 @@ const state = computed(() : number => {
   }
 })
 
-function onRefresherpulling(e : RefresherEvent) {
+function onRefresherpulling(e) {
   // console.log('onRefresherpulling',e.detail.dy)
   data.pullingDistance = e.detail.dy
 }
@@ -85,19 +73,19 @@ function onRefreshrestore() {
 }
 
 // 自动化测试
-function jest_applyPulling(distance : number) : void {
+function jest_applyPulling(distance) {
   data.pullingDistance = distance
 }
 
-function jest_triggerRefresh() : void {
+function jest_triggerRefresh() {
   onRefresherrefresh()
 }
 
-function jest_restoreRefresh() : void {
+function jest_restoreRefresh() {
   onRefreshrestore()
 }
 
-function jest_getRefreshState() : PullRefreshState {
+function jest_getRefreshState() {
   return {
     pullingDistance: data.pullingDistance,
     refresherTriggered: data.refresherTriggered,

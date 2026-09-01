@@ -119,47 +119,63 @@
 	</view>
 </template>
 
-<script setup lang="ts">
+<script setup lang="js">
 	import { checkPlatform, objectAssign, getWeixinCode, getAlipayCode } from "../../js_sdk/js_sdk"
 
 	// Props
-	const props = defineProps<{
-		/**
-		 * Banner广告位id
-		 */
-		adpid?: string,
-		/**
-		 * 是否自动跳转到插件内置的支付成功页面（具有看广告功能，可以增加开发者收益）默认true
-		 */
-		toSuccessPage?: boolean,
-		/**
-		 * 支付成功后，点击查看订单按钮时跳转的页面地址
-		 */
-		returnUrl?: string,
-		/**
-		 * 支付结果页主色调，默认支付宝小程序为#108ee9，其他端均为#01be6e
-		 * 建议：绿色系 #01be6e 蓝色系 #108ee9 咖啡色 #816a4e 粉红 #fe4070 橙黄 #ffac0c 橘黄 #ff7100
-		 */
-		mainColor?: string,
-		/**
-		 * 收银台模式
-		 * mobile 手机版
-		 * pc 电脑版
-		 */
-		mode?: string,
-		/**
-		 * PC收银台模式时，展示的logo
-		 */
-		logo?: string,
-		/**
-		 * 收银台高度（默认70vh）
-		 */
-		height?: string,
-		/**
-		 * 是否打印运行过程日志
-		 */
-		debug?: boolean
-	}>()
+	const props = defineProps({
+	  /**
+	  * Banner广告位id
+	  */
+	  adpid: {
+	    type: String
+	  },
+	  /**
+	  * 是否自动跳转到插件内置的支付成功页面（具有看广告功能，可以增加开发者收益）默认true
+	  */
+	  toSuccessPage: {
+	    type: Boolean
+	  },
+	  /**
+	  * 支付成功后，点击查看订单按钮时跳转的页面地址
+	  */
+	  returnUrl: {
+	    type: String
+	  },
+	  /**
+	  * 支付结果页主色调，默认支付宝小程序为#108ee9，其他端均为#01be6e
+	  * 建议：绿色系 #01be6e 蓝色系 #108ee9 咖啡色 #816a4e 粉红 #fe4070 橙黄 #ffac0c 橘黄 #ff7100
+	  */
+	  mainColor: {
+	    type: String
+	  },
+	  /**
+	  * 收银台模式
+	  * mobile 手机版
+	  * pc 电脑版
+	  */
+	  mode: {
+	    type: String
+	  },
+	  /**
+	  * PC收银台模式时，展示的logo
+	  */
+	  logo: {
+	    type: String
+	  },
+	  /**
+	  * 收银台高度（默认70vh）
+	  */
+	  height: {
+	    type: String
+	  },
+	  /**
+	  * 是否打印运行过程日志
+	  */
+	  debug: {
+	    type: Boolean
+	  },
+	})
 
 	// Default values for props
 	const adpid = props.adpid ?? ""
@@ -172,17 +188,17 @@
 	const debug = props.debug ?? false
 
 	// Emits
-	const emit = defineEmits<{
-		success: [res: UTSJSONObject],
-		cancel: [res: any],
-		fail: [res: UTSJSONObject],
-		create: [res: UTSJSONObject],
-		mounted: [insideData: UTSJSONObject],
-		qrcode: [res: UTSJSONObject]
-	}>()
+	const emit = defineEmits([
+	  "success",
+	  "cancel",
+	  "fail",
+	  "create",
+	  "mounted",
+	  "qrcode",
+	])
 
 	// Data
-	const myOptions = ref({} as UTSJSONObject)
+	const myOptions = ref({})
 	const orderRes = ref({
 		order: "",
 		order_no: "",
@@ -190,51 +206,51 @@
 		provider: "",
 		provider_pay_type: "",
 		errCode: 0,
-	} as UTSJSONObject)
+	})
 	const images = ref({
 		wxpay: "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAEAAAABACAYAAACqaXHeAAAAAXNSR0IArs4c6QAABC9JREFUeF7tWk1a20AMlUzv0bDr13AAYAOcpLCBcoqQU1DYEE6C2QAHIP26q3sPPOqniU2cZMYj+SeGxN5kEXlm9ObpjaQxwpY/uOX+Qw9Az4AtR6APgS0nQC+CfQi0FQLfrvcHXwAGPP4bQMK/fy5f7O9HehphwPfb/dOIogEhHQHBcamDCDESPoIxMQPTNSi1ABj+OrwDpNMaO5og4P2bMZOugFADwNTewWhU0/FVzAgnKZnxuoFQAbB3vX9MET7U2PHgq4R09vv8ZRI0bMhADMDw9uAhGN8NLQrWyAYRAGt1PgcRIU5TOms7JIIAdOL8nElJauikTRBKAdi7ObwioFFTzHaMw3mBzRV8DwKOXy+ertpagxcAq/YR/g2d6TlNrUDu4EiiE0Why4T1rgyINoXRC4DgjE+mF8+7RYAkp4RrRyVztRUKTgCkuz89fz4pAiB5z7WbklBrKxScAEgWxI6joZPXy5c4B0H0nkPdhzcHFIxxhHgZ8OA7AgMnAMObA479UnF6H5twQpF5RBMdibPDvB4AAAL6IZ0rNbTb9IngAyC8IwJ0K5okQBgzqFEKSV4wcXg17bxl8fIiJXFc0bHAgYLjYlHEFaZlVUQDoAIbcVZaN1VRrgAgUfImASiKW6Yh4pAohmHVQqpLABI0dMYiKhJPCeoV0ueuQsDmEJrkSeJ/bqNJnOqfApqVzWznzrdYWkvzhnUDYGnPKLTdV5gpfLiOqJUIaTefF8RKH6wxtAOX2IdA8NcCmmRItmBLfVF5jRBnR58kGQtWlGUJlBeAxpQ5A4eFKTu/ufLzPQv1f2mRRDiZ/nyyYwYrypI0OlQOc/9PsgshDsh2v+BUwTFnD3K5DglVlD4WlDZEsqywNgiK2F9gQBkLi7EtyV59WhBsiTURCjy5QZMgYRn9cxbZWgCQ+IKlnH2sFQYTURHmCYMgAJaKs9aYPkXNXGK6QhQdt9xeC4UhTC+eV/wVASASmrKj6IMA4NIBMQDsX1VN4IlbuU0K7vmiQS0G5EOpmiW6I1Dpjtp8pYc5yxYVj0RtXcMJcwDFSiqYLh2x+QgqAJwnAuEEydxbkZtdj+fKPVfwbPIq7KngqvMVX4WoAmDBAcH9HTMmXw23s0LJSlPOOsZx0l8VAu/0Fzjuc2Td3aY5zf1VoZgBvPgmvuhoIrFSMSXQThcDoJo0YLxGLfBSv5IINgVC1XxCOb/oZrkTBtRJqkQgKG6ROgPgPbGq/6HVIiYK51WngAj5ikbBhoZi3FALbHmozhlQXFChTc75g6wRM2ufzb9N/IwMcG0wg8HZJf9HBF/tFZnBBBH+cW/BpBDnd4XLDNJcon4oBiiY7jS194mEI0IaSz+12ygAclSYEcXvFsqA3UgANEzqAdCgtYm2PQM2cVc1PvUM0KC1ibY9AzZxVzU+bT0D/gPs/oxfcUEcJAAAAABJRU5ErkJggg==",
 		alipay: "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAEAAAABACAYAAACqaXHeAAAAAXNSR0IArs4c6QAAA2FJREFUeF7tmU122jAQx2cMB2hp9yULeK+naHISwhJyiIRDBJaQkwRO0fdgEWff0h4ANH0yFc+m+hhbckKNvJUsaX76z4ckhAv/8MLthwggKuDCCUQXuHABxCAYXSC6wIUTiC7wFgL4MPveTaj9optrO+696ya8yeQRQFRAdIEYAxoVBD/PNtdCwHWpDIJwr+1PMCk1DgAkCSx/jHrLsv/p+lfKAp3HzQOYDAqxKtcYBJPtXe/B1Y3TXgmATGst0WIrgAC7JmBINOQsNN8HE0zfVQFlFxzrgFgHNLQOkNJuQ7vrcgkS1CXEua5fgnDj+l+172CX/h59Tbn9Of0qBUE1cGe2ngPhLWeiEH0krFDBT63HC8Cnx/VtFuFDfgl90UOldDvuX4WcSo7lBSD0YuR4H6ebZwRNkRUw9xdSah1G+IzZmW5IW7ERDX/e9Rc+YwerBEMvQo1nrhfqkf/ZuYCxxK5J/t4AjkFQBi71CXxFoFSWq2XTlkn+AndXodNf5SwgT4J7gnttoNL6BqUEmCZET/tkvzQZYj5g1Sf/0goIkfcJYIkEK5HsFnkYnen6BXQptUb5lwJgMz4zCihXD/BqAwVDuoy+Uqx399kACrkZaYECVjY5qxJZXpoQwrcDHB6UghfVvPssAMo35W4R7oZVg5EMmAJxUCZ2CNzfVJ2Pm6qdleDBNwFClaHZdRrQAEhWe25VSPCuAMo1tnQhdIzMNUixfDYBqAOGVQEKQB15OFMCwXPV3QsFww7g73E39Pudr/Gn0EyplQPXCkBF/5AKsBtPKRA+AdKAEx/0BhYLL9nHFkhZLiBvbkOcxFzG5wPtoe7gBUrrTiMttqO+8ebZCkAtWErs17jHvrrSLcj+lkCpKeV5g/ABIA05lqgVM4Er2nPhZgev7DHGnToLG+ALIC9budgWwoRzyuMUPlzj8waVBuELIFOB5iksi7xIKQh8PS4wu8/j+a3vBScbRAgABVfg5BZbH6SFgP0kVIl7UCjNja4RCkAGwecaPLDhp4yNsSYkADlp/mncdNLLu8fpud9XQK7//wERGoBrAefSfgRBsLI9pTtPg+diUNV1yLuJypVg1Un/p/8arwDXZkQALkJNb48KaPoOu+yLCnARanp7VEDTd9hlX1SAi1DT2/8AaakVXysj5qkAAAAASUVORK5CYII="
-	} as UTSJSONObject)
-	const originalRroviders = ref(["wxpay", "alipay"] as Array<string>)
-	const currentProviders = ref(["wxpay", "alipay"] as Array<string>)
+	})
+	const originalRroviders = ref(["wxpay", "alipay"])
+	const currentProviders = ref(["wxpay", "alipay"])
 	const openid = ref("")
 
-	const modeCom = computed(() : string => {
-		let _mode = mode as string
+	const modeCom = computed(() => {
+		let _mode = mode
 		if (_mode != "") return _mode
 		let systemInfo = uni.getDeviceInfo()
 		return systemInfo.deviceType == "pc" ? "pc" : "mobile"
 	})
 
 	// 组件引用
-	const payPopupRef = ref<UniPayPopupComponentPublicInstance | null>(null)
-	const qrcodePopupRef = ref<UniPayPopupComponentPublicInstance | null>(null)
-	const payConfirmPopupRef = ref<UniPayPopupComponentPublicInstance | null>(null)
+	const payPopupRef = ref(null)
+	const qrcodePopupRef = ref(null)
+	const payConfirmPopupRef = ref(null)
 
 	// Functions - MUST be declared BEFORE lifecycle hooks in UTS
-	function openPopup(name : string) {
+	function openPopup(name) {
 		if (name == "payPopup") {
-			(payPopupRef.value as UniPayPopupComponentPublicInstance).open()
+			(payPopupRef.value).open()
 		} else if (name == "qrcodePopup") {
-			(qrcodePopupRef.value as UniPayPopupComponentPublicInstance).open()
+			(qrcodePopupRef.value).open()
 		} else if (name == "payConfirmPopup") {
-			(payConfirmPopupRef.value as UniPayPopupComponentPublicInstance).open()
+			(payConfirmPopupRef.value).open()
 		}
 	}
 
 	// 关闭弹窗
-	function closePopup(name : string) {
+	function closePopup(name) {
 		if (name == "payPopup") {
-			(payPopupRef.value as UniPayPopupComponentPublicInstance).close()
+			(payPopupRef.value).close()
 		} else if (name == "qrcodePopup") {
-			(qrcodePopupRef.value as UniPayPopupComponentPublicInstance).close()
+			(qrcodePopupRef.value).close()
 		} else if (name == "payConfirmPopup") {
-			(payConfirmPopupRef.value as UniPayPopupComponentPublicInstance).close()
+			(payConfirmPopupRef.value).close()
 		}
 	}
 
 	// 查询订单（查询支付情况）
-	async function getOrder(data : UTSJSONObject) : Promise<UTSJSONObject> {
+	async function getOrder(data) {
 		try {
 			// 引入支付云对象
 			const uniPayCo = uniCloud.importObject("uni-pay-co")
@@ -243,8 +259,8 @@
 		} catch (err) {
 			return {
 				errCode: -1,
-				errMsg: (err as Error).message
-			} as UTSJSONObject
+				errMsg: (err).message
+			}
 		}
 	}
 
@@ -254,18 +270,18 @@
 		orderRes.value["qr_code_image"] = ""
 	}
 
-	function pageToSuccess(res : UTSJSONObject) {
-		let out_trade_no = res['out_trade_no'] as string
-		let pay_order = res.getJSON('pay_order') as UTSJSONObject
-		let order_no = pay_order['order_no'] as string
+	function pageToSuccess(res) {
+		let out_trade_no = res['out_trade_no']
+		let pay_order = res.getJSON('pay_order')
+		let order_no = pay_order['order_no']
 		//let pay_date = pay_order['pay_date'];
 		let total_fee = pay_order.getNumber('total_fee')
 		if (total_fee == null) {
 			total_fee = 0
 		}
-		let _returnUrl = returnUrl as string
-		let _adpid = adpid as string
-		let _mainColor = mainColor as string
+		let _returnUrl = returnUrl
+		let _adpid = adpid
+		let _mainColor = mainColor
 
 		if (modeCom.value != "pc") {
 			uni.navigateTo({
@@ -283,11 +299,11 @@
 	}
 
 	// 支付成功后的逻辑
-	function paySuccess(res : UTSJSONObject) {
+	function paySuccess(res) {
 		closePopup("payPopup")
 		closePopup("payConfirmPopup")
 		clearQrcode()
-		let _toSuccessPage = toSuccessPage as boolean
+		let _toSuccessPage = toSuccessPage
 		if (_toSuccessPage) {
 			// 跳转到支付成功的内置页面
 			pageToSuccess(res)
@@ -296,8 +312,8 @@
 	}
 
 	// 内部函数查询支付状态
-	async function _getOrder() : Promise<void> {
-		let out_trade_no = orderRes.value["out_trade_no"] as string
+	async function _getOrder() {
+		let out_trade_no = orderRes.value["out_trade_no"]
 		let res = await getOrder({
 			out_trade_no,
 			await_notify: true
@@ -311,16 +327,16 @@
 		}
 	}
 
-	function orderPayment(res : UTSJSONObject) {
+	function orderPayment(res) {
 		orderRes.value = res
 		if (res['qr_code'] != null && res['qr_code'] != "") {
 			emit("qrcode", res)
 		}
 		// #ifdef WEB
-		let order = res.get('order') as UTSJSONObject
+		let order = res.get('order')
 		if (res['provider_pay_type'] == "jsapi") {
 			// 微信公众号支付
-			(window.WeixinJSBridge as any).invoke("getBrandWCPayRequest", order, (res : any) => {
+			(window.WeixinJSBridge).invoke("getBrandWCPayRequest", order, (res) => {
 				if (res.err_msg == "get_brand_wcpay_request:ok") {
 					// 用户支付成功回调
 					_getOrder()
@@ -345,10 +361,10 @@
 		// #endif
 		// #ifndef WEB
 		let _order = res.get('order')
-		let orderStr = typeof _order == "string" ? _order as string : JSON.stringify(_order) as string
+		let orderStr = typeof _order == "string" ? _order : JSON.stringify(_order)
 		console.log('orderStr: ', orderStr)
 		uni.requestPayment({
-			provider: res['provider'] as string,
+			provider: res['provider'],
 			orderInfo: orderStr,
 			// #ifdef MP-WEIXIN
 			..._order,
@@ -381,7 +397,7 @@
 	}
 
 	// 创建支付
-	async function createOrder(data : UTSJSONObject) : Promise<void> {
+	async function createOrder(data) {
 		let options = myOptions.value
 		options['qr_code'] = false
 		options = objectAssign(options, data)
@@ -428,7 +444,7 @@
 			custom: options.getJSON('custom'),
 			other: options.getJSON('other'),
 			wxpay_virtual: options.getJSON('wxpay_virtual'), // 微信小程序虚拟支付需要
-		} as UTSJSONObject
+		}
 		// #ifdef WEB
 		if (options['openid'] != "" && options['provider'] == "wxpay") {
 			createOrderData['openid'] = options['openid']
@@ -451,8 +467,8 @@
 					if (modeCom.value == "pc") {
 						openPopup("payPopup")
 						// Call _pcChooseProvider inline to avoid circular dependency
-						let _provider : string = myOptions.value["provider"] as string
-						let currentProvider = options['provider'] as string
+						let _provider = myOptions.value["provider"]
+						let currentProvider = options['provider']
 						if (currentProvider != _provider) {
 							// This would cause recursion, so just set the provider directly
 							// _pcChooseProvider will be called from template/other places
@@ -470,31 +486,31 @@
 		} catch (err) {
 			emit("fail", {
 				errCode: -1,
-				errMsg: (err as Error).message
+				errMsg: (err).message
 			})
 		}
 	}
 
-	function _pcChooseProvider(provider : string) {
-		let _provider : string = myOptions.value["provider"] as string
+	function _pcChooseProvider(provider) {
+		let _provider = myOptions.value["provider"]
 		if (provider != _provider) {
 			createOrder({ provider: provider })
 		}
 	}
 
 	// 发起支付 - 打开支付选项弹窗
-	function createOrderByProvider(provider : string) {
+	function createOrderByProvider(provider) {
 		createOrder({
 			provider
 		})
 	}
 
 	// 调起支付
-	async function open(options : UTSJSONObject) : Promise<void> {
-		let provider = options['provider'] as string | null
+	async function open(options) {
+		let provider = options['provider']
 		if (provider != null && provider != "") {
-			let providers : Array<string> = []
-			originalRroviders.value.map((item : string) => {
+			let providers = []
+			originalRroviders.value.map((item) => {
 				if (provider == item) {
 					providers.push(item)
 				}
@@ -502,7 +518,7 @@
 			currentProviders.value = providers
 			options['provider'] = ""
 		} else {
-			currentProviders.value = JSON.parse(JSON.stringify(originalRroviders.value)) as Array<string>
+			currentProviders.value = JSON.parse(JSON.stringify(originalRroviders.value))
 		}
 		myOptions.value = options
 		if (currentProviders.value.length == 1) {
@@ -516,7 +532,7 @@
 	}
 
 	// 发起退款（此接口需要admin角色才可以访问）
-	async function refund(data : UTSJSONObject) : Promise<UTSJSONObject> {
+	async function refund(data) {
 		try {
 			// 引入支付云对象
 			const uniPayCo = uniCloud.importObject("uni-pay-co")
@@ -525,13 +541,13 @@
 		} catch (err) {
 			return {
 				errCode: -1,
-				errMsg: (err as Error).message
-			} as UTSJSONObject
+				errMsg: (err).message
+			}
 		}
 	}
 
 	// 查询退款（查询退款情况）
-	async function getRefund(data : UTSJSONObject) : Promise<UTSJSONObject> {
+	async function getRefund(data) {
 		try {
 			// 引入支付云对象
 			const uniPayCo = uniCloud.importObject("uni-pay-co")
@@ -540,13 +556,13 @@
 		} catch (err) {
 			return {
 				errCode: -1,
-				errMsg: (err as Error).message
-			} as UTSJSONObject
+				errMsg: (err).message
+			}
 		}
 	}
 
 	// 关闭订单
-	async function closeOrder(data : UTSJSONObject) : Promise<UTSJSONObject> {
+	async function closeOrder(data) {
 		try {
 			// 引入支付云对象
 			const uniPayCo = uniCloud.importObject("uni-pay-co")
@@ -555,13 +571,13 @@
 		} catch (err) {
 			return {
 				errCode: -1,
-				errMsg: (err as Error).message
-			} as UTSJSONObject
+				errMsg: (err).message
+			}
 		}
 	}
 
 	// 获取支持的支付供应商
-	async function getPayProviderFromCloud(data : UTSJSONObject) : Promise<UTSJSONObject> {
+	async function getPayProviderFromCloud(data) {
 		try {
 			// 引入支付云对象
 			const uniPayCo = uniCloud.importObject("uni-pay-co")
@@ -570,13 +586,13 @@
 		} catch (err) {
 			return {
 				errCode: -1,
-				errMsg: (err as Error).message
-			} as UTSJSONObject
+				errMsg: (err).message
+			}
 		}
 	}
 
 	// 获取支付配置内的appid（主要用于获取获取微信公众号的appid，用以获取code）
-	async function getProviderAppId(data : UTSJSONObject) : Promise<UTSJSONObject> {
+	async function getProviderAppId(data) {
 		try {
 			// 引入支付云对象
 			const uniPayCo = uniCloud.importObject("uni-pay-co")
@@ -585,13 +601,13 @@
 		} catch (err) {
 			return {
 				errCode: -1,
-				errMsg: (err as Error).message
-			} as UTSJSONObject
+				errMsg: (err).message
+			}
 		}
 	}
 
 	// 根据code获取openid
-	async function getOpenid(data : UTSJSONObject) : Promise<UTSJSONObject> {
+	async function getOpenid(data) {
 		try {
 			// 引入支付云对象
 			const uniPayCo = uniCloud.importObject("uni-pay-co")
@@ -600,13 +616,13 @@
 		} catch (err) {
 			return {
 				errCode: -1,
-				errMsg: (err as Error).message
-			} as UTSJSONObject
+				errMsg: (err).message
+			}
 		}
 	}
 
 	// 验证iosIap苹果内购支付凭据
-	async function verifyReceiptFromAppleiap(data : UTSJSONObject) : Promise<UTSJSONObject> {
+	async function verifyReceiptFromAppleiap(data) {
 		try {
 			// 引入支付云对象
 			const uniPayCo = uniCloud.importObject("uni-pay-co")
@@ -615,8 +631,8 @@
 		} catch (err) {
 			return {
 				errCode: -1,
-				errMsg: (err as Error).message
-			} as UTSJSONObject
+				errMsg: (err).message
+			}
 		}
 	}
 
@@ -626,7 +642,7 @@
 	}
 
 	// 苹果虚拟支付支付逻辑
-	async function _appleiapCreateOrder(options : UTSJSONObject) : Promise<void>{
+	async function _appleiapCreateOrder(options){
 		// #ifndef APP-IOS
 		uni.showToast({
 			title: "请在iOS系统中打开",
@@ -671,7 +687,7 @@
 			type: options.type,
 			apple_virtual: options.apple_virtual,
 			custom: options.custom,
-		} as UTSJSONObject
+		}
 		// 引入支付云对象
 		const uniPayCo = uniCloud.importObject("uni-pay-co")
 		let	res = await uniPayCo.createOrder(createOrderData)
@@ -686,17 +702,17 @@
 				if (debug) console.log("正在请求苹果服务器", res.out_trade_no)
 				uni.requestVirtualPayment({
 					apple: {
-						productId: options.getJSON('apple_virtual')!.getString('product_id')!,
+						productId: options.getJSON('apple_virtual').getString('product_id'),
 						appAccountToken: res.appleiap_account_token,
-						quantity: options.getJSON('apple_virtual')!.getNumber('buy_quantity')! || 1,
+						quantity: options.getJSON('apple_virtual').getNumber('buy_quantity') || 1,
 					},
 					success: async (requestPaymentRes) => {
 						uni.hideLoading()
 						let transaction = requestPaymentRes?.apple
 						if (debug) console.log('用户支付成功', transaction)
-						let transactionIdentifier : string = transaction.transactionIdentifier
-						let transactionDate : string = transaction.transactionDate
-						let outTradeNo : string = res.out_trade_no
+						let transactionIdentifier = transaction.transactionIdentifier
+						let transactionDate = transaction.transactionDate
+						let outTradeNo = res.out_trade_no
 						uni.showLoading({
 							title: '正在处理支付结果...'
 						})
@@ -781,10 +797,10 @@
 					res.transactions.forEach(async transaction => {
 						console.log("getUnfinishedTransactions成功的交易productId= " + transaction.productId)
 
-						let appAccountToken : string = transaction.appAccountToken
-						let transactionIdentifier : string = transaction.transactionIdentifier
+						let appAccountToken = transaction.appAccountToken
+						let transactionIdentifier = transaction.transactionIdentifier
 						//let originalTransactionIdentifier : string = transaction.originalTransactionIdentifier;
-						let transactionDate : string = transaction.transactionDate
+						let transactionDate = transaction.transactionDate
 
 						// 云端请求苹果服务器验证票据
 						let verifyRes = await verifyReceiptFromAppleiap({
@@ -831,7 +847,7 @@
 
 	// #ifdef MP-WEIXIN || MP-ALIPAY
 	// 获取code
-	async function getCode() : Promise<string>{
+	async function getCode(){
 		// #ifdef MP-WEIXIN
 		return getWeixinCode()
 		// #endif
@@ -842,7 +858,7 @@
 	// #endif
 
 	// Computed properties
-	const totalFeeCom = computed(() : number => {
+	const totalFeeCom = computed(() => {
 		let totalFee = myOptions.value.getNumber('total_fee')
 		return totalFee != null ? totalFee : 0
 	})
@@ -899,10 +915,10 @@
 		currentProviders.value = JSON.parse(JSON.stringify(originalRroviders.value))
 		// #endif
 		let insideData = {
-			images: images.value as UTSJSONObject,
-			originalRroviders: originalRroviders.value as Array<string>,
-			currentProviders: currentProviders.value as Array<string>,
-		} as UTSJSONObject
+			images: images.value,
+			originalRroviders: originalRroviders.value,
+			currentProviders: currentProviders.value,
+		}
 		emit("mounted", insideData)
 	})
 </script>

@@ -32,7 +32,7 @@
   </scroll-view>
 </template>
 
-<script setup lang="ts">
+<script setup lang="js">
   /**
    * @description: 支持顶部 Banner、横向标签栏和长列表内容联动的嵌套滚动页面。
    * @logic: 顶部 Banner 先占据滚动头部区域，下方通过标签和 swiper 切换不同长列表，父子滚动容器共同完成嵌套滚动体验。
@@ -40,27 +40,8 @@
    */
   import longPage from '../search-header-long-list/long-list-page.uvue';
 
-  type SwiperTabsItem = {
-    x : number,
-    w : number
-  }
 
-  type SwiperViewItem = {
-    type : string,
-    name : string,
-    id : string,
-    preload : boolean,
-  }
 
-  type JestTabsPageState = {
-    swiperIndex : number,
-    animationFinishIndex : number,
-    tabCount : number,
-    currentType : string,
-    currentName : string,
-    currentPreload : boolean,
-    nestedScrollChildId : string,
-  }
 
   /**
    * 根据权重在两个值之间执行线性插值.
@@ -70,7 +51,7 @@
    * @param {number} amount - 应介于 0 和 1 之间，指示内插的权重.
    * @returns {number} 内插值
    */
-  function lerpNumber(value1 : number, value2 : number, amount : number) : number {
+  function lerpNumber(value1, value2, amount) {
     return (value1 + (value2 - value1) * amount)
   }
 
@@ -80,55 +61,55 @@
       name: '最新上架',
       id: "list-id-1",
       preload: true
-    } as SwiperViewItem,
+    },
     {
       type: 'FreeHot',
       name: '免费热榜',
       id: "list-id-2",
       preload: false
-    } as SwiperViewItem,
+    },
     {
       type: 'PaymentHot',
       name: '付费热榜',
       id: "list-id-3",
       preload: false
-    } as SwiperViewItem,
+    },
     {
       type: 'HotList',
       name: '热门总榜',
       id: "list-id-4",
       preload: false
-    } as SwiperViewItem
-  ] as SwiperViewItem[]);
+    }
+  ]);
   const swiperIndex = ref(0);
   let headerHeight = 0;
   let animationFinishIndex = 0;
-  const tabScrollView = ref<UniElement | null>(null);
-  const indicatorNode = ref<UniElement | null>(null);
+  const tabScrollView = ref(null);
+  const indicatorNode = ref(null);
   let swiperWidth = 0;
-  let swiperTabsRect: SwiperTabsItem[] = [];
+  let swiperTabsRect = [];
   let nestedScrollChildId = "";
   // 自动化测试
   let jestStateSwiperIndex = -1;
   // 仅在自动化测试程序化切页时启用，避免晚到的旧 animationfinish 把目标索引回写成旧值。
   let isTestFinishGuardEnabled = false
 
-  const pageScrollView = ref<UniScrollViewElement | null>(null);
-  const header = ref<UniSwiperElement | null>(null);
-  const tabScroll = ref<UniScrollViewElement | null>(null);
-  const swipertab = ref<UniElement[]>([]);
-  const swiper = ref<UniSwiperElement | null>(null);
-  const longPageRef = ref<ComponentPublicInstance[]>([]);
+  const pageScrollView = ref(null);
+  const header = ref(null);
+  const tabScroll = ref(null);
+  const swipertab = ref([]);
+  const swiper = ref(null);
+  const longPageRef = ref([]);
 
   const refresherTriggered = ref(false);
-  function onRefresherrefresh(e : UniRefresherEvent) {
+  function onRefresherrefresh(e) {
     refresherTriggered.value = true;
     longPageRef.value[swiperIndex.value].$callMethod('refreshData', () => {
       refresherTriggered.value = false;
     });
   }
 
-  function initSwiperItemData(index : number) {
+  function initSwiperItemData(index) {
     if (!swiperList.value[index].preload) {
       swiperList.value[index].preload = true;
       longPageRef.value[index].$callMethod('loadData', null)
@@ -137,7 +118,7 @@
     nestedScrollChildId = swiperList.value[index].id
   }
 
-  function updateTabIndicator(current_index : number, move_to_index : number, percentage : number) {
+  function updateTabIndicator(current_index, move_to_index, percentage) {
     const current_size = swiperTabsRect[current_index]
     const move_to_size = swiperTabsRect[move_to_index]
 
@@ -160,11 +141,11 @@
     // 滚动到水平中心位置
     const scroll_x = x - swiperWidth / 2
     if (tabScroll.value !== null) {
-      tabScroll.value!.scrollLeft = scroll_x
+      tabScroll.value.scrollLeft = scroll_x
     }
   }
 
-  function setSwiperIndex(index : number, updateIndicator : boolean) {
+  function setSwiperIndex(index, updateIndicator) {
     if (swiperIndex.value === index) {
       return
     }
@@ -178,13 +159,13 @@
     }
   }
 
-  function onTabClick(index : number) {
+  function onTabClick(index) {
     jestStateSwiperIndex = -1
     isTestFinishGuardEnabled = false
     setSwiperIndex(index, false)
   }
 
-  function onSwiperTransition(e : SwiperTransitionEvent) {
+  function onSwiperTransition(e) {
     // 微信 skyline 每项完成触发 Animationfinish，偏移值重置
     // 微信 webview 全部完成触发 Animationfinish，偏移值累加
     // 在滑动到下一个项的过程中，再次反向滑动，偏移值递减
@@ -216,7 +197,7 @@
     }
   }
 
-  function onSwiperAnimationfinish(e : SwiperAnimationFinishEvent) {
+  function onSwiperAnimationfinish(e) {
     // 自动化测试程序化切页时，忽略晚到的旧完成事件，避免把目标索引回写成旧值。
     if (isTestFinishGuardEnabled && jestStateSwiperIndex >= 0 && e.detail.current != jestStateSwiperIndex) {
       return
@@ -233,19 +214,19 @@
       swiperTabsRect.push({
         x: node.offsetLeft,
         w: node.offsetWidth
-      } as SwiperTabsItem)
+      })
     })
   }
 
   onReady(() => {
-    headerHeight = header.value!.offsetHeight
-    swiperWidth = swiper.value!.getBoundingClientRect().width
+    headerHeight = header.value.offsetHeight
+    swiperWidth = swiper.value.getBoundingClientRect().width
     cacheTabItemsSize()
     updateTabIndicator(swiperIndex.value, swiperIndex.value, 1)
   });
 
   // 自动化测试辅助
-  function jest_prepareMockData() : boolean {
+  function jest_prepareMockData() {
     const pageRefs = longPageRef.value
     if (pageRefs.length == 0) {
       return false
@@ -259,7 +240,7 @@
     return true
   }
 
-  function jest_setSwiperCurrent(index : number) : boolean {
+  function jest_setSwiperCurrent(index) {
     if (index < 0 || index >= swiperList.value.length) {
       return false
     }
@@ -273,7 +254,7 @@
     return true
   }
 
-  function jest_getState() : JestTabsPageState {
+  function jest_getState() {
     const currentIndex = jestStateSwiperIndex >= 0 ? jestStateSwiperIndex : swiperIndex.value
     const currentItem = swiperList.value[currentIndex]
     return {
@@ -284,14 +265,14 @@
       currentName: currentItem.name,
       currentPreload: currentItem.preload,
       nestedScrollChildId: currentItem.id,
-    } as JestTabsPageState
+    }
   }
 
-  function jest_getListState(index : number) : UTSJSONObject | null {
+  function jest_getListState(index) {
     if (index < 0 || index >= swiperList.value.length) {
       return null
     }
-    return longPageRef.value[index].$callMethod('jest_getState', null) as UTSJSONObject | null
+    return longPageRef.value[index].$callMethod('jest_getState', null)
   }
 
   defineExpose({

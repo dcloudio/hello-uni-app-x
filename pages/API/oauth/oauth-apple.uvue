@@ -64,24 +64,16 @@
   <!-- #endif -->
 </template>
 
-<script setup lang="ts">
-  type AppleLoginState = 'idle' | 'authorizing' | 'success' | 'error'
+<script setup lang="js">
 
-  type AppleLoginViewData = {
-    authorizationCode: string
-    identityToken: string
-    userIdentifier: string
-    fullName: string
-    realUserStatus: string
-  }
 
   const logging = ref(false)
-  const loginState = ref<AppleLoginState>('idle')
-  const appleData = ref<AppleLoginViewData | null>(null)
+  const loginState = ref('idle')
+  const appleData = ref(null)
   const errorCode = ref('')
   const errorMessage = ref('')
 
-  const statusText = computed(() : string => {
+  const statusText = computed(() => {
     if (loginState.value == 'authorizing') {
       return '授权中'
     }
@@ -94,7 +86,7 @@
     return '等待授权'
   })
 
-  const statusHint = computed(() : string => {
+  const statusHint = computed(() => {
     if (loginState.value == 'authorizing') {
       return '已发起系统 Apple 授权，请在系统弹窗中完成操作。'
     }
@@ -107,7 +99,7 @@
     return '点击按钮发起标准 Sign in with Apple 授权。'
   })
 
-  const statusClass = computed(() : string => {
+  const statusClass = computed(() => {
     if (loginState.value == 'authorizing') {
       return 'status-pending'
     }
@@ -120,13 +112,13 @@
     return 'status-idle'
   })
 
-  const userIdentifierText = computed(() : string => appleData.value?.userIdentifier ?? '暂无')
-  const authorizationCodeText = computed(() : string => appleData.value?.authorizationCode ?? '暂无')
-  const fullNameText = computed(() : string => {
+  const userIdentifierText = computed(() => appleData.value?.userIdentifier ?? '暂无')
+  const authorizationCodeText = computed(() => appleData.value?.authorizationCode ?? '暂无')
+  const fullNameText = computed(() => {
     const fullName = appleData.value?.fullName ?? ''
     return fullName.length > 0 ? fullName : '通常仅首次授权可获取'
   })
-  const identityTokenText = computed(() : string => {
+  const identityTokenText = computed(() => {
     const token = appleData.value?.identityToken ?? ''
     if (token.length == 0) {
       return '暂无'
@@ -137,7 +129,7 @@
     }
     return `${token.substring(0, 32)}... (${tokenLengthText})`
   })
-  const realUserStatusText = computed(() : string => {
+  const realUserStatusText = computed(() => {
     const rawStatus = appleData.value?.realUserStatus ?? ''
     if (rawStatus.length == 0) {
       return '暂无'
@@ -153,7 +145,7 @@
     }
     return `unrecognized (${rawStatus})`
   })
-  const errorCodeText = computed(() : string => errorCode.value.length > 0 ? errorCode.value : '暂无')
+  const errorCodeText = computed(() => errorCode.value.length > 0 ? errorCode.value : '暂无')
 
   const clear = () => {
     appleData.value = null
@@ -174,7 +166,7 @@
       provider: 'apple',
       success(res) {
 				console.log("登录成功：", res)
-				const appleInfo = res.appleInfo as AppleLoginAppleInfo | null
+				const appleInfo = res.appleInfo
 				const authorizationCode = res.code ?? ''
 				const fullName = appleInfo?.fullName ?? ''
 				const userIdentifier = appleInfo?.user ?? ''
@@ -212,7 +204,7 @@
     })
   }
 
-  function getTestUserInfo() : string {
+  function getTestUserInfo() {
     return appleData.value?.fullName ?? ''
   }
 

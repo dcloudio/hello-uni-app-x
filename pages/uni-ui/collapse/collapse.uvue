@@ -24,7 +24,7 @@
     <view class="section">
       <text class="section-title">普通模式-可同时展开的分组折叠列表</text>
       <uni-collapse :accordion="false">
-        <uni-collapse-item v-for="(group, index) in categoryGroups" :key="group.title" class="theme-collapse-item" :title="group.title" @change="onCategoryChange(group.title, $event as boolean)" title-wrap-class="theme-collapse-title-wrap" title-class="theme-collapse-title" content-wrap-class="theme-collapse-content-wrap" arrow-class="theme-collapse-arrow">
+        <uni-collapse-item v-for="(group, index) in categoryGroups" :key="group.title" class="theme-collapse-item" :title="group.title" @change="onCategoryChange(group.title, $event)" title-wrap-class="theme-collapse-title-wrap" title-class="theme-collapse-title" content-wrap-class="theme-collapse-content-wrap" arrow-class="theme-collapse-arrow">
           <view class="category-list">
             <view v-for="(item, itemIndex) in group.items" :key="item.title" class="category-list-item"
               :class="{'category-list-item--last': itemIndex == group.items.length - 1}">
@@ -118,17 +118,10 @@
   </scroll-view>
 </template>
 
-<script setup lang="ts">
-  type CategoryItem = {
-    title : string
-  }
+<script setup lang="js">
 
-  type CategoryGroup = {
-    title : string,
-    items : CategoryItem[]
-  }
 
-  const categoryGroups : CategoryGroup[] = [
+  const categoryGroups = [
     {
       title: '分类1',
       items: [
@@ -155,32 +148,28 @@
     }
   ]
 
-  type Data = {
-    lastEvent: string,
-    enableOpen: boolean
-  }
 
-  const data = reactive<Data>({
+  const data = reactive({
     lastEvent: '暂无交互',
     enableOpen: true
   })
 
-  function updateEvent(panel : string, open : boolean) {
+  function updateEvent(panel, open) {
     const stateText = open ? '展开' : '收起'
     const message = `${panel}${stateText}`
     data.lastEvent = message
     console.log(`[collapse] ${message}`)
   }
 
-  function onPanelAChange(open : boolean) {
+  function onPanelAChange(open) {
     updateEvent('面板 A ', open)
   }
 
-  function onPanelBChange(open : boolean) {
+  function onPanelBChange(open) {
     updateEvent('面板 B ', open)
   }
 
-  function onCategoryChange(title : string, open : boolean) {
+  function onCategoryChange(title, open) {
     updateEvent(`${title} `, open)
   }
 

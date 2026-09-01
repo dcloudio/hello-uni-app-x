@@ -172,16 +172,13 @@
     </scroll-view>
   </view>
 </template>
-<script setup lang="ts">
+<script setup lang="js">
   // #ifdef APP-ANDROID || APP-IOS || APP-HARMONY
-  import {
-    testInovkeRequest,
-    CommonOptions
-  } from '@/uni_modules/test-invoke-network-api'
+  import { testInovkeRequest } from '@/uni_modules/test-invoke-network-api'
   // #endif
 
   class GETDataType {
-    data : UTSJSONObject | null = null
+    data = null
   }
 
   const duration = 2000
@@ -197,24 +194,6 @@
 
   const h3url = "https://request-h3.dcloud.net.cn/api/http/protocol";
 
-  type DataType = {
-    title: string;
-    res: string;
-    task: RequestTask | null;
-    host: string;
-    url: string;
-    method: RequestMethod | null;
-    data: any | null;
-    header: UTSJSONObject | null;
-    errorCodeUrls: string[];
-    headerUrls: string[];
-    contentTypeUrls: string[];
-    postUrls: string[];
-    jest_requestTask_result: boolean;
-    jest_result: boolean;
-    jest_result_data: string;
-    jest_complete: boolean;
-  }
 
   const data = reactive({
     title: 'request',
@@ -267,7 +246,7 @@
     jest_result: false,
     jest_complete: false,
     jest_result_data: ""
-  } as DataType)
+  })
 
   onUnload(() => {
     uni.hideLoading();
@@ -284,7 +263,7 @@
     uni.showLoading({
       title: "请求中..."
     })
-    uni.request<string>({
+    uni.request({
       url:h3url,
       // #ifdef APP-ANDROID || APP-IOS || APP-HARMONY
       enableQuic:true,
@@ -335,7 +314,7 @@
   }
 
   const checkQuery = () => {
-    uni.request<string>({
+    uni.request({
       url: "https://request.dcloud.net.cn/api/http/echo/text?Signature=whpMFJg%2B%2Fc0tqdNXxo4330muVdc%3D",
       // #ifndef APP-ANDROID && UNI-APP-X && !VUE3-VAPOR
       dataType: 'text',
@@ -351,21 +330,21 @@
     })
   }
 
-  const changeMethod = (e : RequestMethod) => {
+  const changeMethod = (e) => {
     data.method = e;
-    data.url = methodMap[e] as string;
+    data.url = methodMap[e];
     data.data = null;
     data.header = null;
   }
 
-  const changeUrl = (e : string) => {
+  const changeUrl = (e) => {
     data.method = "GET";
     data.url = e;
     data.data = null;
     data.header = null;
   }
 
-  const changeUrlFromPost = (e : string) => {
+  const changeUrlFromPost = (e) => {
     data.method = "POST";
     data.url = e;
     switch (e) {
@@ -386,15 +365,15 @@
     }
   }
 
-  function getResponseHeaderObject(header : any): UTSJSONObject {
-    return JSON.parse(JSON.stringify(header)) as UTSJSONObject
+  function getResponseHeaderObject(header) {
+    return JSON.parse(JSON.stringify(header))
   }
 
   const checkHeaderLowerCase = () => {
     uni.showLoading({
       title: "请求中..."
     })
-    uni.request<UTSJSONObject>({
+    uni.request({
       url: data.host + "/api/http/contentType/json",
       method: "POST",
       header: {
@@ -407,7 +386,7 @@
       sslVerify: false,
       withCredentials: false,
       firstIpv4: false,
-      success: (res : RequestSuccess<UTSJSONObject>) => {
+      success: (res) => {
         const responseHeader = getResponseHeaderObject(res.header)
         const lowerCaseValue = responseHeader.getString("content-type") ?? ""
         const upperCaseValue = responseHeader.getString("Content-Type")
@@ -419,7 +398,7 @@
           duration: duration
         })
       },
-      fail: (err : RequestFail) => {
+      fail: (err) => {
         data.jest_result = false
         data.res = err.errMsg
         uni.showToast({
@@ -435,7 +414,7 @@
   }
 
   // #ifdef APP || MP-WEIXIN || WEB
-  const sendArrayBuffer = (onlyResponse : boolean) => {
+  const sendArrayBuffer = (onlyResponse) => {
     data.method = "POST"
     data.url = "/api/http/contentType/arrayBuffer/post"
 
@@ -449,7 +428,7 @@
       uni.showLoading({
         title: "请求中..."
       })
-      data.task = uni.request<ArrayBuffer>({
+      data.task = uni.request({
         url: data.host + data.url,
         method: data.method,
         data: data.data,
@@ -461,7 +440,7 @@
         firstIpv4: false,
         success: (res) => {
           if (res.data != null) {
-            let uint8 = new Uint8Array(res.data as ArrayBuffer)
+            let uint8 = new Uint8Array(res.data)
             console.log('request success', uint8.toString())
             data.res = '请求结果 : ' + uint8.toString()
 
@@ -505,7 +484,7 @@
           uni.getFileSystemManager().readFile({
             filePath: e.tempFilePaths[0],
             success: (res) => {
-              data.data = res.data as ArrayBuffer
+              data.data = res.data
               data.header = {
                 "Content-Type": "application/octet-stream"
               };
@@ -513,7 +492,7 @@
               uni.showLoading({
                 title: "请求中..."
               })
-              data.task = uni.request<ArrayBuffer>({
+              data.task = uni.request({
                 url: data.host + data.url,
                 method: data.method,
                 data: data.data,
@@ -532,7 +511,7 @@
                       mask: true,
                       duration: duration
                     });
-                    data.res = '请求结果 : byteLength=' + (res.data as ArrayBuffer).byteLength
+                    data.res = '请求结果 : byteLength=' + (res.data).byteLength
                     console.log('request success header is :', JSON.stringify(res.header))
                   } else {
                     uni.showModal({
@@ -625,7 +604,7 @@
     });
   }
 
-  const jest_cookie_request = (needCookie : boolean) => {
+  const jest_cookie_request = (needCookie) => {
     uni.request({
       url: data.host + "/api/http/header/requestCookie",
       method: "GET",
@@ -634,12 +613,12 @@
       withCredentials: false,
       firstIpv4: false,
       success: (res) => {
-        const requestCookie = (res.data as UTSJSONObject).getJSON("data")?.getAny("requestCookie")
+        const requestCookie = (res.data).getJSON("data")?.getAny("requestCookie")
         data.jest_result_data = JSON.stringify(requestCookie)
         if (requestCookie instanceof Array) {
           data.jest_result = needCookie ? requestCookie.length > 0 : requestCookie.length == 0
         } else {
-          data.jest_result = needCookie ? (requestCookie as UTSJSONObject).toMap().size > 0 : (requestCookie as UTSJSONObject).toMap().size == 0
+          data.jest_result = needCookie ? (requestCookie).toMap().size > 0 : (requestCookie).toMap().size == 0
         }
       },
       fail: () => {
@@ -703,7 +682,7 @@
 
   const jest_timeout_null = () => {
     uni.request({
-      url: data.host + (methodMap['GET'] as string),
+      url: data.host + (methodMap['GET']),
       method: "GET",
       timeout: null,
       sslVerify: false,
@@ -739,14 +718,14 @@
   }
 
   const jest_get_with_generics = () => {
-    uni.request<GETDataType>({
-      url: data.host + (methodMap['GET'] as string),
+    uni.request({
+      url: data.host + (methodMap['GET']),
       method: "GET",
       timeout: null,
       sslVerify: false,
       withCredentials: false,
       firstIpv4: false,
-      success: (res : RequestSuccess<GETDataType>) => {
+      success: (res) => {
         data.jest_result = true;
       },
       fail: () => {
@@ -756,10 +735,10 @@
   }
 
   const jest_get_array = () => {
-    uni.request<UTSJSONObject[]>({
+    uni.request({
       url: 'https://unidemo.dcloud.net.cn/api/news?column=title,author_name,cover,published_at',
       method: "GET",
-      success: (res : RequestSuccess<UTSJSONObject[]>) => {
+      success: (res) => {
         if (res.statusCode == 200 && Array.isArray(res.data)) {
           data.jest_result = true
         } else {
@@ -775,11 +754,11 @@
   const jest_uts_module_invoked = () => {
     // #ifdef APP-ANDROID || APP-IOS || APP-HARMONY
     data.jest_result = false
-    const options : CommonOptions = {
-      success: (res : any) => {
+    const options = {
+      success: (res) => {
         data.jest_result = true
       },
-      fail: (err : any) => {
+      fail: (err) => {
         data.jest_result = false
       }
     }
@@ -790,24 +769,24 @@
   const jest_respone_json_string = () => {
     uni.request({
       url: "https://request.dcloud.net.cn/api/http/contentType/text/json",
-      success: (res : RequestSuccess<any>) => {
+      success: (res) => {
         data.jest_result = typeof res.data == "object"
       },
-      fail: (e : RequestFail) => {
+      fail: (e) => {
         data.jest_result = false
       }
     })
   }
 
   const jest_respone_with_string_generics = () => {
-    uni.request<string>({
-      url: data.host + (methodMap['GET'] as string),
+    uni.request({
+      url: data.host + (methodMap['GET']),
       method: "GET",
       timeout: null,
       sslVerify: false,
       withCredentials: false,
       firstIpv4: false,
-      success: (res : RequestSuccess<string>) => {
+      success: (res) => {
         data.jest_result = true;
       },
       fail: () => {
@@ -817,14 +796,14 @@
   }
 
   const jest_respone_with_404_and_string_generics = () => {
-    uni.request<string>({
+    uni.request({
       url: data.host + "/api/http/statusCode/404",
       method: "GET",
       timeout: null,
       sslVerify: false,
       withCredentials: false,
       firstIpv4: false,
-      success: (res : RequestSuccess<string>) => {
+      success: (res) => {
         data.jest_result = true;
       },
       fail: () => {
@@ -847,7 +826,7 @@
   }
 
   const jest_test_issue21823_crash = () => {
-    uni.request<string>({
+    uni.request({
       url: "http://www.kld20s.cn:88/Appfile/App/Tcrysta/kld/TcnAppUpgrade.json",
       method: "GET",
       timeout: null,
@@ -858,7 +837,7 @@
   }
 
   const jest_check_header_lowercase = () => {
-    uni.request<UTSJSONObject>({
+    uni.request({
       url: data.host + "/api/http/contentType/json",
       method: "POST",
       header: {
@@ -871,7 +850,7 @@
       sslVerify: false,
       withCredentials: false,
       firstIpv4: false,
-      success: (res : RequestSuccess<UTSJSONObject>) => {
+      success: (res) => {
         const responseHeader = getResponseHeaderObject(res.header)
         const lowerCaseValue = responseHeader.getString("content-type") ?? ""
         const upperCaseValue = responseHeader.getString("Content-Type")

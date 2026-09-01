@@ -34,19 +34,10 @@
   </view>
 </template>
 
-<script setup lang="ts">
+<script setup lang="js">
   import view_text from './view_text.uvue'
-  type PageData = {
-    osThemeChangeId : number;
-    appThemeChangeId : number;
-    osTheme : string;
-    appTheme : string;
-    originalTheme : string;
-    current : number;
-    items : string[];
-  }
 
-  const data : PageData = reactive({
+  const data = reactive({
     osThemeChangeId: 0,
     appThemeChangeId: 0,
     osTheme: 'light',
@@ -60,49 +51,49 @@
     ]
   })
 
-  function bindOsThemeChange() : number {
-    return uni.onOsThemeChange((res : OsThemeChangeResult) => {
+  function bindOsThemeChange() {
+    return uni.onOsThemeChange((res) => {
       data.osTheme = res.osTheme
     })
   }
 
-  function bindAppThemeChange() : number {
+  function bindAppThemeChange() {
     // #ifdef APP
-    return uni.onAppThemeChange((res : AppThemeChangeResult) => {
+    return uni.onAppThemeChange((res) => {
       console.log(res);
       data.appTheme = res.appTheme
     })
     // #endif
     // #ifdef WEB || MP
-    return uni.onHostThemeChange((res : OnHostThemeChangeCallbackResult) => {
+    return uni.onHostThemeChange((res) => {
       data.appTheme = res.hostTheme
     })
     // #endif
   }
 
-  function setAppTheme(value : string) {
+  function setAppTheme(value) {
     uni.setAppTheme({
-      theme: value as 'light' | 'dark' | 'auto',
+      theme: value,
       success: function () {
         console.log('设置appTheme为', value, '成功')
       },
-      fail: function (e : IAppThemeFail) {
+      fail: function (e) {
         console.log('设置appTheme为', value, '失败,原因:', e.errMsg)
       }
     })
   }
 
-  function radioChange(e : UniRadioGroupChangeEvent) {
+  function radioChange(e) {
     setAppTheme(e.detail.value)
   }
 
   onReady(() => {
     uni.getSystemInfo({
-      success: (res : GetSystemInfoResult) => {
-        data.osTheme = res.osTheme!
-        data.originalTheme = res.appTheme!
-        data.appTheme = res.appTheme == 'auto' ? res.osTheme! : res.appTheme!
-        data.current = data.items.indexOf(res.appTheme!)
+      success: (res) => {
+        data.osTheme = res.osTheme
+        data.originalTheme = res.appTheme
+        data.appTheme = res.appTheme == 'auto' ? res.osTheme : res.appTheme
+        data.current = data.items.indexOf(res.appTheme)
       }
     })
     // #ifdef APP

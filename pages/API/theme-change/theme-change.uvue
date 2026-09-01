@@ -23,18 +23,8 @@
   </view>
 </template>
 
-<script setup lang="ts">
-  import { ItemType } from '@/components/enum-data/enum-data-types'
+<script setup lang="js">
 
-  type Data = {
-    osThemeChangeId: number;
-    appThemeChangeId: number;
-    osTheme: string;
-    appTheme: string;
-    originalTheme: string;
-    current: number;
-    items: ItemType[];
-  }
 
   const data = reactive({
     osThemeChangeId: 0,
@@ -47,54 +37,54 @@
       { value: 0, name: 'light' },
       { value: 1, name: 'dark' },
       { value: 2, name: 'auto' }
-    ] as ItemType[]
-  } as Data)
+    ]
+  })
 
-  function bindOsThemeChange() : number {
-    return uni.onOsThemeChange((res : OsThemeChangeResult) => {
+  function bindOsThemeChange() {
+    return uni.onOsThemeChange((res) => {
       data.osTheme = res.osTheme
     })
   }
 
-  function bindAppThemeChange() : number {
+  function bindAppThemeChange() {
     // #ifdef APP
-    return uni.onAppThemeChange((res : AppThemeChangeResult) => {
+    return uni.onAppThemeChange((res) => {
       data.appTheme = res.appTheme
     })
     // #endif
     // #ifdef WEB || MP
-    return uni.onHostThemeChange((res : OnHostThemeChangeCallbackResult) => {
+    return uni.onHostThemeChange((res) => {
       data.appTheme = res.hostTheme
     })
     // #endif
   }
 
-  function setAppTheme(value : string) {
+  function setAppTheme(value) {
     uni.setAppTheme({
-      theme: value as 'light' | 'dark' | 'auto',
+      theme: value,
       success: function () {
         console.log('设置appTheme为', value, '成功')
       },
-      fail: function (e : IAppThemeFail) {
+      fail: function (e) {
         console.log('设置appTheme为', value, '失败,原因:', e.errMsg)
       }
     })
   }
 
-  function radioChange(value : number) {
+  function radioChange(value) {
     const theme = data.items[value].name
     setAppTheme(theme)
   }
 
   onReady(() => {
     uni.getSystemInfo({
-      success: (res : GetSystemInfoResult) => {
+      success: (res) => {
         // #ifdef APP
-        data.osTheme = res.osTheme!
-        data.originalTheme = res.appTheme!
-        data.appTheme = res.appTheme == 'auto' ? res.osTheme! : res.appTheme!
-        data.current = data.items.findIndex((item : ItemType) : boolean => {
-          const currentItem = item.name == res.appTheme!
+        data.osTheme = res.osTheme
+        data.originalTheme = res.appTheme
+        data.appTheme = res.appTheme == 'auto' ? res.osTheme : res.appTheme
+        data.current = data.items.findIndex((item) => {
+          const currentItem = item.name == res.appTheme
           if (currentItem) {
             item.checked = true
           }
@@ -102,7 +92,7 @@
         })
         // #endif
         // #ifdef WEB || MP
-        data.appTheme = res.hostTheme!
+        data.appTheme = res.hostTheme
         // #endif
       }
     })

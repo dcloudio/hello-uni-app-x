@@ -29,7 +29,7 @@
 							</view>
 							<uni-number-box v-else :modelValue="item.count" :min="0" :max="99"
 								btn-class="qty-btn" input-class="qty-input" icon-class="qty-icon"
-								@change="onCountChange(item.id, $event as number)"></uni-number-box>
+								@change="onCountChange(item.id, $event)"></uni-number-box>
 						</view>
 					</view>
 				<!-- </view> -->
@@ -99,28 +99,13 @@
 
 </template>
 
-<script setup lang="ts">
+<script setup lang="js">
 	import foodListRaw from './foods.json'
 
-	type FoodSeed = {
-		id: number
-		name: string
-		price: number
-		rating: number
-		cover: string
-	}
 
-	type FoodItem = {
-		id: number
-		name: string
-		price: number
-		rating: number
-		cover: string
-		count: number
-	}
 
-	const seeds = foodListRaw as FoodSeed[]
-	const initialFoods = seeds.map((item: FoodSeed): FoodItem => {
+	const seeds = foodListRaw
+	const initialFoods = seeds.map((item) => {
 		return {
 			id: item.id,
 			name: item.name,
@@ -129,9 +114,9 @@
 			cover: item.cover,
 			count: 0
 		}
-	}) as FoodItem[]
+	})
 
-	const foods = ref<FoodItem[]>(initialFoods)
+	const foods = ref(initialFoods)
 	const cartPopupVisible = ref(false)
 	const flyBallImage = ref(initialFoods[0].cover)
 	const displayedBadgeCount = ref(0)
@@ -142,14 +127,14 @@
 	const flyBallDuration = 100
 	// #endif
 
-	let cartTargetElement: UniElement | null = null
-	let flyBallElement: UniElement | null = null
-	let currentBallAnimation: UniAnimation | null = null
+	let cartTargetElement = null
+	let flyBallElement = null
+	let currentBallAnimation = null
 	let latestFlyAnimationRequestId = 0
 	let pendingBadgeCount = 0
 
-	const cartItems = computed((): FoodItem[] => {
-		const items: FoodItem[] = []
+	const cartItems = computed(() => {
+		const items = []
 		for (let index = 0; index < foods.value.length; index++) {
 			const currentFood = foods.value[index]
 			if (currentFood.count > 0) {
@@ -159,7 +144,7 @@
 		return items
 	})
 
-	const totalCount = computed((): number => {
+	const totalCount = computed(() => {
 		let sum = 0
 		for (let index = 0; index < foods.value.length; index++) {
 			sum += foods.value[index].count
@@ -167,7 +152,7 @@
 		return sum
 	})
 
-	const totalPrice = computed((): number => {
+	const totalPrice = computed(() => {
 		let sum = 0
 		for (let index = 0; index < foods.value.length; index++) {
 			const currentFood = foods.value[index]
@@ -176,35 +161,35 @@
 		return sum
 	})
 
-	const totalPriceText = computed((): string => {
+	const totalPriceText = computed(() => {
 		return totalPrice.value.toFixed(2)
 	})
 
-	const badgeText = computed((): string => {
+	const badgeText = computed(() => {
 		return displayedBadgeCount.value > 0 ? `${displayedBadgeCount.value}` : '0'
 	})
 
-	const canCheckout = computed((): boolean => {
+	const canCheckout = computed(() => {
 		return totalCount.value > 0
 	})
 
-	const popupTitle = computed((): string => {
+	const popupTitle = computed(() => {
 		return cartItems.value.length > 0 ? '已选商品明细' : '购物车为空'
 	})
 
-	function formatPrice(price: number): string {
+	function formatPrice(price) {
 		return price.toFixed(2)
 	}
 
-	function formatRating(rating: number): string {
+	function formatRating(rating) {
 		return rating.toFixed(1)
 	}
 
-	function getAnchorId(foodId: number): string {
+	function getAnchorId(foodId) {
 		return `qty-anchor-${foodId}`
 	}
 
-	function getFoodIndex(foodId: number): number {
+	function getFoodIndex(foodId) {
 		for (let index = 0; index < foods.value.length; index++) {
 			if (foods.value[index].id == foodId) {
 				return index
@@ -213,7 +198,7 @@
 		return -1
 	}
 
-	function flushPendingBadgeCount(): void {
+	function flushPendingBadgeCount() {
 		if (pendingBadgeCount <= 0) {
 			return
 		}
@@ -221,7 +206,7 @@
 		pendingBadgeCount = 0
 	}
 
-	function syncBadgeCountForDecrease(delta: number): void {
+	function syncBadgeCountForDecrease(delta) {
 		if (delta <= 0) {
 			return
 		}
@@ -239,7 +224,7 @@
 		displayedBadgeCount.value = nextBadgeCount
 	}
 
-	function resetFlyBall(): void {
+	function resetFlyBall() {
 		const animation = currentBallAnimation
 		if (animation != null) {
 			animation.onfinish = null
@@ -257,7 +242,7 @@
 		}
 	}
 
-	function finalizeFlyBallAnimation(animation: UniAnimation): void {
+	function finalizeFlyBallAnimation(animation) {
 		if (currentBallAnimation != animation) {
 			return
 		}
@@ -273,7 +258,7 @@
 		}
 	}
 
-	async function getElementRect(element: UniElement): Promise<DOMRect | null> {
+	async function getElementRect(element) {
 		const rectPromise = element.getBoundingClientRectAsync()
 		if (rectPromise == null) {
 			return null
@@ -281,7 +266,7 @@
 		return await rectPromise
 	}
 
-	async function playFlyToCartAnimation(sourceElement: UniElement): Promise<boolean> {
+	async function playFlyToCartAnimation(sourceElement) {
 		const requestId = latestFlyAnimationRequestId + 1
 		latestFlyAnimationRequestId = requestId
 		const cartElement = cartTargetElement
@@ -323,7 +308,7 @@
 		// #ifdef MP-WEIXIN
 		const firstLegDuration = 110
 		const secondLegDuration = flyBallDuration - firstLegDuration
-		setTimeout((): void => {
+		setTimeout(() => {
 			if (latestFlyAnimationRequestId != requestId) {
 				return
 			}
@@ -331,7 +316,7 @@
 			ballElement.style.setProperty('transform', `translate(${crestX.toFixed(1)}px, ${crestY.toFixed(1)}px) scale(0.94)`)
 			ballElement.style.setProperty('opacity', '0.98')
 		}, 16)
-		setTimeout((): void => {
+		setTimeout(() => {
 			if (latestFlyAnimationRequestId != requestId) {
 				return
 			}
@@ -339,7 +324,7 @@
 			ballElement.style.setProperty('transform', `translate(${deltaX.toFixed(1)}px, ${deltaY.toFixed(1)}px) scale(0.42)`)
 			ballElement.style.setProperty('opacity', '0.12')
 		}, firstLegDuration + 16)
-		setTimeout((): void => {
+		setTimeout(() => {
 			if (latestFlyAnimationRequestId != requestId) {
 				return
 			}
@@ -347,7 +332,7 @@
 		}, flyBallDuration + 40)
 		return true
 		// #endif
-		let animation: UniAnimation | null = null
+		let animation = null
 		// #ifndef MP-WEIXIN
 		animation = ballElement.animate([
 			{
@@ -381,19 +366,19 @@
 			return false
 		}
 		// #ifndef MP-WEIXIN
-		animation.onfinish = (_event: UniAnimationPlaybackEvent) => {
+		animation.onfinish = (_event) => {
 			if(animation != null) {
 				finalizeFlyBallAnimation(animation)
 			}
 		}
-		animation.oncancel = (_event: UniAnimationPlaybackEvent) => {
+		animation.oncancel = (_event) => {
 			if (currentBallAnimation == animation) {
 				currentBallAnimation = null
 			}
 		}
 		// #endif
 		currentBallAnimation = animation
-		setTimeout((): void => {
+		setTimeout(() => {
 			if(animation != null) {
 				finalizeFlyBallAnimation(animation)
 			}
@@ -402,7 +387,7 @@
 		return true
 	}
 
-	async function playFlyFromFood(foodId: number): Promise<boolean> {
+	async function playFlyFromFood(foodId) {
 		const anchorId = getAnchorId(foodId)
 		const sourceElement = uni.getElementById(anchorId)
 		if (sourceElement != null) {
@@ -411,7 +396,7 @@
 		return false
 	}
 
-	async function updateFoodCount(foodId: number, nextCount: number): Promise<void> {
+	async function updateFoodCount(foodId, nextCount) {
 		const foodIndex = getFoodIndex(foodId)
 		if (foodIndex < 0) {
 			return
@@ -452,31 +437,31 @@
 		}
 	}
 
-	async function onFirstAdd(foodId: number): Promise<void> {
+	async function onFirstAdd(foodId) {
 		await updateFoodCount(foodId, 1)
 	}
 
-	async function onCountChange(foodId: number, nextCount: number): Promise<void> {
+	async function onCountChange(foodId, nextCount) {
 		await updateFoodCount(foodId, nextCount)
 	}
 
-	function toggleCartPopup(): void {
+	function toggleCartPopup() {
 		cartPopupVisible.value = !cartPopupVisible.value
 	}
 
-	function closeCartPopup(): void {
+	function closeCartPopup() {
 		cartPopupVisible.value = false
 	}
 
-	function onCartPopupBeforeLeave(): void {
+	function onCartPopupBeforeLeave() {
 		cartPopupVisible.value = false
 	}
 
-	function onCartPopupAfterLeave(): void {
+	function onCartPopupAfterLeave() {
 		cartPopupVisible.value = false
 	}
 
-	function clearCart(): void {
+	function clearCart() {
 		for (let index = 0; index < foods.value.length; index++) {
 			foods.value[index].count = 0
 		}
@@ -486,7 +471,7 @@
 		cartPopupVisible.value = false
 	}
 
-	function submitOrder(): void {
+	function submitOrder() {
 		if (!canCheckout.value) {
 			uni.showToast({
 				title: '请先选择商品',

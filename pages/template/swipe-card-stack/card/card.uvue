@@ -1,6 +1,6 @@
 <template>
-  <view class="card" ref="card" @touchstart="touchstart($event as TouchEvent)"
-    @touchmove="touchmove($event as TouchEvent)" @touchend="touchend" @touchcancel="touchend">
+  <view class="card" ref="card" @touchstart="touchstart($event)"
+    @touchmove="touchmove($event)" @touchend="touchend" @touchcancel="touchend">
     <view class="card-content" ref="cardContent" :style="{ backgroundColor: color }"></view>
     <view class="state">
       <image class="state-icon like" ref="stateIconLike" src="/static/template/drop-card/like.png" mode="widthFix">
@@ -11,17 +11,17 @@
     </view>
   </view>
 </template>
-<script setup lang="ts">
+<script setup lang="js">
 /**
  * @description: 作为卡片堆叠中的单张卡片，支持拖拽跟手、状态提示和划走动画。
  * @logic: 记录手势起点后实时更新卡片位移与旋转角度，松手时根据水平位移判断回弹或飞出，并通知父级更新堆叠顺序。
  * @optimization: 通过缓存模板元素引用并直接更新 transform 和 opacity，降低拖拽过程中的样式计算与节点查询开销。
  */
 // Template refs
-const card = ref<UniElement | null>(null)
-const cardContent = ref<UniElement | null>(null)
-const stateIconLike = ref<UniElement | null>(null)
-const stateIconDislike = ref<UniElement | null>(null)
+const card = ref(null)
+const cardContent = ref(null)
+const stateIconLike = ref(null)
+const stateIconDislike = ref(null)
 
 // Props
 const props = defineProps({
@@ -36,34 +36,34 @@ const props = defineProps({
 })
 
 // Module-level variables
-let sX : number = 0
-let sY : number = 0
-let screenWidth : number = 1
-let screenHeight : number = 1
-let floating : boolean = false
-let touchstartAfter : boolean = false
+let sX = 0
+let sY = 0
+let screenWidth = 1
+let screenHeight = 1
+let floating = false
+let touchstartAfter = false
 
 // Data
-const $elementMap = new Map<string, UniElement>()
-const x = ref(0 as number)
-const y = ref(0 as number)
+const $elementMap = new Map()
+const x = ref(0)
+const y = ref(0)
 let floatCount = 0
 
 // Computed
-const movePercent = computed(() : number => {
+const movePercent = computed(() => {
   return Math.abs(x.value) / (screenWidth / 2 * 3)
 })
 
-const likeOpacity = computed(() : number => {
+const likeOpacity = computed(() => {
   return x.value < 0 ? 0 : movePercent.value * 100
 })
 
-const dislikeOpacity = computed(() : number => {
+const dislikeOpacity = computed(() => {
   return x.value > 0 ? 0 : movePercent.value * 100
 })
 
 // Methods
-function getTouchX(touch : Touch) : number {
+function getTouchX(touch) {
   if (touch.screenX > 0) {
     return touch.screenX
   }
@@ -73,7 +73,7 @@ function getTouchX(touch : Touch) : number {
   return touch.pageX
 }
 
-function getTouchY(touch : Touch) : number {
+function getTouchY(touch) {
   if (touch.screenY > 0) {
     return touch.screenY
   }
@@ -83,8 +83,8 @@ function getTouchY(touch : Touch) : number {
   return touch.pageY
 }
 
-function setElementStyle(refName : string, propertyName : string, propertyStyle : any) : void {
-  let element : UniElement | null = $elementMap.get(refName)
+function setElementStyle(refName, propertyName, propertyStyle) {
+  let element = $elementMap.get(refName)
   if (element == null) {
     // Map ref name to corresponding ref variable
     if (refName == 'card') {
@@ -129,7 +129,7 @@ function moveCard() {
   setElementStyle("state-icon-dislike", 'opacity', x.value > 0 ? 0 : movePercent.value * 10)
 }
 
-function touchstart(e : TouchEvent) {
+function touchstart(e) {
   e.preventDefault()
   if (floating) {
     return
@@ -145,7 +145,7 @@ function touchstart(e : TouchEvent) {
   touchstartAfter = true
 }
 
-function touchmove(e : TouchEvent) {
+function touchmove(e) {
   e.preventDefault()
   if (!touchstartAfter || floating) {
     return
@@ -170,16 +170,16 @@ function touchend() {
   }
   floating = true
 
-  let k : number = 0
+  let k = 0
   if (x.value > screenWidth / 10) {
     k = 1
   } else if (x.value < screenWidth * -1 / 10) {
     k = -1
   }
 
-  function cardTo(targetX : number, targetY : number, callback : () => void, speed : number = 10) {
-    let interval : number = 0
-    let acceleration : number = 1
+  function cardTo(targetX, targetY, callback, speed = 10) {
+    let interval = 0
+    let acceleration = 1
     interval = setInterval(() => {
       acceleration += 0.2
 
@@ -217,8 +217,8 @@ function touchend() {
       floating = false
     }, 8)
   } else {
-    const _x : number = x.value
-    const _y : number = y.value
+    const _x = x.value
+    const _y = y.value
     cardTo(Math.floor(_x * -0.05), Math.floor(_y * -0.05), () => {
       cardTo(0, 0, () => {
         console.log('bounce')

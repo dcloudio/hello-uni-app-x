@@ -14,26 +14,23 @@
   <!-- #endif -->
 </template>
 
-<script setup lang="ts">
+<script setup lang="js">
 
-type DataType = {
-  messages: Array<string>,
-}
 
 const title = ref('服务端通知通道')
 const data = reactive({
-  messages: [] as Array<string>,
-} as DataType)
+  messages: [],
+})
 
 async function receiveMessage() {
   data.messages.splice(0, data.messages.length)
   const sseChannel = new uniCloud.SSEChannel()
-  sseChannel.on('message', (message?: any | null) => {
+  sseChannel.on('message', (message) => {
     if(typeof message === 'string') {
       data.messages.push(message)
     }
   })
-  sseChannel.on('end', (message?: any | null) => {
+  sseChannel.on('end', (message) => {
     if(typeof message === 'string') {
       data.messages.push(message)
     }
@@ -44,7 +41,7 @@ async function receiveMessage() {
   sseChannel.on('close', () => {
     console.log('sseChannel close')
   })
-  sseChannel.on('error', (error: UniCloudError) => {
+  sseChannel.on('error', (error) => {
     console.log('sseChannel error: ' + error.message)
   })
   await sseChannel.open()
@@ -53,7 +50,7 @@ async function receiveMessage() {
     data: {
       sseChannel
     }
-  } as UniCloudCallFunctionOptions)
+  })
 }
 
 defineExpose({

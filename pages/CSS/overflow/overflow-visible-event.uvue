@@ -57,21 +57,8 @@
   <!-- #endif -->
 </template>
 
-<script setup lang="ts">
+<script setup lang="js">
 
-  type DataType = {
-    jest_result: boolean;
-    jest_click_x: number;
-    jest_click_y: number;
-    jest_parent_top: number;
-    startX: number;
-    startY: number;
-    moveX: number;
-    moveY: number;
-    oldX: number;
-    oldY: number;
-    moveEl: UniElement | null;
-  }
 
   const data = reactive({
     jest_result: false,
@@ -84,8 +71,8 @@
     moveY: 0,
     oldX: 0,
     oldY: 0,
-    moveEl: null as UniElement | null
-  } as DataType)
+    moveEl: null
+  })
 
   onReady(() => {
     data.moveEl = uni.getElementById('parent')
@@ -97,12 +84,12 @@
     uni.showToast({ "title": "点击红色区域" })
   }
 
-  const handleTouchStartOverflowPart = (e : UniTouchEvent) => {
+  const handleTouchStartOverflowPart = (e) => {
     data.startX = e.changedTouches[0].clientX
     data.startY = e.changedTouches[0].clientY
   }
 
-  const handleTouchMoveOverflowPart = (e : UniTouchEvent) => {
+  const handleTouchMoveOverflowPart = (e) => {
     console.log("touchmove:" + e.touches[0].clientX + "," + e.touches[0].clientY)
     e.preventDefault()
     e.stopPropagation()
@@ -113,12 +100,12 @@
     data.moveEl?.style?.setProperty('transform', `translate(${data.moveX}px,${data.moveY}px)`)
   }
 
-  const handleTouchEndOverflowPart = (_ : UniTouchEvent) => {
+  const handleTouchEndOverflowPart = (_) => {
     data.oldX = data.moveX
     data.oldY = data.moveY
   }
 
-  const handleClick = (str : string) => {
+  const handleClick = (str) => {
     console.log(`点击了 ${str} view`)
     if (str == 'red') {
       data.jest_result = true
@@ -126,7 +113,7 @@
   }
 
   const jest_getRect = async () => {
-    const rect = await uni.getElementById('child')!.getBoundingClientRectAsync()!
+    const rect = await uni.getElementById('child').getBoundingClientRectAsync()
     let ratio = 1
     if (uni.getSystemInfoSync().platform == 'android'){
       ratio = uni.getSystemInfoSync().devicePixelRatio
@@ -138,7 +125,7 @@
   const jest_getParentRect = () => {
     const transform = uni.getElementById('parent')?.style.getPropertyValue("transform")
     if (transform != null) {
-      let value = transform as string
+      let value = transform
       value = value.split(",")[1].slice(0, -3)
       let ratio = 1
       if (uni.getSystemInfoSync().platform == 'android'){
@@ -149,7 +136,7 @@
   }
 
   const jest_getAbsoluteViewRect = async () => {
-    const rect = await uni.getElementById('absolute-view')!.getBoundingClientRectAsync()!
+    const rect = await uni.getElementById('absolute-view').getBoundingClientRectAsync()
     const systemInfo = uni.getSystemInfoSync()
     const titleBarHeight = systemInfo.screenHeight - systemInfo.windowHeight
     let ratio = 1
@@ -167,7 +154,7 @@
   }
 
   const jest_scrollToDeepOverflow = async () => {
-    const rect = await uni.getElementById('deep-overflow')!.getBoundingClientRectAsync()!
+    const rect = await uni.getElementById('deep-overflow').getBoundingClientRectAsync()
     uni.pageScrollTo({
       scrollTop: rect.top
     })
@@ -178,7 +165,7 @@
         ratio = uni.getSystemInfoSync().devicePixelRatio
       }
       const titleBarHeight = systemInfo.screenHeight - systemInfo.windowHeight
-      uni.getElementById('deep-overflow')!.getBoundingClientRectAsync()!.then((afterRect: DOMRect) => {
+      uni.getElementById('deep-overflow').getBoundingClientRectAsync().then((afterRect) => {
         data.jest_click_x = afterRect.x * ratio + 30
         data.jest_click_y = (afterRect.top + titleBarHeight) * ratio + 30
       })
@@ -186,7 +173,7 @@
   }
 
   const jest_scrollToZIndexOverflow = async () => {
-    const rect = await uni.getElementById('zindex-overflow')!.getBoundingClientRectAsync()!
+    const rect = await uni.getElementById('zindex-overflow').getBoundingClientRectAsync()
     uni.pageScrollTo({
       scrollTop: rect.top
     })
@@ -197,7 +184,7 @@
         ratio = uni.getSystemInfoSync().devicePixelRatio
       }
       const titleBarHeight = systemInfo.screenHeight - systemInfo.windowHeight
-      uni.getElementById('zindex-overflow')!.getBoundingClientRectAsync()!.then((afterRect: DOMRect) => {
+      uni.getElementById('zindex-overflow').getBoundingClientRectAsync().then((afterRect) => {
         data.jest_click_x = afterRect.x * ratio + 30
         data.jest_click_y = (afterRect.top + titleBarHeight) * ratio + 30
       })

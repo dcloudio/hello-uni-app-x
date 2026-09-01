@@ -9,7 +9,7 @@
             <text>{{item}}</text>
           </view>
           <view>
-            <text class="list-item-remove" @click="remove(item.getString('_id')!)">❌</text>
+            <text class="list-item-remove" @click="remove(item.getString('_id'))">❌</text>
           </view>
         </list-item>
       </list-view>
@@ -26,19 +26,19 @@
   </view>
 </template>
 
-<script setup lang="ts">
+<script setup lang="js">
 
 const db = uniCloud.databaseForJQL()
 
 // Template refs
-const udbRef = ref<UniCloudDBElement | null>(null)
-const listViewRef = ref<UniListViewElement | null>(null)
+const udbRef = ref(null)
+const listViewRef = ref(null)
 
 // Data
 const collection = ref('unicloud-db-test')
 const collectionList = ref([
   db.collection('book').where('name == "水浒传"').getTemp(),
-] as UTSJSONObject[])
+])
 const isTesting = ref(false)
 const addResult = ref({})
 const updateResult = ref({})
@@ -46,17 +46,17 @@ const removeResult = ref({})
 
 // Methods
 function loadMore() {
-  udbRef.value!.loadMore()
+  udbRef.value.loadMore()
 }
 
 function get() {
-  udbRef.value!.loadData({
+  udbRef.value.loadData({
     clear: true
   })
 }
 
-function showError(err : any | null) {
-  const error = err as UniCloudError
+function showError(err) {
+  const error = err
   uni.showModal({
     content: error.errMsg,
     showCancel: false
@@ -68,59 +68,59 @@ function add() {
     title: "title-" + Date.now(),
     comment: "comment" + Date.now()
   }
-  udbRef.value!.add(value, {
+  udbRef.value.add(value, {
     showToast: false,
-    success: (res : UniCloudDBAddResult) => {
+    success: (res) => {
       addResult.value = {
         id: res.id
       }
       get()
     },
-    fail: (err : any | null) => {
+    fail: (err) => {
       showError(err)
     }
   })
 }
 
-function update(id : string) {
+function update(id) {
   const value = {
     title: "title-" + Date.now(),
     comment: "comment" + Date.now()
   }
-  udbRef.value!.update(id, value, {
+  udbRef.value.update(id, value, {
     showToast: false,
     needLoading: true,
     needConfirm: false,
     loadingTitle: "正在更新...",
-    success: (res : UniCloudDBUpdateResult) => {
+    success: (res) => {
       updateResult.value = {
         updated: res.updated
       }
     },
-    fail: (err : any | null) => {
+    fail: (err) => {
       showError(err)
     }
   })
 }
 
-function remove(id : string) {
-  udbRef.value!.remove(id, {
+function remove(id) {
+  udbRef.value.remove(id, {
     showToast: false,
     needConfirm: false,
     needLoading: false,
-    success: (res : UniCloudDBRemoveResult) => {
+    success: (res) => {
       removeResult.value = {
         deleted: res.deleted
       }
       get()
     },
-    fail: (err : any | null) => {
+    fail: (err) => {
       showError(err)
     }
   })
 }
 
-function onQueryLoad(data : Array<UTSJSONObject>, ended : boolean, pagination : UTSJSONObject) {
+function onQueryLoad(data, ended, pagination) {
   console.log(data, ended, pagination)
 }
 
@@ -130,9 +130,9 @@ onReady(() => {
 })
 
 onPullDownRefresh(() => {
-  udbRef.value!.loadData({
+  udbRef.value.loadData({
     clear: true,
-    success: (_ : UniCloudDBGetResult) => {
+    success: (_) => {
       uni.stopPullDownRefresh()
     }
   })
@@ -141,7 +141,7 @@ onPullDownRefresh(() => {
 // #ifdef VUE3-VAPOR
 let checkMethods = false
 
-function checkUdbRefMethods() : boolean {
+function checkUdbRefMethods() {
   const udb = udbRef.value
   if (udb == null) {
     checkMethods = false

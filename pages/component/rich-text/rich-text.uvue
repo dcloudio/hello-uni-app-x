@@ -52,32 +52,12 @@
   <!-- #endif -->
 </template>
 
-<script setup lang="ts">
-	type DataType = {
-		text : string;
-		richTextHeight : number;
-		richTextElement : UniElement | null;
-		richTextStr : boolean;
-		richTextStyle : string;
-		currentFontSize : string;
-		currentColor : string;
-		currentLineHeight : string;
-		currentFontFamily : string;
-		fontSizeIndex : number;
-		colorIndex : number;
-		lineHeightIndex : number;
-		fontFamilyIndex : number;
-		userSelect : boolean;
-		userSelectRectX : number;
-		userSelectRectY : number;
-		userSelectRectWidth : number;
-		userSelectRectHeight : number;
-	}
+<script setup lang="js">
 	// 定义各属性的可选值
-	const fontSizeList : string[] = ["默认", "12px", "16px", "20px", "24px", "32px"]
-	const colorList : string[] = ["默认", "red", "blue", "green", "#ff9800", "#8e44ad"]
-	const lineHeightList : string[] = ["默认", "1", "1.5", "2", "2.5", "3"]
-	const fontFamilyList : string[] = ["默认", "serif", "sans-serif", "monospace", "cursive"]
+	const fontSizeList = ["默认", "12px", "16px", "20px", "24px", "32px"]
+	const colorList = ["默认", "red", "blue", "green", "#ff9800", "#8e44ad"]
+	const lineHeightList = ["默认", "1", "1.5", "2", "2.5", "3"]
+	const fontFamilyList = ["默认", "serif", "sans-serif", "monospace", "cursive"]
 
 	// 使用reactive避免ref数据在自动化测试中无法访问
 	const data = reactive({
@@ -99,15 +79,15 @@
 		userSelectRectY: 0,
 		userSelectRectWidth: 0,
 		userSelectRectHeight: 0
-	} as DataType)
+	})
 
-  const onUserSelectChange = (checked: boolean) => {
+  const onUserSelectChange = (checked) => {
     data.userSelect = checked
   }
 
 	const updateRichTextHeight = () => {
 		if (data.richTextElement != null) {
-			data.richTextElement!.getBoundingClientRectAsync()!.then((elRect : DOMRect) => {
+			data.richTextElement.getBoundingClientRectAsync().then((elRect) => {
 				data.richTextHeight = elRect.height
 				console.log('richTextHeight:', data.richTextHeight)
 			})
@@ -116,7 +96,7 @@
 
 	onReady(() => {
 
-		data.richTextElement = uni.getElementById('rich-text') as UniElement
+		data.richTextElement = uni.getElementById('rich-text')
 		console.log("onReady  加载完成，richTextElement= ", data.richTextElement?.tagName)
 		setTimeout(() => {
 			updateRichTextHeight()
@@ -186,8 +166,8 @@
 	}
 
 
-	const getBoundingClientRectForTest = () : DOMRect => {
-		return uni.getElementById('test-rich-text')?.getBoundingClientRect()!;
+	const getBoundingClientRectForTest = () => {
+		return uni.getElementById('test-rich-text')?.getBoundingClientRect();
 	}
 
 	const richTextParentClick = () => {

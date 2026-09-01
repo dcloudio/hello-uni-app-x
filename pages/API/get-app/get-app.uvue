@@ -52,29 +52,10 @@
   <!-- #endif -->
 </template>
 
-<script setup lang="ts">
-  import { state, setLifeCycleNum, updateGlobalData } from '@/store/index.ts'
+<script setup lang="js">
+  import { state, setLifeCycleNum, updateGlobalData } from '@/store/index.js'
 
-  type MyGlobalData = {
-    str : string,
-    num : number,
-    bool : boolean,
-    obj : UTSJSONObject,
-    null : string | null,
-    arr : number[],
-    set : string[],
-    map : UTSJSONObject,
-    fun : () => string
-  }
 
-  type DataType = {
-    originGlobalData: MyGlobalData;
-    originGlobalDataFuncRes: string;
-    newGlobalData: MyGlobalData;
-    newGlobalDataFuncRes: string;
-    lifeCycleNum: number;
-    androidApplication: any | null;
-  }
 
   const data = reactive({
     originGlobalData: {
@@ -87,10 +68,10 @@
         bool: false
       },
       null: null,
-      arr: [] as number[],
-      set: [] as string[],
+      arr: [],
+      set: [],
       map: {},
-      fun: () : string => ''
+      fun: () => ''
     },
     originGlobalDataFuncRes: '',
     newGlobalData: {
@@ -103,15 +84,15 @@
         bool: false
       },
       null: null,
-      arr: [] as number[],
-      set: [] as string[],
+      arr: [],
+      set: [],
       map: {},
-      fun: () : string => ''
+      fun: () => ''
     },
     newGlobalDataFuncRes: '',
     lifeCycleNum: 0,
     androidApplication: null
-  } as DataType)
+  })
 
   const getGlobalData = () => {
     data.originGlobalData.str = state.globalData.str
@@ -120,10 +101,10 @@
     data.originGlobalData.obj = state.globalData.obj
     data.originGlobalData.null = state.globalData.null
     data.originGlobalData.arr = state.globalData.arr
-    state.globalData.set.forEach((value : string) => {
+    state.globalData.set.forEach((value) => {
       data.originGlobalData.set.push(value)
     })
-    state.globalData.map.forEach((value : any, key : string) => {
+    state.globalData.map.forEach((value, key) => {
       data.originGlobalData.map[key] = value
     })
     data.originGlobalData.fun = state.globalData.fun
@@ -142,12 +123,12 @@
     updateGlobalData('null', 'not null')
     updateGlobalData('arr', [1, 2, 3])
     updateGlobalData('set', new Set(['a', 'b', 'c']))
-    updateGlobalData('map', new Map<string, any>([
+    updateGlobalData('map', new Map([
       ['a', 1],
       ['b', 2],
       ['c', 3]
     ]))
-    updateGlobalData('fun', () : string => {
+    updateGlobalData('fun', () => {
       return 'new globalData fun'
     })
 
@@ -159,10 +140,10 @@
     data.newGlobalData.arr = state.globalData.arr
     console.log('state.globalData.arr',state.globalData.arr)
     console.log('state.globalData.set',state.globalData.set)
-    state.globalData.set.forEach((value : string) => {
+    state.globalData.set.forEach((value) => {
       data.newGlobalData.set.push(value)
     })
-    state.globalData.map.forEach((value : any, key : string) => {
+    state.globalData.map.forEach((value, key) => {
       data.newGlobalData.map[key] = value
     })
     data.newGlobalData.fun = state.globalData.fun
@@ -171,17 +152,17 @@
 
   const _increaseLifeCycleNum = () => {
     const app = getApp()
-    app.vm!.increaseLifeCycleNum()
+    app.vm.increaseLifeCycleNum()
     data.lifeCycleNum = state.lifeCycleNum
   }
 
   // 自动化测试
-  const setLifeCycleNumFunc = (num : number) => {
+  const setLifeCycleNumFunc = (num) => {
     setLifeCycleNum(num)
   }
 
   // #ifdef APP-ANDROID && !VUE3-VAPOR
-  const getAndroidApplication = () : boolean => {
+  const getAndroidApplication = () => {
     const app = getApp()
     data.androidApplication = app.getAndroidApplication()
     return data.androidApplication !== null

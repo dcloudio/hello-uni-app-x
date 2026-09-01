@@ -36,35 +36,15 @@
   </view>
 </template>
 
-<script setup lang="ts">
-  type StatusBarArea = {
-    width : number,
-    height : number
-  }
+<script setup lang="js">
 
-  type CutoutArea = {
-    top : number,
-    left : number,
-    width : number,
-    height : number
-  }
 
-  type SafeArea = {
-    top : number,
-    left : number,
-    width : number,
-    height : number
-  }
 
-  type BottomNavigationIndicatorArea = {
-    width : number,
-    height : number
-  }
 
-  const statusBarArea = ref({ width: 0, height: 0 } as StatusBarArea);
-  const cutoutArea = ref([] as CutoutArea[]);
-  const safeArea = ref({ top: 0, left: 0, width: 0, height: 0 } as SafeArea);
-  const bottomNavigationIndicatorArea = ref({ width: 0, height: 0 } as BottomNavigationIndicatorArea);
+  const statusBarArea = ref({ width: 0, height: 0 });
+  const cutoutArea = ref([]);
+  const safeArea = ref({ top: 0, left: 0, width: 0, height: 0 });
+  const bottomNavigationIndicatorArea = ref({ width: 0, height: 0 });
   const isStatusBarShow = ref(false);
   const isBottomNavigationIndicatorShow = ref(false);
 
@@ -79,7 +59,7 @@
         left: item.left,
         width: item.right - item.left,
         height: item.bottom - item.top
-      } as CutoutArea);
+      });
     })
     safeArea.value.top = info.safeArea.top;
     safeArea.value.left = info.safeArea.left;
@@ -89,14 +69,14 @@
     bottomNavigationIndicatorArea.value.height = info.safeAreaInsets.bottom;
   };
 
-  const statusBarChange = (e : UniSwitchChangeEvent) => {
+  const statusBarChange = (e) => {
     const pages = getCurrentPages();
     pages[pages.length - 1].setPageStyle({
       'hideStatusBar': !e.detail.value,
     });
   };
 
-  const bottomNavigationIndicatorChange = (e : UniSwitchChangeEvent) => {
+  const bottomNavigationIndicatorChange = (e) => {
     const pages = getCurrentPages();
     pages[pages.length - 1].setPageStyle({
       'hideBottomNavigationIndicator': !e.detail.value,
@@ -106,13 +86,13 @@
   onReady(() => {
     const pages = getCurrentPages();
     // #ifndef MP
-    isStatusBarShow.value = !(pages[pages.length - 1].getPageStyle()['hideStatusBar'] as boolean);
-    isBottomNavigationIndicatorShow.value = !(pages[pages.length - 1].getPageStyle()['hideBottomNavigationIndicator'] as boolean);
+    isStatusBarShow.value = !(pages[pages.length - 1].getPageStyle()['hideStatusBar']);
+    isBottomNavigationIndicatorShow.value = !(pages[pages.length - 1].getPageStyle()['hideBottomNavigationIndicator']);
     // #endif
     getWindowInfo();
   });
 
-  onResize((_ : OnResizeOptions) => {
+  onResize((_) => {
     getWindowInfo();
   });
 </script>

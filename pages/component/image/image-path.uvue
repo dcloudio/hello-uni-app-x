@@ -20,10 +20,10 @@
           <text class="uni-subtitle-text image-description">{{item.description}}（右边为拍平测试）</text>
           <view class="uni-center image-bg">
             <image class="image" mode="widthFix" :src="item.errorImage == null ? item.src : item.errorImage"
-              @error="imageErrorEvent(index, $event as ImageErrorEvent)"></image>
+              @error="imageErrorEvent(index, $event)"></image>
 
             <image class="image" mode="widthFix" :src="item.errorImageFlatten == null ? item.src : item.errorImageFlatten"
-              @error="imageFlattenErrorEvent(index, $event as ImageErrorEvent)" flatten></image>
+              @error="imageFlattenErrorEvent(index, $event)" flatten></image>
           </view>
         </view>
       </view>
@@ -33,15 +33,15 @@
   <!-- #endif -->
 </template>
 
-<script setup lang="ts">
+<script setup lang="js">
 
   import logo from './logo.png';
 
   const appid = uni.getAppBaseInfo().appId;
 
   const title = ref('image-path')
-  const outsideStaticPath = ref('./logo.png' as string.ImageURIString)
-  const outsideStaticErrorPath = ref(null as string | null)
+  const outsideStaticPath = ref('./logo.png')
+  const outsideStaticErrorPath = ref(null)
   const data = ref([
           {
             src: '/static/test-image/logo.png',
@@ -135,7 +135,7 @@
             description: 'uni.env.ANDROID_INTERNAL_SANDBOX_PATH 路径'
           },
           // #endif
-  ] as Array<ImagePath>)
+  ])
 
   onLoad(() => {
       // #ifndef WEB
@@ -185,24 +185,18 @@
       // #endif
   })
 
-  function imageErrorEvent(index : number, e : ImageErrorEvent) {
+  function imageErrorEvent(index, e) {
     console.log("图片加载错误", e.detail.errMsg);
     // 图片加载失败，加载本地占位图
     data.value[index].errorImage = '/static/dislike.png'
   }
 
-  function imageFlattenErrorEvent(index : number, e : ImageErrorEvent) {
+  function imageFlattenErrorEvent(index, e) {
     console.log("拍平图片加载错误", e.detail.errMsg);
     // 图片加载失败，加载本地占位图
     data.value[index].errorImageFlatten = '/static/dislike.png'
   }
 
-  type ImagePath = {
-    src : string.ImageURIString
-    errorImage ?: string.ImageURIString | null
-    errorImageFlatten ?: string.ImageURIString | null
-    description : string
-  }
 </script>
 
 <style>

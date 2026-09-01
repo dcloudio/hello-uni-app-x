@@ -31,7 +31,7 @@
   </scroll-view>
 </template>
 
-<script setup lang="ts">
+<script setup lang="js">
   /**
    * @description: 支持顶部 Banner、横向标签栏和瀑布流内容联动切换的嵌套滚动页面。
    * @logic: 页面顶部先展示 Banner，下面通过标签切换不同瀑布流数据源，在嵌套滚动容器中完成头部与内容区的联动滚动。
@@ -39,17 +39,7 @@
    */
   import longPage from './long-waterflow-page.uvue';
 
-  type SwiperTabsItem = {
-    x : number,
-    w : number
-  }
 
-  type SwiperViewItem = {
-    type : string,
-    name : string,
-    id : string,
-    preload : boolean,
-  }
 
   /**
    * 根据权重在两个值之间执行线性插值.
@@ -59,7 +49,7 @@
    * @param {number} amount - 应介于 0 和 1 之间，指示内插的权重.
    * @returns {number} 内插值
    */
-  function lerpNumber(value1 : number, value2 : number, amount : number) : number {
+  function lerpNumber(value1, value2, amount) {
     return (value1 + (value2 - value1) * amount)
   }
 
@@ -69,39 +59,39 @@
       name: '最新上架',
       id: "list-id-1",
       preload: true
-    } as SwiperViewItem,
+    },
     {
       type: 'FreeHot',
       name: '免费热榜',
       id: "list-id-2",
       preload: false
-    } as SwiperViewItem,
+    },
     {
       type: 'PaymentHot',
       name: '付费热榜',
       id: "list-id-3",
       preload: false
-    } as SwiperViewItem,
+    },
     {
       type: 'HotList',
       name: '热门总榜',
       id: "list-id-4",
       preload: false
-    } as SwiperViewItem
-  ] as SwiperViewItem[]);
+    }
+  ]);
   const swiperIndex = ref(0);
-  const pageScrollView = ref<UniScrollViewElement | null>(null);
+  const pageScrollView = ref(null);
   let headerHeight = 0;
   let animationFinishIndex = 0;
-  const tabScrollView = ref<UniScrollViewElement | null>(null);
-  const indicatorNode = ref<UniElement | null>(null);
+  const tabScrollView = ref(null);
+  const indicatorNode = ref(null);
   let swiperWidth = 0;
-  let swiperTabsRect: SwiperTabsItem[] = [];
+  let swiperTabsRect = [];
   let nestedScrollChildId = "";
-  const header = ref<UniSwiperElement | null>(null);
-  const swipertab = ref<UniElement[]>([]);
-  const swiper = ref<UniSwiperElement | null>(null);
-  const longPageRef = ref<ComponentPublicInstance[]>([]);
+  const header = ref(null);
+  const swipertab = ref([]);
+  const swiper = ref(null);
+  const longPageRef = ref([]);
 
   function cacheTabItemsSize() {
     swiperTabsRect.length = 0
@@ -109,11 +99,11 @@
       swiperTabsRect.push({
         x: node.offsetLeft,
         w: node.offsetWidth
-      } as SwiperTabsItem)
+      })
     })
   }
 
-  function initSwiperItemData(index : number) {
+  function initSwiperItemData(index) {
     if (!swiperList.value[index].preload) {
       swiperList.value[index].preload = true;
       longPageRef.value[index].$callMethod('loadData', null)
@@ -122,7 +112,7 @@
     nestedScrollChildId = swiperList.value[index].id
   }
 
-  function updateTabIndicator(current_index : number, move_to_index : number, percentage : number) {
+  function updateTabIndicator(current_index, move_to_index, percentage) {
     const current_size = swiperTabsRect[current_index]
     const move_to_size = swiperTabsRect[move_to_index]
 
@@ -145,11 +135,11 @@
     // 滚动到水平中心位置
     const scroll_x = x - swiperWidth / 2
     if (tabScrollView.value !== null) {
-      tabScrollView.value!.scrollLeft = scroll_x
+      tabScrollView.value.scrollLeft = scroll_x
     }
   }
 
-  function setSwiperIndex(index : number, updateIndicator : boolean) {
+  function setSwiperIndex(index, updateIndicator) {
     if (swiperIndex.value === index) {
       return
     }
@@ -163,11 +153,11 @@
     }
   }
 
-  function onTabClick(index : number) {
+  function onTabClick(index) {
     setSwiperIndex(index, false)
   }
 
-  function onSwiperTransition(e : SwiperTransitionEvent) {
+  function onSwiperTransition(e) {
     // 微信 skyline 每项完成触发 Animationfinish，偏移值重置
     // 微信 webview 全部完成触发 Animationfinish，偏移值累加
     // 在滑动到下一个项的过程中，再次反向滑动，偏移值递减
@@ -200,20 +190,20 @@
     initSwiperItemData(move_to_index)
   }
 
-  function onSwiperAnimationfinish(e : SwiperAnimationFinishEvent) {
+  function onSwiperAnimationfinish(e) {
     setSwiperIndex(e.detail.current, true)
     animationFinishIndex = e.detail.current
   }
 
   onReady(() => {
-    headerHeight = header.value!.offsetHeight
-    swiperWidth = swiper.value!.getBoundingClientRect().width
+    headerHeight = header.value.offsetHeight
+    swiperWidth = swiper.value.getBoundingClientRect().width
     cacheTabItemsSize()
     updateTabIndicator(swiperIndex.value, swiperIndex.value, 1)
   });
 
   const refresherTriggered = ref(false);
-  function onRefresherrefresh(e : UniRefresherEvent) {
+  function onRefresherrefresh(e) {
     refresherTriggered.value = true;
     longPageRef.value[swiperIndex.value].$callMethod('refreshData', () => {
       refresherTriggered.value = false;

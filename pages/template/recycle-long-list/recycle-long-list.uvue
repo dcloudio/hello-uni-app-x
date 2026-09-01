@@ -7,7 +7,7 @@
       :refresher-triggered="refresherTriggered">
       <template v-slot:default="{layoutItems, items}">
         <!-- 注意为复用custom-recycle-item，key只能是layoutItem的id -->
-        <uni-recycle-item v-for="(item, index) in (items as Item[])" :key="(layoutItems as LayoutItem[])[index].id" :offset="(layoutItems as LayoutItem[])[index].offset">
+        <uni-recycle-item v-for="(item, index) in (items)" :key="layoutItems[index].id" :offset="layoutItems[index].offset">
           <view class="item-wrapper">
             <navigator :hover-stay-time="0" :url="'/pages/template/recycle-long-list/detail?name='+item.name">
               <!-- 测试稍微复杂的模板 -->
@@ -38,23 +38,14 @@
   </view>
 </template>
 
-<script setup lang="ts">
+<script setup lang="js">
   /**
    * @description: 支持滚动过程中对子项视图回收复用的长列表示例，并提供下拉刷新与触底继续加载。
    * @logic: 页面通过 uni-recycle-view 渲染固定高度列表项，滚动时复用子项视图，点击列表项后跳转详情页查看对应数据。
    * @optimization: 使用固定 itemHeight 和回收复用容器降低长列表渲染成本，同时按触底时分批追加数据，避免一次创建过多节点。
    */
-  import {
-    LayoutItem
-  } from '@/uni_modules/uni-recycle-view/common/types.ts'
-  type Item = {
-    img : string,
-    name : string,
-    info : string,
-    tags : string[]
-  }
   const title = ref('自定义复用滚动列表')
-  const list = reactive<Item[]>([] as Item[])
+  const list = reactive([])
 
   const refresherEnabled = ref(true)
   const refresherTriggered = ref(false)
@@ -64,7 +55,7 @@
   const maxCode = 0x9FFF;
   const codeRange = maxCode - minCode
 
-  function generateChineseString(index: number, length = 4) {
+  function generateChineseString(index, length = 4) {
     let result = '';
     for (let i = 0; i < length; i++) {
       const code = (index * length + i) % codeRange + minCode;
@@ -76,7 +67,7 @@
   function loadData() {
     for (var i = 0; i < 200; i++) {
       const index = list.length
-      const tags : string[] = []
+      const tags = []
       const tagCount = 4
       for (let i = 0; i < tagCount; i++) {
         tags.push(generateChineseString(index * tagCount + i, 4))
@@ -86,7 +77,7 @@
         name: 'Name_' + index,
         info: 'Info_' + index,
         tags
-      } as Item)
+      })
     }
   }
 

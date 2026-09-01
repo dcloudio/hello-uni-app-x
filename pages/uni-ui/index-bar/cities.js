@@ -1,14 +1,6 @@
-export type CityItem = {
-  name: string
-  pinyin: string
-}
 
-export type CityGroup = {
-  index: string
-  cities: CityItem[]
-}
 
-export const cityGroups: CityGroup[] = [
+export const cityGroups = [
   {
     index: 'A',
     cities: [

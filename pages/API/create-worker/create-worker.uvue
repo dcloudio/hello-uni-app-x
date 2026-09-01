@@ -42,20 +42,17 @@
   </scroll-view>
 </template>
 
-<script setup lang="ts">
-  type TaskResultType = {
-    value: string
-  }
+<script setup lang="js">
 
-  const created_boolean = ref<boolean>(false)
-  const workerStatus = ref<string>('none') // none, created, destroyed
-  const isListening = ref<boolean>(false)
-  const logs = ref<Array<UTSJSONObject>>([])
-  const inputValue = ref<string>('1') // 默认值为1
-  const taskResult = reactive({ value: '' } as TaskResultType)
-  const worker = ref<Worker | null>(null)
+  const created_boolean = ref(false)
+  const workerStatus = ref('none') // none, created, destroyed
+  const isListening = ref(false)
+  const logs = ref([])
+  const inputValue = ref('1') // 默认值为1
+  const taskResult = reactive({ value: '' })
+  const worker = ref(null)
 
-  const statusText = computed(() : string => {
+  const statusText = computed(() => {
     switch (workerStatus.value) {
       case 'none': return '未创建';
       case 'created': return '已创建';
@@ -65,14 +62,14 @@
   })
 
   // 添加日志方法
-  function addLog(message : string, type : string = 'info') {
+  function addLog(message, type = 'info') {
     const now = new Date();
     const timeStr = `${now.getHours().toString().padStart(2, '0')}:${now.getMinutes().toString().padStart(2, '0')}:${now.getSeconds().toString().padStart(2, '0')}`;
     const logItem = {
       message: `[${timeStr}] ${message}`,
       type: type,
       time: timeStr
-    } as UTSJSONObject;
+    };
     logs.value.unshift(logItem);
     // 限制日志数量
     if (logs.value.length > 50) {
@@ -93,11 +90,11 @@
       addLog('请先创建worker', 'warning');
       return;
     }
-    worker.value!.onMessage((result) => {
+    worker.value.onMessage((result) => {
       // 处理Worker返回的消息
       console.log(`收到Worker消息:`, result);
-      const res = result as UTSJSONObject;
-      const resultData = res['data'] as string;
+      const res = result;
+      const resultData = res['data'];
       taskResult.value = resultData;
       inputValue.value = taskResult.value
       addLog(`收到WorkerTask返回: ${resultData}`, 'receive');
@@ -110,7 +107,7 @@
       addLog('请先创建worker', 'warning');
       return;
     }
-    worker.value!.onError((error) => {
+    worker.value.onError((error) => {
       console.error('Worker发生错误:', error);
       // addLog(`Worker错误: ${error.message}`, 'error');
     })
@@ -128,7 +125,7 @@
       data: inputValue.value,
       needReply: true
     };
-    worker.value!.postMessage(options, null);
+    worker.value.postMessage(options, null);
     addLog(`发送值到WorkerTask: ${inputValue.value}`, 'send');
   }
 
@@ -138,7 +135,7 @@
       addLog('没有创建worker,无法销毁', 'warning');
       return;
     }
-    worker.value!.terminate();
+    worker.value.terminate();
     workerStatus.value = 'destroyed';
     isListening.value = false;
     addLog('Worker已销毁', 'warning');

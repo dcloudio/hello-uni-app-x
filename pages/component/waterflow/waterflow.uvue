@@ -1,47 +1,4 @@
-<script setup lang="ts">
-  type ScrollEventTest = {
-    type : string;
-    target : UniElement | null;
-    currentTarget : UniElement | null;
-    direction ?: string
-  }
-  type flowItemData = {
-    height : number,
-    text : string
-  }
-  type DataType = {
-    refresher_triggered_boolean: boolean;
-    refresher_enabled_boolean: boolean;
-    scroll_with_animation_boolean: boolean;
-    show_scrollbar_boolean: boolean;
-    bounces_boolean: boolean;
-    upper_threshold_input: number;
-    lower_threshold_input: number;
-    scroll_top_input: number;
-    scroll_left_input: number;
-    refresher_background_input: string;
-    scrollData: Array<flowItemData>;
-    size_enum: ItemType[];
-    scrollIntoView: string;
-    refresherrefresh: boolean;
-    refresher_default_style_input: string;
-    text: string[];
-    state: number;
-    reset: boolean;
-    isScrollTest: string;
-    isScrolltolowerTest: string;
-    isScrolltoupperTest: string;
-    scrollDetailTest: UniScrollEventDetail | null;
-    scrollEndDetailTest: UniScrollEventDetail | null;
-    cross_axis_count: number;
-    main_axis_gap: number;
-    cross_axis_gap: number;
-    waterflowPadding: Array<number>;
-    isLoadingMore: boolean;
-    hasMore: boolean;
-    osHarmonySDKAPIVersion: number;
-  }
-  import { ItemType } from '@/components/enum-data/enum-data-types'
+<script setup lang="js">
 
   const data = reactive({
     refresher_triggered_boolean: false,
@@ -75,9 +32,9 @@
     isLoadingMore: false,
     hasMore: true,
     osHarmonySDKAPIVersion: 0
-  } as DataType)
+  })
 
-  const waterflowRef = ref<UniWaterFlowElement | null>(null)
+  const waterflowRef = ref(null)
 
   // #ifdef APP-HARMONY
   const deviceInfo = uni.getDeviceInfo()
@@ -107,7 +64,7 @@
       { height: 90, text: "item---17" },
       { height: 130, text: "item---18" },
       { height: 140, text: "item---19" },
-    ] as Array<flowItemData>
+    ]
   })
 
   const waterflow_click = () => { console.log("组件被点击时触发") }
@@ -117,7 +74,7 @@
   const waterflow_touchend = () => { console.log("手指触摸动作结束") }
   const waterflow_tap = () => { console.log("手指触摸后马上离开") }
   const waterflow_longpress = () => { console.log("如果一个组件被绑定了 longpress 事件，那么当用户长按这个组件时，该事件将会被触发。") }
-  const waterflow_refresherpulling = (e : RefresherEvent) => {
+  const waterflow_refresherpulling = (e) => {
     console.log("下拉刷新控件被下拉")
     if (data.reset) {
       if (e.detail.dy > 45) {
@@ -146,7 +103,7 @@
   const waterflow_refresherabort = () => { console.log("下拉刷新被中止") }
 
   // 自动化测试专用（由于事件event参数对象中存在循环引用，在ios端JSON.stringify报错，自动化测试无法page.data获取）
-  const checkEventTest = (e : ScrollEventTest, eventName : String) => {
+  const checkEventTest = (e, eventName) => {
     const isPass = e.type === eventName && e.target instanceof UniElement && e.currentTarget instanceof UniElement;
     const result = isPass ? `${eventName}:Success` : `${eventName}:Fail`;
     switch (eventName) {
@@ -164,41 +121,41 @@
     }
   }
 
-  const waterflow_scrolltoupper = (e : UniScrollToUpperEvent) => {
+  const waterflow_scrolltoupper = (e) => {
     console.log("滚动到顶部/左边，会触发 scrolltoupper 事件  direction=" + e.detail.direction)
     checkEventTest({
       type: e.type,
       target: e.target,
       currentTarget: e.currentTarget,
       direction: e.detail.direction,
-    } as ScrollEventTest, 'scrolltoupper')
+    }, 'scrolltoupper')
   }
-  const waterflow_scrolltolower = (e : UniScrollToLowerEvent) => {
+  const waterflow_scrolltolower = (e) => {
     console.log("滚动到底部/右边，会触发 scrolltolower 事件  direction=" + e.detail.direction)
     checkEventTest({
       type: e.type,
       target: e.target,
       currentTarget: e.currentTarget,
       direction: e.detail.direction,
-    } as ScrollEventTest, 'scrolltolower')
+    }, 'scrolltolower')
   }
-  const waterflow_scroll = (e : UniScrollEvent) => {
+  const waterflow_scroll = (e) => {
     console.log("滚动时触发，event.detail = ", e.detail)
     data.scrollDetailTest = e.detail
     checkEventTest({
       type: e.type,
       target: e.target,
       currentTarget: e.currentTarget
-    } as ScrollEventTest, 'scroll')
+    }, 'scroll')
   }
-  const waterflow_scrollend = (e : UniScrollEvent) => {
+  const waterflow_scrollend = (e) => {
     console.log("滚动结束时触发", e.detail)
     data.scrollEndDetailTest = e.detail
     checkEventTest({
       type: e.type,
       target: e.target,
       currentTarget: e.currentTarget
-    } as ScrollEventTest, 'scrollend')
+    }, 'scrollend')
   }
   const flow_item_click = () => { console.log("flow-item组件被点击时触发") }
   const flow_item_touchstart = () => { console.log("手指触摸flow-item组件动作开始") }
@@ -207,57 +164,57 @@
   const flow_item_touchend = () => { console.log("手指触摸flow-item组件动作结束") }
   const flow_item_tap = () => { console.log("手指触摸flow-item组件后马上离开") }
   const flow_item_longpress = () => { console.log("flow-item组件被绑定了 longpress 事件，那么当用户长按这个组件时，该事件将会被触发。") }
-  const change_refresher_triggered_boolean = (checked : boolean) => { data.refresher_triggered_boolean = checked }
-  const change_refresher_enabled_boolean = (checked : boolean) => { data.refresher_enabled_boolean = checked }
-  const change_scroll_with_animation_boolean = (checked : boolean) => { data.scroll_with_animation_boolean = checked }
-  const change_show_scrollbar_boolean = (checked : boolean) => { data.show_scrollbar_boolean = checked }
-  const change_bounces_boolean = (checked : boolean) => { data.bounces_boolean = checked }
-  const confirm_upper_threshold_input = (value : number) => { data.upper_threshold_input = value }
-  const confirm_lower_threshold_input = (value : number) => { data.lower_threshold_input = value }
-  const confirm_scroll_top_input = (value : number) => { data.scroll_top_input = value }
-  const confirm_scroll_left_input = (value : number) => { data.scroll_left_input = value }
-  const confirm_refresher_background_input = (value : string) => { data.refresher_background_input = value }
-  const item_change_size_enum = (index : number) => { data.scrollIntoView = "item---" + index }
+  const change_refresher_triggered_boolean = (checked) => { data.refresher_triggered_boolean = checked }
+  const change_refresher_enabled_boolean = (checked) => { data.refresher_enabled_boolean = checked }
+  const change_scroll_with_animation_boolean = (checked) => { data.scroll_with_animation_boolean = checked }
+  const change_show_scrollbar_boolean = (checked) => { data.show_scrollbar_boolean = checked }
+  const change_bounces_boolean = (checked) => { data.bounces_boolean = checked }
+  const confirm_upper_threshold_input = (value) => { data.upper_threshold_input = value }
+  const confirm_lower_threshold_input = (value) => { data.lower_threshold_input = value }
+  const confirm_scroll_top_input = (value) => { data.scroll_top_input = value }
+  const confirm_scroll_left_input = (value) => { data.scroll_left_input = value }
+  const confirm_refresher_background_input = (value) => { data.refresher_background_input = value }
+  const item_change_size_enum = (index) => { data.scrollIntoView = "item---" + index }
 
   //自动化测试专用
-  const setScrollIntoView = (id : string) => { data.scrollIntoView = id }
+  const setScrollIntoView = (id) => { data.scrollIntoView = id }
 
   //自动化测试例专用
-  const check_scroll_height = () : Boolean => {
+  const check_scroll_height = () => {
     if (waterflowRef.value == null) {
       console.log("check_scroll_height--waterflowRef is null")
       return false
     }
-    var listElement = waterflowRef.value as UniWaterFlowElement
+    var listElement = waterflowRef.value
     console.log("check_scroll_height--" + listElement.scrollHeight)
     return listElement.scrollHeight > 1400
   }
-  const getScrollTop = () : number => {
+  const getScrollTop = () => {
     var ret = waterflowRef.value?.scrollTop ?? 0
     console.log(ret)
     return ret
   }
-  const change_refresher_style_boolean = (checked : boolean) => {
+  const change_refresher_style_boolean = (checked) => {
     if (checked) {
       data.refresher_default_style_input = "none"
     } else {
       data.refresher_default_style_input = "black"
     }
   }
-  const change_load_more_boolean = (checked : boolean) => {
+  const change_load_more_boolean = (checked) => {
     data.hasMore = checked
   }
-  const handleChangeCrossAxisCount = (value : number) => {
+  const handleChangeCrossAxisCount = (value) => {
     if (value < 1) {
       uni.showToast({ title: "cross-axis-count 最小值为 1 请重新设置" })
       return
     }
     data.cross_axis_count = value
   }
-  const handleChangeCrossAxisGap = (e : UniSliderChangeEvent) => {
+  const handleChangeCrossAxisGap = (e) => {
     data.cross_axis_gap = e.detail.value
   }
-  const handleChangeMainAxisGap = (e : UniSliderChangeEvent) => {
+  const handleChangeMainAxisGap = (e) => {
     data.main_axis_gap = e.detail.value
   }
   //仅自动化测试调用
@@ -289,7 +246,7 @@
         data.scrollData.push({
           height: 90 + Math.floor(Math.random() * 120),
           text: `item---${start + i}`
-        } as flowItemData)
+        })
       }
       data.isLoadingMore = false
       console.log("加载更多：完成，当前总数：" + data.scrollData.length)

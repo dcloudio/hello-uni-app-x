@@ -68,61 +68,34 @@
   <!-- #endif -->
 </template>
 
-<script setup lang="ts">
+<script setup lang="js">
 const outBoxSizeInfo = ref("")
 const innerBoxSizeInfo = ref("")
 const offset = ref(2)
 const boxDisplay = ref(false)
-let outBoxElement: UniElement | null = null
-let innerBoxElement: UniElement | null = null
-let resizeObserver: UniResizeObserver | null = null
+let outBoxElement = null
+let innerBoxElement = null
+let resizeObserver = null
 
 // text 组件相关
 const textFontSize = ref(16)
-let textElement: UniElement | null = null
+let textElement = null
 
 // image 组件相关
 const imageWidth = ref(100)
 const imageHeight = ref(100)
-let imageElement: UniElement | null = null
+let imageElement = null
 
 // scroll-view 组件相关
 const scrollViewWidth = ref(300)
-let scrollViewElement: UniElement | null = null
+let scrollViewElement = null
 
 // 控制 text、image、scroll-view 的显示
 const textImageScrollViewDisplay = ref(false)
 
-type ContentRectType = {
-  x: number,
-  y: number,
-  width: number,
-  height: number,
-}
 
-type BoxSizeType = {
-  blockSize: number,
-  inlineSize: number,
-}
 
-type ResizeInfoType = {
-  contentRect: ContentRectType,
-  borderBoxSize: BoxSizeType,
-  contentBoxSize: BoxSizeType,
-  // #ifndef WEB
-  devicePixelContentBoxSize: BoxSizeType,
-  // #endif
-}
 
-type DataType = {
-  outBoxElementOnResize: boolean,
-  textSizeInfo: string,
-  imageSizeInfo: string,
-  scrollViewSizeInfo: string,
-  textSizeInfoObj: ResizeInfoType | null,
-  imageSizeInfoObj: ResizeInfoType | null,
-  scrollViewSizeInfoObj: ResizeInfoType | null,
-}
 
 const data = reactive({
   outBoxElementOnResize: false,
@@ -132,38 +105,38 @@ const data = reactive({
   textSizeInfoObj: null,
   imageSizeInfoObj: null,
   scrollViewSizeInfoObj: null,
-} as DataType)
+})
 
 function innerBoxClick() {
   if (innerBoxElement != null) {
-    innerBoxElement!.style.setProperty("width", innerBoxElement!.offsetWidth + offset.value + 'px')
-    innerBoxElement!.style.setProperty("height", innerBoxElement!.offsetWidth + offset.value + 'px')
+    innerBoxElement.style.setProperty("width", innerBoxElement.offsetWidth + offset.value + 'px')
+    innerBoxElement.style.setProperty("height", innerBoxElement.offsetWidth + offset.value + 'px')
   }
 }
 
 function outBoxClick() {
   if (outBoxElement != null) {
-    outBoxElement!.style.setProperty("width", outBoxElement!.offsetWidth + offset.value + 'px')
-    outBoxElement!.style.setProperty("height", outBoxElement!.offsetWidth + offset.value + 'px')
+    outBoxElement.style.setProperty("width", outBoxElement.offsetWidth + offset.value + 'px')
+    outBoxElement.style.setProperty("height", outBoxElement.offsetWidth + offset.value + 'px')
   }
 }
 
 function revertBoxSize() {
   if (outBoxElement != null) {
-    outBoxElement!.style.setProperty("width", "140px")
-    outBoxElement!.style.setProperty("height", "140px")
+    outBoxElement.style.setProperty("width", "140px")
+    outBoxElement.style.setProperty("height", "140px")
   }
   if (innerBoxElement != null) {
-    innerBoxElement!.style.setProperty("width", "80px")
-    innerBoxElement!.style.setProperty("height", "80px")
+    innerBoxElement.style.setProperty("width", "80px")
+    innerBoxElement.style.setProperty("height", "80px")
   }
 }
 
 //自动化测试专用
-function setOutBoxMarginLeft(value : string) {
+function setOutBoxMarginLeft(value) {
   if (outBoxElement != null) {
     data.outBoxElementOnResize = false
-    outBoxElement!.style.setProperty("margin-left", value)
+    outBoxElement.style.setProperty("margin-left", value)
   }
 }
 
@@ -171,7 +144,7 @@ function toggleDisplay() {
   boxDisplay.value = !boxDisplay.value
 }
 
-function analysisResizeObserverEntry(entry : UniResizeObserverEntry) : string {
+function analysisResizeObserverEntry(entry) {
   const contentBoxSize = entry.contentBoxSize[0]
   const borderBoxSize = entry.borderBoxSize[0]
 
@@ -190,7 +163,7 @@ function analysisResizeObserverEntry(entry : UniResizeObserverEntry) : string {
 }
 
 // 将 ResizeObserverEntry 转换为 ResizeInfoType 对象（用于测试）
-function convertResizeEntryToInfo(entry : UniResizeObserverEntry) : ResizeInfoType {
+function convertResizeEntryToInfo(entry) {
   const contentBoxSize = entry.contentBoxSize[0]
   const borderBoxSize = entry.borderBoxSize[0]
   // #ifndef WEB
@@ -201,20 +174,20 @@ function convertResizeEntryToInfo(entry : UniResizeObserverEntry) : ResizeInfoTy
       y: entry.contentRect.y,
       width: entry.contentRect.width,
       height: entry.contentRect.height,
-    } as ContentRectType,
+    },
     borderBoxSize: {
       blockSize: borderBoxSize.blockSize,
       inlineSize: borderBoxSize.inlineSize,
-    } as BoxSizeType,
+    },
     contentBoxSize: {
       blockSize: contentBoxSize.blockSize,
       inlineSize: contentBoxSize.inlineSize,
-    } as BoxSizeType,
+    },
     devicePixelContentBoxSize: {
       blockSize: devicePixelContentBoxSize.blockSize,
       inlineSize: devicePixelContentBoxSize.inlineSize,
-    } as BoxSizeType,
-  } as ResizeInfoType
+    },
+  }
   // #endif
   // #ifdef WEB
   return {
@@ -223,28 +196,28 @@ function convertResizeEntryToInfo(entry : UniResizeObserverEntry) : ResizeInfoTy
       y: entry.contentRect.y,
       width: entry.contentRect.width,
       height: entry.contentRect.height,
-    } as ContentRectType,
+    },
     borderBoxSize: {
       blockSize: borderBoxSize.blockSize,
       inlineSize: borderBoxSize.inlineSize,
-    } as BoxSizeType,
+    },
     contentBoxSize: {
       blockSize: contentBoxSize.blockSize,
       inlineSize: contentBoxSize.inlineSize,
-    } as BoxSizeType,
-  } as ResizeInfoType
+    },
+  }
   // #endif
 }
 
 function cancelListen() {
   // resizeObserver?.unobserve()
-  resizeObserver!.unobserve(outBoxElement!)
-  resizeObserver!.unobserve(innerBoxElement!)
+  resizeObserver.unobserve(outBoxElement)
+  resizeObserver.unobserve(innerBoxElement)
 }
 
 function goOnListen() {
-  resizeObserver!.observe(outBoxElement!)
-  resizeObserver!.observe(innerBoxElement!)
+  resizeObserver.observe(outBoxElement)
+  resizeObserver.observe(innerBoxElement)
 }
 
 // 改变 text 字体大小
@@ -263,16 +236,16 @@ function changeScrollViewSize() {
   scrollViewWidth.value = scrollViewWidth.value + 20
 }
 
-onBackPress(() : boolean => {
+onBackPress(() => {
   if (resizeObserver != null) {
-    resizeObserver!.disconnect()
+    resizeObserver.disconnect()
   }
   return false
 })
 
 onReady(() => {
   if (resizeObserver == null) {
-    resizeObserver = new UniResizeObserver((entries : Array<UniResizeObserverEntry>) => {
+    resizeObserver = new UniResizeObserver((entries) => {
 
       entries.forEach(entry => {
         if (entry.target == outBoxElement) {
@@ -294,29 +267,29 @@ onReady(() => {
     })
     outBoxElement = uni.getElementById("outBox")
     if (outBoxElement != null) {
-      resizeObserver!.observe(outBoxElement!)
+      resizeObserver.observe(outBoxElement)
     }
     innerBoxElement = uni.getElementById("innerBox")
     if (innerBoxElement != null) {
-      resizeObserver!.observe(innerBoxElement!)
+      resizeObserver.observe(innerBoxElement)
     }
 
     //监听 text 组件
     textElement = uni.getElementById("testText")
     if (textElement != null) {
-      resizeObserver!.observe(textElement!)
+      resizeObserver.observe(textElement)
     }
 
     //监听 image 组件
     imageElement = uni.getElementById("testImage")
     if (imageElement != null) {
-      resizeObserver!.observe(imageElement!)
+      resizeObserver.observe(imageElement)
     }
 
     //监听 scroll-view 组件
     scrollViewElement = uni.getElementById("testScrollView")
     if (scrollViewElement != null) {
-      resizeObserver!.observe(scrollViewElement!)
+      resizeObserver.observe(scrollViewElement)
     }
 
     boxDisplay.value = true

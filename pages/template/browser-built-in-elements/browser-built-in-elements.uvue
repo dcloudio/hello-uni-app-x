@@ -13,7 +13,7 @@
   </view>
 </template>
 
-<script setup lang="ts">
+<script setup lang="js">
   /**
    * @description: 演示在 Web 平台中混合使用浏览器原生 HTML 元素与 uni-app x 页面内容。
    * @logic: 页面先展示原生 a 标签链接，再在 onReady 阶段动态创建浏览器原生 button 元素并挂载到占位容器中。
@@ -21,22 +21,15 @@
    */
 
   const title = '浏览器内置元素'
-  const htmlElementAreaRef = ref<HTMLElement | null>(null)
+  const htmlElementAreaRef = ref(null)
 
-  type JestNativeState = {
-    linkText : string;
-    linkHref : string;
-    linkTarget : string;
-    buttonText : string;
-    buttonCount : number;
-  }
 
-  function jest_getNativeState() : JestNativeState {
-    const linkElement = document.querySelector('.browser-native-link') as HTMLAnchorElement | null
-    const buttonElement = document.querySelector('.browser-native-button') as HTMLButtonElement | null
+  function jest_getNativeState() {
+    const linkElement = document.querySelector('.browser-native-link')
+    const buttonElement = document.querySelector('.browser-native-button')
     let buttonCount = 0
     if (htmlElementAreaRef.value != null) {
-      buttonCount = htmlElementAreaRef.value!.childElementCount
+      buttonCount = htmlElementAreaRef.value.childElementCount
     }
     return {
       linkText: linkElement?.innerText ?? '',
@@ -44,16 +37,16 @@
       linkTarget: linkElement?.getAttribute('target') ?? '',
       buttonText: buttonElement?.innerText ?? '',
       buttonCount,
-    } as JestNativeState
+    }
   }
 
   onReady(() => {
     if (htmlElementAreaRef.value != null) {
-      const buttonElement = document.createElement('button') as HTMLButtonElement;
+      const buttonElement = document.createElement('button');
       // 自动化测试辅助：补充稳定 class 选择器，便于测试读取原生 button 状态。
       buttonElement.className = 'browser-native-button';
       buttonElement.innerText = 'browser button';
-      htmlElementAreaRef.value!.appendChild(buttonElement);
+      htmlElementAreaRef.value.appendChild(buttonElement);
     }
   })
 

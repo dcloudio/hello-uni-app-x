@@ -150,48 +150,20 @@
   </scroll-view>
   <!-- #endif -->
 </template>
-<script setup lang="ts">
+<script setup lang="js">
   // #ifndef MP-WEIXIN || MP-ALIPAY
-  import { cityData } from './city.ts'
+  import { cityData } from './city.js'
   // #endif
 
-  type DataType = {
-    name : string
-  }
 
-  type CityItemData = {
-    title : string
-    id : string
-    disabled ?: boolean
-    children : Array<CityItemData>
-  }
 
-  type PageDataType = {
-    title : string;
-    selectorArray : DataType[];
-    index : number;
-    multiArray : Array<string[]>;
-    multiIndex : number[];
-    cityArray : Array<string[]>;
-    allCityData : CityItemData[];
-    cityIndex : number[];
-    selectedCityIndex : number[];
-    isCitySelected : boolean;
-    region : string[];
-    dayDate : string;
-    monthDate : string;
-    yearDate : string;
-    startDate : string;
-    endDate : string;
-    time : string;
-  }
 
-  function getDate(date_text : string = 'day', type ?: string) : string {
+  function getDate(date_text = 'day', type ) {
     const date = new Date();
 
-    let year : string | number = date.getFullYear();
-    let month : string | number = date.getMonth() + 1;
-    let day : string | number = date.getDate();
+    let year = date.getFullYear();
+    let month = date.getMonth() + 1;
+    let day = date.getDate();
 
     if (type == 'start') {
       year = year - 90;
@@ -231,10 +203,10 @@
     startDate: getDate('day', 'start'),
     endDate: getDate('day', 'end'),
     time: '12:01'
-  } as PageDataType)
+  })
 
   // #ifndef MP-WEIXIN || MP-ALIPAY
-  function getSafeCityValue(column : number, index : number) : string {
+  function getSafeCityValue(column, index) {
     if (column < 0 || column >= data.cityArray.length) {
       return ''
     }
@@ -245,7 +217,7 @@
     return columnData[index]
   }
 
-  function getCityDisplayText() : string {
+  function getCityDisplayText() {
     if (!data.isCitySelected) {
       return ''
     }
@@ -298,7 +270,7 @@
   }
 
   function initCityData() {
-    const cityDataList = JSON.parse<CityItemData[]>(cityData)
+    const cityDataList = JSON.parse(cityData)
     if (cityDataList == null) {
       return
     }
@@ -310,18 +282,18 @@
   // #endif
 
   // #ifdef MP-WEIXIN
-  function bindRegionChange(e : UniPickerChangeEvent) {
+  function bindRegionChange(e) {
     console.log('picker发送选择改变，携带值为', e.detail.value)
     data.region = e.detail.value
   }
   // #endif
 
-  const bindPickerChange = (e : UniPickerChangeEvent) => {
+  const bindPickerChange = (e) => {
     console.log('picker发送选择改变，携带值为：' + e.detail.value)
-    data.index = e.detail.value as number
+    data.index = e.detail.value
   }
 
-  const bindMultiPickerColumnChange = (e : UniPickerColumnChangeEvent) => {
+  const bindMultiPickerColumnChange = (e) => {
     console.log('修改的列为：' + e.detail.column + '，值为：' + e.detail.value)
     data.multiIndex[e.detail.column] = e.detail.value
     switch (e.detail.column) {
@@ -371,14 +343,14 @@
   }
 
   // #ifndef MP-WEIXIN || MP-ALIPAY
-  const bindCityPickerChange = (e : UniPickerChangeEvent) => {
+  const bindCityPickerChange = (e) => {
     console.log('picker发送选择改变，携带值为：' + e.detail.value)
-    const cityIndex = e.detail.value as number[]
+    const cityIndex = e.detail.value
     data.selectedCityIndex = [cityIndex[0], cityIndex[1], cityIndex[2]]
     data.isCitySelected = true
   }
 
-  const bindCityPickerColumnChange = (e : UniPickerColumnChangeEvent) => {
+  const bindCityPickerColumnChange = (e) => {
     console.log('修改的列为：' + e.detail.column + '，值为：' + e.detail.value)
     data.cityIndex[e.detail.column] = e.detail.value
     switch (e.detail.column) {
@@ -409,20 +381,20 @@
   }
   // #endif
 
-  const bindDayDateChange = (e : UniPickerChangeEvent) => {
-    data.dayDate = e.detail.value as string
+  const bindDayDateChange = (e) => {
+    data.dayDate = e.detail.value
   }
 
-  const bindMonthDateChange = (e : UniPickerChangeEvent) => {
-    data.monthDate = e.detail.value as string
+  const bindMonthDateChange = (e) => {
+    data.monthDate = e.detail.value
   }
 
-  const bindYearDateChange = (e : UniPickerChangeEvent) => {
-    data.yearDate = e.detail.value as string
+  const bindYearDateChange = (e) => {
+    data.yearDate = e.detail.value
   }
 
-  const bindTimeChange = (e : UniPickerChangeEvent) => {
-    data.time = e.detail.value as string
+  const bindTimeChange = (e) => {
+    data.time = e.detail.value
   }
 
   // 自动化函数

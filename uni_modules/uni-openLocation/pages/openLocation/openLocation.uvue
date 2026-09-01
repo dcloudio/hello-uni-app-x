@@ -35,7 +35,7 @@
   </view>
 </template>
 
-<script lang="ts" setup>
+<script lang="js" setup>
   /**
    * @description: 提供地图位置展示与导航能力，支持根据传入坐标渲染地图、标记点和底部地址信息。
    * @logic: 页面初始化后监听外部传入的定位参数，更新地图中心点、标记与文案信息；用户可重置地图位置、关闭当前页面，或根据平台能力唤起第三方地图进行导航。
@@ -48,19 +48,7 @@
 
   import targetPath from '@/uni_modules/uni-openLocation/pages/openLocation/target.png'
 
-  type AafeArea = {
-    top : number,
-    bottom : number,
-    left : number,
-    right : number
-  }
 
-  type IconPath = {
-    target : string,
-    position : string,
-    navigation : string,
-    back : string,
-  }
 
   const languageData = {
     "en": {
@@ -74,10 +62,10 @@
     }
   };
 
-  const currentInstance = getCurrentInstance()!.proxy!
+  const currentInstance = getCurrentInstance().proxy
   const uniPage = currentInstance.$page
 
-  const id1 = `UniMap1_${(Math.random() * 10e5).toString(36)}` as string;
+  const id1 = `UniMap1_${(Math.random() * 10e5).toString(36)}`;
 
   // 响应式数据
   const readyEventName = ref('');
@@ -90,34 +78,34 @@
     scale: 18,
     name: '',
     address: ''
-  } as OpenLocationOptions);
+  });
   const safeArea = ref({
     top: 0,
     bottom: 0,
     left: 0,
     right: 0
-  } as AafeArea);
+  });
   const icon = ref({
     target: '\ue683',
     position: '\ue653',
     navigation: '\ue640',
     back: '\ue651',
-  } as IconPath);
+  });
   const language = ref("zh-Hans");
   const isLandscape = ref(false);
   const theme = ref("light");
   const mapId = ref(id1);
   const latitude = ref(0);
   const longitude = ref(0);
-  const markers = ref([] as Marker[]);
+  const markers = ref([]);
 
   // 计算属性
   const languageCom = computed(() => {
-    const textInfo = languageData[language.value] != null ? languageData[language.value] as UTSJSONObject : languageData['zh-Hans'] as UTSJSONObject;
+    const textInfo = languageData[language.value] != null ? languageData[language.value] : languageData['zh-Hans'];
     return textInfo;
   });
 
-  const darkClassCom = computed(() : string => {
+  const darkClassCom = computed(() => {
     return theme.value == 'dark' ? 'uni-open-location-dark' : 'uni-open-location-light';
   })
 
@@ -126,29 +114,29 @@
   });
 
   // 方法
-  const initPageOptions = (options : UTSJSONObject) => {
-    readyEventName.value = options['readyEventName']! as string;
-    optionsEventName.value = options['optionsEventName']! as string;
-    successEventName.value = options['successEventName']! as string;
-    failEventName.value = options['failEventName']! as string;
-    uni.$on(optionsEventName.value, (data : UTSJSONObject) => {
+  const initPageOptions = (options) => {
+    readyEventName.value = options['readyEventName'];
+    optionsEventName.value = options['optionsEventName'];
+    successEventName.value = options['successEventName'];
+    failEventName.value = options['failEventName'];
+    uni.$on(optionsEventName.value, (data) => {
       console.log('data: ', JSON.stringify(data))
       if (data['latitude'] != null) {
-        openLocationOptions.value.latitude = data['latitude'] as number;
+        openLocationOptions.value.latitude = data['latitude'];
         latitude.value = openLocationOptions.value.latitude;
       }
       if (data['longitude'] != null) {
-        openLocationOptions.value.longitude = data['longitude'] as number;
+        openLocationOptions.value.longitude = data['longitude'];
         longitude.value = openLocationOptions.value.longitude;
       }
       if (data['scale'] != null) {
-        openLocationOptions.value.scale = data['scale'] as number;
+        openLocationOptions.value.scale = data['scale'];
       }
       if (data['name'] != null) {
-        openLocationOptions.value.name = data['name'] as string;
+        openLocationOptions.value.name = data['name'];
       }
       if (data['address'] != null) {
-        openLocationOptions.value.address = data['address'] as string;
+        openLocationOptions.value.address = data['address'];
       }
       setTimeout(() => {
         markers.value = [
@@ -159,8 +147,8 @@
             iconPath: targetPath,
             width: 50,
             height: 50
-          } as Marker
-        ] as Marker[];
+          }
+        ];
       }, 300);
       uni.$emit(successEventName.value, {});
     });
@@ -202,10 +190,10 @@
     });
     // #endif
     // #ifdef APP-ANDROID || APP-IOS
-    uni.onAppThemeChange((res : AppThemeChangeResult) => {
+    uni.onAppThemeChange((res) => {
       theme.value = res.appTheme
     })
-    uni.onOsThemeChange((res : OsThemeChangeResult) => {
+    uni.onOsThemeChange((res) => {
       theme.value = res.osTheme
     })
     // #endif
@@ -215,7 +203,7 @@
     // #ifdef APP-ANDROID
     uni.closeDialogPage({
       dialogPage: uniPage
-    } as io.dcloud.uniapp.framework.extapi.CloseDialogPageOptions)
+    })
     // #endif
     // #ifndef APP-ANDROID
     uni.closeDialogPage({
@@ -228,7 +216,7 @@
     closeDialogPage();
   };
 
-  const getMapContext = () : MapContext | null => {
+  const getMapContext = () => {
     return uni.createMapContext(mapId.value, currentInstance);
   };
 
@@ -258,7 +246,7 @@
     const src = appBaseInfo.packageName;
     // #endif
 
-    const list = ["腾讯地图", "高德地图", "百度地图"] as Array<string>;
+    const list = ["腾讯地图", "高德地图", "百度地图"];
     // #ifdef APP-IOS
     list.push("苹果地图");
     // #endif
@@ -271,7 +259,7 @@
       success: (res) => {
         let index = res.tapIndex;
         if (index >= 0) {
-          let item = list[index] as string;
+          let item = list[index];
           try {
             let url = "";
             if (item == "腾讯地图") {
@@ -351,7 +339,7 @@
   };
 
   // 生命周期
-  onLoad((options : UTSJSONObject) => {
+  onLoad((options) => {
     initPageOptions(options);
     getSystemInfo();
   });

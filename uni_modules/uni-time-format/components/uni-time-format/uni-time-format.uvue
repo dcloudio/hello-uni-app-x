@@ -2,7 +2,7 @@
   <text class="time-text">{{ formattedTime }}</text>
 </template>
 
-<script setup lang="ts">
+<script setup lang="js">
   /**
    * 时间格式化
    * @description 时间格式化展示组件
@@ -36,88 +36,91 @@
    *   }
    * }
    */
-  type Props = {
-    /**
-     * @description 需要格式化的时间戳，支持秒级（10 位）或毫秒级（13 位），秒级会自动换算成毫秒
-     * @uniPlatform {
-     *   "app": {
-     *     "android": {
-     *       "uniVer": "x",
-     *       "unixVer": "5.07",
-     *       "unixVaporVer": "5.21"
-     *     },
-     *     "ios": {
-     *       "uniVer": "x",
-     *       "unixVer": "5.07",
-     *       "unixVaporVer": "5.11"
-     *     },
-     *     "harmony": {
-     *       "uniVer": "x",
-     *       "unixVer": "5.07",
-     *       "unixVaporVer": "5.07"
-     *     }
-     *   },
-     *   "mp": {
-     *     "weixin": {
-     *       "uniVer": "x",
-     *       "unixVer": "5.07"
-     *     }
-     *   },
-     *   "web": {
-     *     "uniVer": "x",
-     *     "unixVer": "5.07"
-     *   }
-     * }
-     */
-    timestamp: number
-    /**
-     * @description 输出格式。"datetime" 输出 YYYY-MM-DD HH:mm；"date" 输出 YYYY-MM-DD；"time" 输出 HH:mm:ss；"relative" 输出相对时间（刚刚 / N 分钟前 / N 小时前 / 昨天 HH:mm / 完整日期）
-     * @default "datetime"
-     * @uniPlatform {
-     *   "app": {
-     *     "android": {
-     *       "uniVer": "x",
-     *       "unixVer": "5.07",
-     *       "unixVaporVer": "5.21"
-     *     },
-     *     "ios": {
-     *       "uniVer": "x",
-     *       "unixVer": "5.07",
-     *       "unixVaporVer": "5.11"
-     *     },
-     *     "harmony": {
-     *       "uniVer": "x",
-     *       "unixVer": "5.07",
-     *       "unixVaporVer": "5.07"
-     *     }
-     *   },
-     *   "mp": {
-     *     "weixin": {
-     *       "uniVer": "x",
-     *       "unixVer": "5.07"
-     *     }
-     *   },
-     *   "web": {
-     *     "uniVer": "x",
-     *     "unixVer": "5.07"
-     *   }
-     * }
-     */
-    format?: string
-  }
 
-  const props = withDefaults(defineProps<Props>(), {
-    format: 'datetime'
+  const props = defineProps({
+    /**
+    * @description 需要格式化的时间戳，支持秒级（10 位）或毫秒级（13 位），秒级会自动换算成毫秒
+    * @uniPlatform {
+    *   "app": {
+    *     "android": {
+    *       "uniVer": "x",
+    *       "unixVer": "5.07",
+    *       "unixVaporVer": "5.21"
+    *     },
+    *     "ios": {
+    *       "uniVer": "x",
+    *       "unixVer": "5.07",
+    *       "unixVaporVer": "5.11"
+    *     },
+    *     "harmony": {
+    *       "uniVer": "x",
+    *       "unixVer": "5.07",
+    *       "unixVaporVer": "5.07"
+    *     }
+    *   },
+    *   "mp": {
+    *     "weixin": {
+    *       "uniVer": "x",
+    *       "unixVer": "5.07"
+    *     }
+    *   },
+    *   "web": {
+    *     "uniVer": "x",
+    *     "unixVer": "5.07"
+    *   }
+    * }
+    */
+    timestamp: {
+      type: Number,
+      required: true
+    },
+    /**
+    * @description 输出格式。"datetime" 输出 YYYY-MM-DD HH:mm；"date" 输出 YYYY-MM-DD；"time" 输出 HH:mm:ss；"relative" 输出相对时间（刚刚 / N 分钟前 / N 小时前 / 昨天 HH:mm / 完整日期）
+    * @default "datetime"
+    * @uniPlatform {
+    *   "app": {
+    *     "android": {
+    *       "uniVer": "x",
+    *       "unixVer": "5.07",
+    *       "unixVaporVer": "5.21"
+    *     },
+    *     "ios": {
+    *       "uniVer": "x",
+    *       "unixVer": "5.07",
+    *       "unixVaporVer": "5.11"
+    *     },
+    *     "harmony": {
+    *       "uniVer": "x",
+    *       "unixVer": "5.07",
+    *       "unixVaporVer": "5.07"
+    *     }
+    *   },
+    *   "mp": {
+    *     "weixin": {
+    *       "uniVer": "x",
+    *       "unixVer": "5.07"
+    *     }
+    *   },
+    *   "web": {
+    *     "uniVer": "x",
+    *     "unixVer": "5.07"
+    *   }
+    * }
+    */
+    format: {
+      type: String,
+      default: 'datetime'
+    },
   })
 
   const appLanguage = (uni.getAppBaseInfo().appLanguage ?? 'en').toLowerCase()
-  const formattedTime = ref<string>('')
+  const formattedTime = ref('')
 
-  function padZero(num : number) : string {
+  function padZero(num) {
     return num < 10 ? '0' + num.toString() : num.toString()
   }
 
-  function normalizeTimestamp(timestamp : number) : number {
+  function normalizeTimestamp(timestamp) {
     const absTimestamp = Math.abs(timestamp)
     if (absTimestamp > 0 && absTimestamp < 100000000000) {
       return timestamp * 1000
@@ -125,11 +128,11 @@
     return timestamp
   }
 
-  function isValidDate(date : Date) : boolean {
+  function isValidDate(date) {
     return !isNaN(date.getTime())
   }
 
-  function getLocaleKey(language : string) : string {
+  function getLocaleKey(language) {
     if (language.indexOf('zh-hant') == 0 || language.indexOf('zh-tw') == 0 || language.indexOf('zh-hk') == 0 || language.indexOf('zh-mo') == 0) {
       return 'zh-hant'
     }
@@ -147,7 +150,7 @@
 
   const localeKey = getLocaleKey(appLanguage)
 
-  function formatDateTime(date : Date) : string {
+  function formatDateTime(date) {
     const year = date.getFullYear()
     const month = padZero(date.getMonth() + 1)
     const day = padZero(date.getDate())
@@ -156,11 +159,11 @@
     return `${year}-${month}-${day} ${hours}:${minutes}`
   }
 
-  function formatTime(date : Date) : string {
+  function formatTime(date) {
     return `${padZero(date.getHours())}:${padZero(date.getMinutes())}`
   }
 
-  function getNowText(localeKey : string) : string {
+  function getNowText(localeKey) {
     if (localeKey == 'zh-hans') return '刚刚'
     if (localeKey == 'zh-hant') return '刚刚'
     if (localeKey == 'fr') return 'mnt.'
@@ -168,7 +171,7 @@
     return 'now'
   }
 
-  function formatMinuteAgo(localeKey : string, minutes : number) : string {
+  function formatMinuteAgo(localeKey, minutes) {
     if (localeKey == 'zh-hans') return `${minutes}分钟前`
     if (localeKey == 'zh-hant') return `${minutes}分鐘前`
     if (localeKey == 'fr') return `-${minutes}min`
@@ -176,7 +179,7 @@
     return `${minutes}m ago`
   }
 
-  function formatHourAgo(localeKey : string, hours : number) : string {
+  function formatHourAgo(localeKey, hours) {
     if (localeKey == 'zh-hans') return `${hours}小时前`
     if (localeKey == 'zh-hant') return `${hours}小時前`
     if (localeKey == 'fr') return `-${hours}h`
@@ -184,18 +187,18 @@
     return `${hours}h ago`
   }
 
-  function formatYesterday(localeKey : string, timeText : string) : string {
+  function formatYesterday(localeKey, timeText) {
     if (localeKey == 'zh-hant' || localeKey == 'zh-hans') return `昨天 ${timeText}`
     if (localeKey == 'fr') return `hier ${timeText}`
     if (localeKey == 'la') return `heri ${timeText}`
     return `yest ${timeText}`
   }
 
-  function getDayStartTimestamp(date : Date) : number {
+  function getDayStartTimestamp(date) {
     return new Date(date.getFullYear(), date.getMonth(), date.getDate()).getTime()
   }
 
-  function getRelativeTime(targetDate : Date, currentTimestamp : number) : string {
+  function getRelativeTime(targetDate, currentTimestamp) {
     const targetTimestamp = targetDate.getTime()
     if (targetTimestamp > currentTimestamp) {
       return formatDateTime(targetDate)
@@ -257,11 +260,11 @@
     formattedTime.value = `${year}-${month}-${day} ${hours}:${minutes}`
   }
 
-  watch(() : string => props.format, () => {
+  watch(() => props.format, () => {
     refreshFormattedTime()
   })
 
-  watch(() : number => props.timestamp, () => {
+  watch(() => props.timestamp, () => {
     refreshFormattedTime()
   })
 

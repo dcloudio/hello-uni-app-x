@@ -4,20 +4,20 @@
   <!-- #endif -->
     <page-head title="setInnerAudioOption"></page-head>
     <text class="labelText">是否允许与其他音频同时播放</text>
-    <radio-group class="uni-row radioGroup" @change="(event:UniRadioGroupChangeEvent)=>handleRadioChange(event, 'mixWithOther')">
+    <radio-group class="uni-row radioGroup" @change="(event)=>handleRadioChange(event, 'mixWithOther')">
       <view class="audio-option-item"><radio value="1" :checked="true" /><text>是</text></view>
       <view class="radioItem audio-option-item"><radio value="0" /><text>否</text></view>
     </radio-group>
 
     <text class="labelText">是否允许扬声器播放</text>
-    <radio-group class="uni-row radioGroup" @change="(event:UniRadioGroupChangeEvent)=>handleRadioChange(event, 'speakerOn')">
+    <radio-group class="uni-row radioGroup" @change="(event)=>handleRadioChange(event, 'speakerOn')">
       <view class="audio-option-item"><radio value="1" :checked="true" /><text>是</text></view>
       <view class="radioItem audio-option-item"><radio value="0" /><text>否</text></view>
     </radio-group>
 
 <!-- #ifdef APP-IOS -->
     <text class="labelText">（仅在 iOS 生效）是否遵循静音开关，设置为 false 之后，即使是在静音模式下，也能播放声音</text>
-    <radio-group class="uni-row radioGroup" @change="(event:UniRadioGroupChangeEvent)=>handleRadioChange(event, 'obeyMuteSwitch')">
+    <radio-group class="uni-row radioGroup" @change="(event)=>handleRadioChange(event, 'obeyMuteSwitch')">
       <view class="audio-option-item"><radio value="1" :checked="true" /><text>是</text></view>
       <view class="radioItem audio-option-item"><radio value="0" /><text>否</text></view>
     </radio-group>
@@ -43,13 +43,7 @@
   <!-- #endif -->
 </template>
 
-<script setup lang="ts">
-  type DataType = {
-    isBackgroundAudioPaused: boolean,
-    mixWithOther: boolean,
-    speakerOn: boolean,
-    obeyMuteSwitch: boolean,
-  }
+<script setup lang="js">
 
   // 使用reactive包装数据，便于自动化测试获取
   const data = reactive({
@@ -57,10 +51,10 @@
     mixWithOther: true,
     speakerOn: true,
     obeyMuteSwitch: true,
-  } as DataType)
+  })
 
-  const backgroundManager = ref<BackgroundAudioManager | null>(null)
-  const innerAudio = ref<InnerAudioContext | null>(null)
+  const backgroundManager = ref(null)
+  const innerAudio = ref(null)
 
   onUnload(() => {
     backgroundManager.value?.stop()
@@ -75,11 +69,11 @@
         data.isBackgroundAudioPaused = true
       })
     } else {
-      backgroundManager.value!.stop()
+      backgroundManager.value.stop()
     }
-    backgroundManager.value!.src = 'https://web-ext-storage.dcloud.net.cn/uni-app/ForElise.mp3'
-    backgroundManager.value!.coverImgUrl = 'https://qiniu-web-assets.dcloud.net.cn/unidoc/zh/music-a.png';
-    backgroundManager.value!.play()
+    backgroundManager.value.src = 'https://web-ext-storage.dcloud.net.cn/uni-app/ForElise.mp3'
+    backgroundManager.value.coverImgUrl = 'https://qiniu-web-assets.dcloud.net.cn/unidoc/zh/music-a.png';
+    backgroundManager.value.play()
   }
 
   function pauseBackgroundMusic() {
@@ -94,10 +88,10 @@
     if (innerAudio.value == null)
       innerAudio.value = uni.createInnerAudioContext()
     else {
-      innerAudio.value!.stop()
+      innerAudio.value.stop()
     }
-    innerAudio.value!.src = 'https://web-ext-storage.dcloud.net.cn/uni-app/ForElise.mp3'
-    innerAudio.value!.play()
+    innerAudio.value.src = 'https://web-ext-storage.dcloud.net.cn/uni-app/ForElise.mp3'
+    innerAudio.value.play()
   }
 
   function pauseInnerMusic() {
@@ -108,7 +102,7 @@
     innerAudio.value?.stop()
   }
 
-  function handleRadioChange(event : UniRadioGroupChangeEvent, propertyName : 'mixWithOther' | 'speakerOn' | 'obeyMuteSwitch') {
+  function handleRadioChange(event, propertyName) {
     const value = event.detail.value == "1"
 
     // 使用 switch 语句，意图更明确

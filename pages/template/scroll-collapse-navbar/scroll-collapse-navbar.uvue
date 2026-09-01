@@ -32,7 +32,7 @@
   </scroll-view>
 </template>
 
-<script setup lang="ts">
+<script setup lang="js">
 /**
  * @description: 支持页面滚动时让顶部搜索导航栏逐步折叠收起，并保留搜索入口的自定义导航栏页面。
  * @logic: 页面在滚动过程中实时计算 scrollTop，并直接更新导航栏高度、标题透明度和搜索栏位置，形成折叠过渡效果。
@@ -47,23 +47,19 @@ const BACKWIDTH = 32;
 
 let statusBarHeight = 0
 let nviBarHeight = 0
-const navigatorbarRef = ref<UniElement | null>(null)
-const searchbarRef = ref<UniElement | null>(null)
-const titleRef = ref<UniElement | null>(null)
-const seatbarRef = ref<UniElement | null>(null)
+const navigatorbarRef = ref(null)
+const searchbarRef = ref(null)
+const titleRef = ref(null)
+const seatbarRef = ref(null)
 
-type ScrollCollapseNavbarTestState = {
-  scrollTop: number;
-  currentScrollTop: number;
-}
 
 const testState = reactive({
   scrollTop: 0,
   currentScrollTop: 0,
-} as ScrollCollapseNavbarTestState)
+})
 
 
-function updateNavbarByScrollTop(scrollTop : number) {
+function updateNavbarByScrollTop(scrollTop) {
   testState.currentScrollTop = scrollTop
   let offset = scrollTop>SEARCHBARHEIGHT?SEARCHBARHEIGHT:scrollTop;//(scrollTop<0?0:scrollTop)
   navigatorbarRef.value?.style?.setProperty('height', (nviBarHeight -offset)+'px');
@@ -71,7 +67,7 @@ function updateNavbarByScrollTop(scrollTop : number) {
   searchbarRef.value?.style?.setProperty('left', ((offset<0)?0:BACKWIDTH*offset/SEARCHBARHEIGHT)+'px');
 }
 
-function onScroll(e : ScrollEvent) {
+function onScroll(e) {
   updateNavbarByScrollTop(e.detail.scrollTop)
 }
 
@@ -119,7 +115,7 @@ onPageShow(() => {
   // #endif
 })
 
-onResize((event : OnResizeOptions) => {
+onResize((event) => {
   // #ifdef APP-ANDROID
   // 监听多窗口模式
   statusBarHeight = uni.getWindowInfo().statusBarHeight;
@@ -128,12 +124,12 @@ onResize((event : OnResizeOptions) => {
   // #endif
 })
 
-function jest_scrollTo(scrollTop : number) : boolean {
+function jest_scrollTo(scrollTop) {
   testState.scrollTop = scrollTop
   return true
 }
 
-function jest_getScrollTop() : number {
+function jest_getScrollTop() {
   return testState.currentScrollTop
 }
 

@@ -199,8 +199,7 @@
   <!-- #endif -->
 </template>
 
-<script setup lang="ts">
-  import { ItemType } from '@/components/enum-data/enum-data-types'
+<script setup lang="js">
 
 const decodeStr = ref('&lt; &gt; &amp; &apos;')
 const title = ref('text-props')
@@ -209,13 +208,6 @@ const singleLineText = ref('uni-app x，终极跨平台方案')
 const textArr= ref(["嵌套 text 1 ","嵌套 text 2 ","嵌套 text 3 "])
 
   // #ifdef VUE3-VAPOR
-  type HoverDataType = {
-    hover_class: boolean;
-    start_time: number;
-    stay_time: number;
-    start_time_enum: ItemType[];
-    stay_time_enum: ItemType[];
-  }
 
   // 使用reactive解决ref数据在自动化测试中无法访问
   const hoverData = reactive({
@@ -224,30 +216,21 @@ const textArr= ref(["嵌套 text 1 ","嵌套 text 2 ","嵌套 text 3 "])
     stay_time: 400,
     start_time_enum: [{ "value": 400, "name": "400毫秒" }, { "value": 1000, "name": "1000毫秒" }],
     stay_time_enum: [{ "value": 600, "name": "600毫秒" }, { "value": 1000, "name": "1000毫秒" }]
-  } as HoverDataType)
+  })
 
-  const change_hover_class_boolean = (checked: boolean) => {
+  const change_hover_class_boolean = (checked) => {
     hoverData.hover_class = checked
   }
 
-  const radio_change_start_time_enum = (time: number) => {
+  const radio_change_start_time_enum = (time) => {
     hoverData.start_time = time
   }
 
-  const radio_change_stay_time_enum = (time: number) => {
+  const radio_change_stay_time_enum = (time) => {
     hoverData.stay_time = time
   }
   // #endif
 
-type DataType = {
-  autoTest: boolean,
-  nestedText: string,
-  emptyText: string,
-  heightText: string,
-  isNestedText1TapTriggered: boolean,
-  isNestedText2TapTriggered: boolean,
-  decode: boolean
-}
 
 // 自动化测试
 const data = reactive({
@@ -258,7 +241,7 @@ const data = reactive({
   isNestedText1TapTriggered: false,
   isNestedText2TapTriggered: false,
   decode: true
-} as DataType)
+})
 
 function nestedText1Tap() {
   uni.showModal({
@@ -268,7 +251,7 @@ function nestedText1Tap() {
   });
 }
 
-function nestedText2Tap(e : UniPointerEvent) {
+function nestedText2Tap(e) {
   e.stopPropagation();
   uni.showModal({
     title: '点击了',
@@ -277,7 +260,7 @@ function nestedText2Tap(e : UniPointerEvent) {
   });
 }
 
-function nestedText3Tap(e : UniPointerEvent) {
+function nestedText3Tap(e) {
   e.stopPropagation();
   uni.showModal({
     title: '点击了',
@@ -315,7 +298,7 @@ function setHeightText() {
   data.heightText = "修改设置高度文本";
 }
 
-function getBoundingClientRectForTest() : DOMRect | null {
+function getBoundingClientRectForTest() {
   return uni.getElementById('nested-text2')?.getBoundingClientRect();
 }
 

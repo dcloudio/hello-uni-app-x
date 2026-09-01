@@ -14,27 +14,24 @@
   </view>
 </template>
 
-<script setup lang="ts">
+<script setup lang="js">
   
 
   class Page {
-    constructor(public route : string) {
+    constructor(route) {
+      this.route = route
     }
   }
 
-  type DataType = {
-    currentPageStyle: UTSJSONObject,
-    enablePullDownRefreshStatus: boolean,
-  }
 
   const checked = ref(false)
-  const pages = ref([] as Page[])
+  const pages = ref([])
   const data = reactive({
-    currentPageStyle: {} as UTSJSONObject,
+    currentPageStyle: {},
     enablePullDownRefreshStatus: true,
-  } as DataType)
+  })
 
-  const pageStyleText = computed(() : string => {
+  const pageStyleText = computed(() => {
     return JSON.stringify(data.currentPageStyle)
   })
 
@@ -44,7 +41,7 @@
     data.currentPageStyle = currentPage.getPageStyle();
   }
 
-  function setPageStyle(enable : boolean) {
+  function setPageStyle(enable) {
     // 目前仅支持 enablePullDownRefresh
     const pages = getCurrentPages();
     const currentPage = pages[pages.length - 1];
@@ -62,7 +59,7 @@
     const pages = getCurrentPages();
     const currentPage = pages[pages.length - 1];
     data.currentPageStyle = currentPage.getPageStyle();
-    data.enablePullDownRefreshStatus = data.currentPageStyle["enablePullDownRefresh"] as boolean
+    data.enablePullDownRefreshStatus = data.currentPageStyle["enablePullDownRefresh"]
   })
 
   defineExpose({

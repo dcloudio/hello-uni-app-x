@@ -76,40 +76,15 @@
   </scroll-view>
   <!-- #endif -->
 </template>
-<script setup lang="ts">
+<script setup lang="js">
 
   import child from './child.uvue'
 
-  type DomRectType = {
-    x : number,
-    y : number,
-    left : number,
-    top : number,
-    right : number,
-    bottom : number,
-    width : number,
-    height : number,
-  }
 
-  type DataType = {
-    attrId: string,
-    attrStyle: string,
-    propertyValue: string,
-    rectInfo: DomRectType,
-    scaledViewWidth: number,
-    scaledViewHeight: number
-  }
 
-  type ScrollOffset = {
-    scrollTop: number,
-    scrollHeight: number,
-    scrollWidth: number,
-    scrollLeft: number,
-    width: number
-  }
 
-  const boxRef = ref<UniElement | null>(null)
-  const scrollViewRef = ref<UniScrollViewElement | null>(null)
+  const boxRef = ref(null)
+  const scrollViewRef = ref(null)
   const data = reactive({
     attrId: "",
     attrStyle: "",
@@ -126,8 +101,8 @@
     },
     scaledViewWidth: 0,
     scaledViewHeight: 0
-  } as DataType)
-  const scrollOffset = reactive<ScrollOffset>({
+  })
+  const scrollOffset = reactive({
     scrollTop: 0,
     scrollHeight: 0,
     scrollWidth: 0,
@@ -136,8 +111,8 @@
   })
 
   function getBoundingClientRectAsyncChild(){
-    const childEl = uni.getElementById('child')!
-    childEl.getBoundingClientRectAsync()!.then((rect : DOMRect) => {
+    const childEl = uni.getElementById('child')
+    childEl.getBoundingClientRectAsync().then((rect) => {
       console.log('rect: ',rect);
       data.rectInfo = {
         x: rect.x,
@@ -148,50 +123,50 @@
         top: rect.top,
         right: rect.right,
         bottom: rect.bottom,
-      } as DomRectType
+      }
     })
   }
 
   function getAttributeId() {
     if (boxRef.value != null) {
-      data.attrId = boxRef.value!.getAttribute('id') ?? ""
+      data.attrId = boxRef.value.getAttribute('id') ?? ""
     }
   }
 
   function setStyle() {
     if (boxRef.value != null) {
-      boxRef.value!.style.setProperty("background-color", "#FFF000")
+      boxRef.value.style.setProperty("background-color", "#FFF000")
     }
   }
 
   function getPropertyValue() {
     if (boxRef.value != null) {
-      data.propertyValue = boxRef.value!.style.getPropertyValue("background-color")
+      data.propertyValue = boxRef.value.style.getPropertyValue("background-color")
     }
   }
 
   function getAttributeStyle() {
     if (boxRef.value != null) {
-      data.attrStyle = boxRef.value!.getAttribute('style')?? ""
+      data.attrStyle = boxRef.value.getAttribute('style')?? ""
     }
   }
 
   function scrollTo() {
     if (scrollViewRef.value != null) {
       // #ifdef MP-WEIXIN
-      scrollViewRef.value!.scrollTo({
+      scrollViewRef.value.scrollTo({
         left: 200
       })
       // #endif
       // #ifndef MP-WEIXIN
-      scrollViewRef.value!.scrollTo(200,0)
+      scrollViewRef.value.scrollTo(200,0)
       // #endif
     }
   }
 
   function getUniElementScrollOffset() {
     if (scrollViewRef.value != null) {
-      const scrollView = scrollViewRef.value!
+      const scrollView = scrollViewRef.value
       console.log("scrollTop: ", scrollView.scrollTop)
       console.log("scrollHeight: ", scrollView.scrollHeight)
       console.log("scrollWidth: ", scrollView.scrollWidth)
@@ -206,7 +181,7 @@
   }
 
   //scrollView元素获取class中的margin-top属性值 仅自动化测试使用
-  function getScrollViewStyleMarginTop() : string {
+  function getScrollViewStyleMarginTop() {
     if (scrollViewRef.value != null) {
       return scrollViewRef.value.style.getPropertyValue("margin-top")
     }

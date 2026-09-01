@@ -12,15 +12,15 @@
           </view>
           <view class="mt-10" v-if="item.type == 'boolean'">
             <switch :checked="currentPageStyle.getBoolean(item.key)"
-              @change="switchChange(item.key, $event as UniSwitchChangeEvent)">
+              @change="switchChange(item.key, $event)">
             </switch>
           </view>
           <view class="mt-10" v-else-if="item.type == 'number'">
             <slider :value="currentPageStyle.getNumber(item.key)" :show-value="true"
-              @change="sliderChange(item.key, $event as UniSliderChangeEvent)" />
+              @change="sliderChange(item.key, $event)" />
           </view>
           <view class="mt-10" v-else-if="item.type == 'string'">
-            <radio-group class="radio-set-value" @change="radioChange(item.key, $event as RadioGroupChangeEvent)">
+            <radio-group class="radio-set-value" @change="radioChange(item.key, $event)">
               <view class="ml-10 dialog-radio" v-for="(item2, index2) in item.value" :key="index2">
                 <radio :value="item2" :checked="currentPageStyle[item.key] == item2" />
                 <text>{{ item2 }}</text>
@@ -43,25 +43,15 @@
   </view>
 </template>
 
-<script setup lang="ts">
+<script setup lang="js">
   const currentPage = getCurrentInstance()?.proxy?.$page
 
-  import { PageStyleItem, PageStyleArray } from './page-style.ts';
+  import { PageStyleArray } from './page-style.js';
 
-  type CloseAnimationType =
-    'auto' |
-    'none' |
-    'slide-out-right' |
-    'slide-out-left' |
-    'slide-out-top' |
-    'slide-out-bottom' |
-    'fade-out' |
-    'zoom-in' |
-    'zoom-fade-in'
 
   const title = ref('dialog 3')
-  const currentPageStyle = ref({} as UTSJSONObject)
-  const closeAnimationType = ref('auto' as CloseAnimationType)
+  const currentPageStyle = ref({})
+  const closeAnimationType = ref('auto')
   const closeAnimationTypeList = [
     'auto',
     'none',
@@ -80,37 +70,37 @@
     }
   }
 
-  function setPageStyle(style : UTSJSONObject) {
+  function setPageStyle(style) {
     if (currentPage != null) {
       currentPage.setPageStyle(style);
     }
   }
 
-  onLoad((_ : OnLoadOptions) => {
+  onLoad((_) => {
     getPageStyle()
   })
 
-  function setStyleValue(key : string, value : any) {
+  function setStyleValue(key, value) {
     const style = {}
     style[key] = value
     setPageStyle(style)
     getPageStyle()
   }
 
-  function radioChange(key : string, e : RadioGroupChangeEvent) {
+  function radioChange(key, e) {
     setStyleValue(key, e.detail.value);
   }
 
-  function sliderChange(key : string, e : UniSliderChangeEvent) {
+  function sliderChange(key, e) {
     setStyleValue(key, e.detail.value);
   }
 
-  function switchChange(key : string, e : UniSwitchChangeEvent) {
+  function switchChange(key, e) {
     setStyleValue(key, e.detail.value);
   }
 
-  function handleChooseAnimationType(e : RadioGroupChangeEvent){
-    closeAnimationType.value = e.detail.value as CloseAnimationType
+  function handleChooseAnimationType(e){
+    closeAnimationType.value = e.detail.value
   }
 
   function closeThisDialog() {

@@ -38,7 +38,7 @@
 	<!-- #endif -->
 </template>
 
-<script setup lang="ts">
+<script setup lang="js">
 	const panoramaWidth = 1400
 	const pixelsPerRadian = 320
 
@@ -50,9 +50,9 @@
 	const callBackId = ref(0)
 
 	let currentOffset = 0.0
-	let lastTimestamp : number | null = null
+	let lastTimestamp = null
 
-	function clamp(value : number, min : number, max : number) : number {
+	function clamp(value, min, max) {
 		if (value < min) {
 			return min
 		}
@@ -62,13 +62,13 @@
 		return value
 	}
 
-	function updatePanoramaStyle() : void {
+	function updatePanoramaStyle() {
 		const rounded = Math.round(currentOffset)
 		offsetText.value = `${rounded} px`
 		panoramaStyle.value = `transform: translateX(-${rounded}px)`
 	}
 
-	function getMaxOffset() : number {
+	function getMaxOffset() {
 		const hiddenWidth = panoramaWidth - viewportWidth.value
 		if (hiddenWidth > 0) {
 			return hiddenWidth
@@ -76,10 +76,10 @@
 		return 0
 	}
 
-	function measureViewport() : void {
+	function measureViewport() {
 		uni.createSelectorQuery().select('#panoramaViewport').boundingClientRect().exec((ret) => {
 			if (ret.length > 0) {
-				const rect = ret[0] as NodeInfo
+				const rect = ret[0]
 				const rectWidth = rect.width != null ? rect.width : 0
 				viewportWidth.value = Math.round(rectWidth)
 				currentOffset = clamp(currentOffset, 0, getMaxOffset())
@@ -88,7 +88,7 @@
 		})
 	}
 
-	const gyroscopeListener : OnGyroscopeChangeCallback = (result : OnGyroscopeChangeCallbackResult) => {
+	const gyroscopeListener = (result) => {
 		velocityText.value = result.y.toFixed(4)
 		if (viewportWidth.value <= 0) {
 			return
@@ -101,7 +101,7 @@
 			return
 		}
 
-		const deltaSeconds = (now - (lastTimestamp as number)) / 1000
+		const deltaSeconds = (now - (lastTimestamp)) / 1000
 		lastTimestamp = now
 
 		currentOffset = clamp(currentOffset + result.y * deltaSeconds * pixelsPerRadian, 0, getMaxOffset())
@@ -109,7 +109,7 @@
 		updatePanoramaStyle()
 	}
 
-	function startListen() : void {
+	function startListen() {
 		uni.startGyroscope({
 			interval: 'game',
 			success: () => {
@@ -121,7 +121,7 @@
 		})
 	}
 
-	function stopListen() : void {
+	function stopListen() {
 		uni.stopGyroscope({
 			success: () => {
 				statusText.value = '已停止监听'

@@ -26,7 +26,7 @@
   </scroll-view>
 </template>
 
-<script setup lang="ts">
+<script setup lang="js">
   /**
    * @description: 支持在 scroll-view 中让搜索栏吸附到顶部的分段列表页面。
    * @logic: 页面在初次渲染时计算吸顶元素相对滚动容器的位置，滚动过程中根据 scrollTop 动态更新搜索栏的 translateY，实现吸顶效果。
@@ -37,10 +37,10 @@
   let stickyTop = 0
   let stickyTran = 0
   const scrollTop = ref(0)
-  const sticky = ref<UniElement | null>(null)
-  const scroll = ref<UniElement | null>(null)
+  const sticky = ref(null)
+  const scroll = ref(null)
 
-  function onScroll(e : ScrollEvent) {
+  function onScroll(e) {
     if (e.detail.scrollTop > stickyTop) {
       let stickyTran_ = e.detail.scrollTop - stickyTop;
       if (stickyTran_ != stickyTran) {
@@ -67,8 +67,8 @@
   }
   async function calcStickyTop() {
     if (sticky.value != null && scroll.value != null) {
-      const stickyRect = await sticky.value!.getBoundingClientRectAsync()!;
-      const scrollRect = await scroll.value!.getBoundingClientRectAsync()!;
+      const stickyRect = await sticky.value.getBoundingClientRectAsync();
+      const scrollRect = await scroll.value.getBoundingClientRectAsync();
       stickyTop = stickyRect.top - scrollRect.top;
       console.log(stickyRect, scrollRect);
     }

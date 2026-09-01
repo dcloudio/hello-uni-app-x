@@ -135,42 +135,11 @@
   </view>
 </template>
 
-<script setup lang="ts">
-import { ItemType } from '@/components/enum-data/enum-data-types'
+<script setup lang="js">
 
-type EditorPropsPageData = {
-  showEditor: boolean
-  readOnly: boolean
-  editorType: string | null
-  draftPlaceholder: string
-  appliedPlaceholder: string
-  draftShowImgSize: boolean
-  appliedShowImgSize: boolean
-  draftShowImgToolbar: boolean
-  appliedShowImgToolbar: boolean
-  draftShowImgResize: boolean
-  appliedShowImgResize: boolean
-  editorCtx: EditorContext | null
-  readyCount: number
-  focusCount: number
-  blurCount: number
-  inputCount: number
-  statusChangeCount: number
-  boldActive: boolean
-  alignCenterActive: boolean
-  statusSummary: string
-  logs: string[]
-  typeItems: ItemType[]
-  editorX: number
-  editorY: number
-  editorWidth: number
-  editorHeight: number
-  insertImageWidth: number
-  insertImageHeight: number
-}
 
 const SAMPLE_TEXT = '这是 editor 示例文本。你可以继续输入内容，也可以滚动下方属性区实时调整 editor 状态。'
-function createTypeItems(selectedValue: number): ItemType[] {
+function createTypeItems(selectedValue) {
   return [
     { value: 0, name: 'null：聚焦弹出键盘', checked: selectedValue == 0 },
     { value: 1, name: 'none：聚焦不弹出键盘', checked: selectedValue == 1 }
@@ -179,7 +148,7 @@ function createTypeItems(selectedValue: number): ItemType[] {
 
 const showLogs = false
 
-const initialData: EditorPropsPageData = {
+const initialData = {
   showEditor: true,
   readOnly: false,
   editorType: null,
@@ -210,9 +179,9 @@ const initialData: EditorPropsPageData = {
   insertImageHeight: 0
 }
 
-const data = reactive<EditorPropsPageData>(initialData)
+const data = reactive(initialData)
 
-function appendLog(tag: string, detail: string) {
+function appendLog(tag, detail) {
   const entry = `${new Date().toLocaleTimeString()} [${tag}] ${detail}`
   data.logs.unshift(entry)
   if (data.logs.length > 12) {
@@ -220,11 +189,11 @@ function appendLog(tag: string, detail: string) {
   }
 }
 
-function getTypeLabel(): string {
+function getTypeLabel() {
   return data.editorType == 'none' ? 'none（聚焦不弹键盘）' : 'null（聚焦弹键盘）'
 }
 
-function summarizeText(text: string): string {
+function summarizeText(text) {
   if (text.length <= 24) {
     return text
   }
@@ -236,33 +205,33 @@ function syncTypeItems() {
   data.typeItems = createTypeItems(selectedValue)
 }
 
-function onReadOnlyChange(checked: boolean) {
+function onReadOnlyChange(checked) {
   data.readOnly = checked
   appendLog('prop', `read-only => ${checked}`)
 }
 
-function onTypeChange(value: number) {
+function onTypeChange(value) {
   data.editorType = value == 1 ? 'none' : null
   syncTypeItems()
   appendLog('prop', `type => ${data.editorType == null ? 'null' : data.editorType}`)
 }
 
-function onPlaceholderChange(value: string) {
+function onPlaceholderChange(value) {
   data.draftPlaceholder = value
   appendLog('draft', `placeholder 待应用 => ${data.draftPlaceholder}`)
 }
 
-function onDraftShowImgSizeChange(checked: boolean) {
+function onDraftShowImgSizeChange(checked) {
   data.draftShowImgSize = checked
   appendLog('draft', `show-img-size 待应用 => ${checked}`)
 }
 
-function onDraftShowImgToolbarChange(checked: boolean) {
+function onDraftShowImgToolbarChange(checked) {
   data.draftShowImgToolbar = checked
   appendLog('draft', `show-img-toolbar 待应用 => ${checked}`)
 }
 
-function onDraftShowImgResizeChange(checked: boolean) {
+function onDraftShowImgResizeChange(checked) {
   data.draftShowImgResize = checked
   appendLog('draft', `show-img-resize 待应用 => ${checked}`)
 }
@@ -312,37 +281,37 @@ function updateEditorRect() {
 }
 
 function onEditorReady() {
-  const options: CreateEditorContextAsyncOptions = {
+  const options = {
     id: 'editor-props-demo',
-    success: (context: EditorContext) => {
+    success: (context) => {
       data.editorCtx = context
       data.readyCount += 1
       updateEditorRect()
       appendLog('ready', '编辑器初始化完成')
     },
-    fail: (error: UniError) => {
+    fail: (error) => {
       appendLog('error', `createEditorContextAsync fail: ${error.errMsg}`)
     }
   }
   uni.createEditorContextAsync(options)
 }
 
-function onEditorFocus(event: UniEditorFocusEvent) {
+function onEditorFocus(event) {
   data.focusCount += 1
   appendLog('focus', `text=${summarizeText(event.detail.text)}`)
 }
 
-function onEditorBlur(event: UniEditorBlurEvent) {
+function onEditorBlur(event) {
   data.blurCount += 1
   appendLog('blur', `text=${summarizeText(event.detail.text)}`)
 }
 
-function onEditorInput(event: UniEditorInputEvent) {
+function onEditorInput(event) {
   data.inputCount += 1
   appendLog('input', `text=${summarizeText(event.detail.text)}`)
 }
 
-function onStatusChange(event: UniEditorStatusChangeEvent) {
+function onStatusChange(event) {
   data.statusChangeCount += 1
   data.boldActive = event.detail.bold == true
   data.alignCenterActive = event.detail.align == 'center'
@@ -394,7 +363,7 @@ const insertMention = () => {
   data.editorCtx?.insertMention({
     id: '000',
     name: 'uni-app x',
-    success: (res: any) => {
+    success: (res) => {
       console.log('insert mention success')
     }
   })
@@ -458,7 +427,7 @@ function testSetContentsHtml() {
     success: () => {
       appendLog('action', '成功设置富文本内容')
     },
-    fail: (error: any) => {
+    fail: (error) => {
       appendLog('error', `setContents fail: ${JSON.stringify(error)}`)
     }
   })

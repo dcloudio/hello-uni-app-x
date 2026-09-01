@@ -22,14 +22,13 @@
 	<!-- #endif -->
 </template>
 
-<script setup lang="ts">
+<script setup lang="js">
 
-type AuthMode = 'fingerPrint' | 'facial'
 
 const supportStatus = ref('未检查')
 const authResult = ref('等待认证')
 
-const getModeLabel = (mode: AuthMode): string => {
+const getModeLabel = (mode) => {
   return mode == 'fingerPrint' ? '指纹' : '人脸'
 }
 
@@ -47,7 +46,7 @@ const checkSupport = () => {
   })
 }
 
-const checkAuth = (mode: AuthMode) => {
+const checkAuth = (mode) => {
   uni.checkIsSoterEnrolledInDevice({
     checkAuthMode: mode,
     success: (res) => {
@@ -61,14 +60,14 @@ const checkAuth = (mode: AuthMode) => {
   })
 }
 
-const startAuth = (mode: AuthMode) => {
+const startAuth = (mode) => {
   uni.startSoterAuthentication({
     requestAuthModes: [mode],
     challenge: '123456', // 正常逻辑应该由服务器生成挑战因子
     authContent: `请用${getModeLabel(mode)}解锁`,
     success: (res) => {
       // console.log('res: ',res);
-      authResult.value = `${getModeLabel(res.authMode as AuthMode)}认证成功`
+      authResult.value = `${getModeLabel(res.authMode)}认证成功`
     },
     fail: (err) => {
       console.log('err: ',err);

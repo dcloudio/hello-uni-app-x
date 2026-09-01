@@ -184,34 +184,31 @@
   </scroll-view>
 </template>
 
-<script setup lang="ts">
-  const containerShow = ref<boolean>(false)
-  const containerRound = ref<boolean>(false)
-  const containerPosition = ref<string>('bottom')
-  const containerOverlay = ref<boolean>(true)
-  const containerTitle = ref<string>('Page-Container')
-  const containerOverlayStyle = ref<string>('')
-  const containerCustomStyle = ref<string>('')
-  const containerContent = ref<string>('这是一个 page-container 容器')
-  const containerCloseOnSlideDown = ref<boolean>(false)
-  const enableScrollThrough = ref<boolean>(false)
+<script setup lang="js">
+  const containerShow = ref(false)
+  const containerRound = ref(false)
+  const containerPosition = ref('bottom')
+  const containerOverlay = ref(true)
+  const containerTitle = ref('Page-Container')
+  const containerOverlayStyle = ref('')
+  const containerCustomStyle = ref('')
+  const containerContent = ref('这是一个 page-container 容器')
+  const containerCloseOnSlideDown = ref(false)
+  const enableScrollThrough = ref(false)
 
   // 多层堆叠弹层状态
-  const showStackedPop1 = ref<boolean>(false)
-  const showStackedPop2 = ref<boolean>(false)
-  const showStackedPop3 = ref<boolean>(false)
+  const showStackedPop1 = ref(false)
+  const showStackedPop2 = ref(false)
+  const showStackedPop3 = ref(false)
 
   // 跟随元素对齐弹层状态
-  const showAlignContainer = ref<boolean>(false)
-  const alignContainerStyle = ref<string>('')
-  const alignArrowStyle = ref<string>('')
+  const showAlignContainer = ref(false)
+  const alignContainerStyle = ref('')
+  const alignArrowStyle = ref('')
 
-  type Data = {
-    onAfterLeaveCallCount : number
-  }
 
   // 仅用于自动化测试
-  const data = reactive<Data>({
+  const data = reactive({
     onAfterLeaveCallCount: 0
   })
 
@@ -224,7 +221,7 @@
     enableScrollThrough.value = false
   }
 
-  function showContainer(position : string, text : string) {
+  function showContainer(position, text) {
     resetConfig()
     containerPosition.value = position
     containerShow.value = true
@@ -248,7 +245,7 @@
     containerContent.value = `弹窗圆角: ${containerRound.value}`
   }
 
-  function showOverlay(overlay : boolean) {
+  function showOverlay(overlay) {
     resetConfig()
     containerOverlay.value = overlay
     containerShow.value = true
@@ -294,7 +291,7 @@
     containerContent.value = '下滑关闭: true'
   }
 
-  function showSlideClose(position : string) {
+  function showSlideClose(position) {
     resetConfig()
     containerCloseOnSlideDown.value = true
     containerPosition.value = position
@@ -349,9 +346,9 @@
     uni.navigateBack()
   }
 
-  function showAlign(selector : string, alignType : string) {
+  function showAlign(selector, alignType) {
     const containerWidth = 200
-    const arrowStyleMap = new Map<string, string>([['left', 'left: 28px;'], ['center', 'left: 92px;'], ['right', 'left: 156px;']])
+    const arrowStyleMap = new Map([['left', 'left: 28px;'], ['center', 'left: 92px;'], ['right', 'left: 156px;']])
     // #ifdef WEB
     const elementId = selector.substring(1)
     const targetElement = uni.getElementById(elementId)
@@ -366,7 +363,7 @@
         targetLeft += (nodeWidth - containerWidth)
       }
 
-      alignArrowStyle.value = arrowStyleMap.get(alignType) as string
+      alignArrowStyle.value = arrowStyleMap.get(alignType)
       alignContainerStyle.value = `left: ${targetLeft}px; top: ${rect.bottom}px; background-color: transparent; transform: none`
       showAlignContainer.value = true
       return
@@ -375,9 +372,9 @@
 
     uni.createSelectorQuery().select(selector).boundingClientRect().exec((ret) => {
       if (ret.length == 1) {
-        const nodeInfo = ret[0] as NodeInfo;
-        const nodeWidth = nodeInfo.width as number
-        let targetLeft = nodeInfo.left as number
+        const nodeInfo = ret[0];
+        const nodeWidth = nodeInfo.width
+        let targetLeft = nodeInfo.left
 
         if (alignType == 'center') {
           targetLeft += (nodeWidth / 2 - containerWidth / 2)
@@ -385,9 +382,9 @@
           targetLeft += (nodeWidth - containerWidth)
         }
 
-        alignArrowStyle.value = arrowStyleMap.get(alignType) as string
+        alignArrowStyle.value = arrowStyleMap.get(alignType)
 
-        const targetTop = (nodeInfo.top as number) + (nodeInfo.height as number)
+        const targetTop = (nodeInfo.top) + (nodeInfo.height)
 
         // #ifdef MP-WEIXIN
         alignContainerStyle.value = `left: ${targetLeft}px; top: ${targetTop}px; background-color: transparent; transform: none`
@@ -421,7 +418,7 @@
     showAlignContainer.value = false
   }
 
-  function onAlignMenuClick(menuName : string) {
+  function onAlignMenuClick(menuName) {
     closeAlignContainer()
     uni.showToast({
       title: `点击了${menuName}`,

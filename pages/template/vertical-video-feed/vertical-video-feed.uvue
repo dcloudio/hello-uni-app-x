@@ -42,31 +42,30 @@
     <comment-panel :show="showCommentPanel" @close="closeCommentPanel" @countChange="onCommentCountChange"></comment-panel>
   </view>
 </template>
-<script setup lang="ts">
+<script setup lang="js">
   /**
    * @description: 支持上下滑动切换短视频内容，并在当前视频上叠加评论入口的竖滑视频流页面。
    * @logic: 页面只维护当前可见的 3 个视频容器，用户上下滑动 swiper 时更新可见数据和播放状态，点击评论按钮打开评论面板。
    * @optimization: 通过只保留 3 个可见视频容器并复用数据窗口，降低连续视频流场景下的组件创建和视频上下文数量。
    */
 
-type ListItem = { _id : string, content : string, src : string, poster_src : string }
-let page : number = 0,
-  currentPageIsShow : boolean = true;
+let page = 0,
+  currentPageIsShow = true;
 
-import { state, setNetless } from '@/store/index.ts'
+import { state, setNetless } from '@/store/index.js'
 import CommentPanel from './comment-panel.uvue'
 
-const $videoContextMap = new Map<string, VideoContext>()
-const list = ref([] as ListItem[])
-const visibleList = ref([] as ListItem[])// 提高性能 可见的只有3个
-const current = ref(0 as number)
+const $videoContextMap = new Map()
+const list = ref([])
+const visibleList = ref([])// 提高性能 可见的只有3个
+const current = ref(0)
 const index = ref(0)
-const stateList = ref(["pause", "unPlay", "unPlay"] as string[])
-const showDebugInfo = ref(false as boolean)
+const stateList = ref(["pause", "unPlay", "unPlay"])
+const showDebugInfo = ref(false)
 
 // 评论相关
-const showCommentPanel = ref(false as boolean)
-const commentCount = ref(0 as number)
+const showCommentPanel = ref(false)
+const commentCount = ref(0)
 
 function openCommentPanel() {
   showCommentPanel.value = true
@@ -76,25 +75,25 @@ function closeCommentPanel() {
   showCommentPanel.value = false
 }
 
-function onCommentCountChange(count : number) {
+function onCommentCountChange(count) {
   commentCount.value = count
 }
 
-function getVideoContext(idx : number) : VideoContext {
-  let videoContext : VideoContext | null = $videoContextMap.get('video-' + idx)
+function getVideoContext(idx) {
+  let videoContext = $videoContextMap.get('video-' + idx)
   if (videoContext == null) {
-    videoContext = uni.createVideoContext('video-' + idx) as VideoContext
+    videoContext = uni.createVideoContext('video-' + idx)
     $videoContextMap.set('video-' + idx, videoContext)
   }
   return videoContext
 }
 
-function doPlay(idx : number) {
+function doPlay(idx) {
   console.log("doPlay  video" + idx);
   getVideoContext(idx).play()
 }
 
-function doStop(idx : number) {
+function doStop(idx) {
   console.log("doStop  video-" + idx);
   getVideoContext(idx).stop();
   // TODO 临时方案：解决.stop()时触发了doPause的问题
@@ -103,20 +102,20 @@ function doStop(idx : number) {
   }, 1000)
 }
 
-function doPause(idx : number) {
+function doPause(idx) {
   getVideoContext(idx).pause()
   console.log("doPause  video-" + idx);
 }
 
 // #ifdef MP-ALIPAY
-function playCurrent(idx : number) {
+function playCurrent(idx) {
   nextTick(() => {
     setTimeout(() => doPlay(idx), 120)
   })
 }
 // #endif
 
-function changeState(idx : number) {
+function changeState(idx) {
   if (stateList.value[idx] === 'play') {
     doPause(idx)
   } else {
@@ -129,16 +128,16 @@ function changeState(idx : number) {
   }
 }
 
-function onLoadstart(idx : number) {
+function onLoadstart(idx) {
   console.error("onLoadstart  video" + idx);
 }
 
-function onPause(idx : number) {
+function onPause(idx) {
   stateList.value[idx] = 'pause'
   console.log('onPause', idx);
 }
 
-function onPlay(idx : number) {
+function onPlay(idx) {
   if (current.value != idx || !currentPageIsShow) {
     onPause(idx)
   } else {
@@ -147,7 +146,7 @@ function onPlay(idx : number) {
   }
 }
 
-function getData() : ListItem[] {
+function getData() {
   let videoUrlList = state.netless
     ? [
         '/static/test-video/10second-demo.mp4',
@@ -158,7 +157,7 @@ function getData() : ListItem[] {
         'https://web-ext-storage.dcloud.net.cn/uni-app-x/video/uts-5-16.mp4',
         'https://web-ext-storage.dcloud.net.cn/uni-app-x/video/uni-ai-5-16.mp4',
         'https://web-ext-storage.dcloud.net.cn/uni-app-x/video/uni-verify-5-16.mp4'
-      ] as string[]
+      ]
 
   let posterSrcList = state.netless
   ? [
@@ -170,13 +169,13 @@ function getData() : ListItem[] {
       'https://web-ext-storage.dcloud.net.cn/uni-app-x/dark-uni-uts-01.png',
       'https://web-ext-storage.dcloud.net.cn/uni-app-x/dark-uni-ai-01.png',
       'https://web-ext-storage.dcloud.net.cn/uni-app-x/dark-uni-verify-01.jpg'
-    ] as string[]
+    ]
 
 
-  let listData = [] as ListItem[];
+  let listData = [];
   for (let i = 0; i < 6; i++) {
     let idx = list.value.length + i;
-    let listItem : ListItem = {
+    let listItem = {
       "_id": "a00" + idx,
       "content": "这是第" + idx + "条数据，url地址" + videoUrlList[i % 3],
       "src": videoUrlList[i % 3],
@@ -187,13 +186,13 @@ function getData() : ListItem[] {
   return listData
 }
 
-function onSwiperChange(e : SwiperChangeEvent) {
+function onSwiperChange(e) {
   // console.error('SwiperChangeEvent',e.detail.current);
   current.value = e.detail.current;
 }
 
 // #ifdef MP-ALIPAY
-function onSwiperAnimationfinish(e : SwiperAnimationFinishEvent) {
+function onSwiperAnimationfinish(e) {
   playCurrent(e.detail.current)
 }
 // #endif
@@ -202,7 +201,7 @@ function onTransition(/*e : SwiperTransitionEvent*/) {
   // console.log('onTransition e.detail.dx', e.detail.dx);
 }
 
-watch(current, (curr : number, oldCurrent : number) => {
+watch(current, (curr, oldCurrent) => {
   let changeNumber = curr - oldCurrent
   if (changeNumber == 1 || changeNumber == -2) {
     // console.error('向右');
@@ -219,7 +218,7 @@ watch(current, (curr : number, oldCurrent : number) => {
     // console.log('page',page);
     // console.log('slice',3*page,3*page+3);
     if (list.value.length < 3 * page + 3) {
-      let listData : ListItem[] = getData()
+      let listData = getData()
       list.value.push(...listData)
     }
 
@@ -228,7 +227,7 @@ watch(current, (curr : number, oldCurrent : number) => {
     visibleList.value = visible
   }
 
-  stateList.value.forEach((_ : string, idx : number) => {
+  stateList.value.forEach((_, idx) => {
     if (idx === curr) {
       // #ifdef MP-ALIPAY
       playCurrent(curr)
@@ -281,7 +280,7 @@ onHide(() => {
   doPause(current.value)
 })
 
-onBackPress((): boolean => {
+onBackPress(() => {
   if (showCommentPanel.value) {
     closeCommentPanel()
     return true
@@ -293,19 +292,19 @@ onUnload(() => {
   doPause(current.value)
 })
 
-function jest_getStateList() : string[] {
+function jest_getStateList() {
   return stateList.value
 }
 
-function jest_getCurrent() : number {
+function jest_getCurrent() {
   return current.value
 }
 
-function jest_isCommentPanelShown() : boolean {
+function jest_isCommentPanelShown() {
   return showCommentPanel.value
 }
 
-function jest_switchTo(idx : number) {
+function jest_switchTo(idx) {
   current.value = idx
 }
 

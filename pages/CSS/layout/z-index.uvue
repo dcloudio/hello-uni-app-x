@@ -122,16 +122,8 @@
   <!-- #endif -->
 </template>
 
-<script setup lang="ts">
-  import { ItemType } from '@/components/enum-data/enum-data-types'
+<script setup lang="js">
 
-  type DataType = {
-    zIndex : number
-    zIndexValue : number
-    zIndexActual : string
-    zIndexActualText : string
-    zIndexActualImage : string
-  }
 
   const data = reactive({
     zIndex: 5,
@@ -139,16 +131,16 @@
     zIndexActual: '',
     zIndexActualText: '',
     zIndexActualImage: ''
-  } as DataType)
+  })
 
-  const view = ref(null as UniElement | null)
+  const view = ref(null)
 
-  const changeZIndex = (zIndexValue : number) => {
+  const changeZIndex = (zIndexValue) => {
     data.zIndex = 20
     view.value?.style.setProperty('z-index', zIndexValue)
   }
 
-  const zIndexEnum : ItemType[] = [
+  const zIndexEnum = [
     { value: 0, name: '' },
     { value: 1, name: '-1' },
     { value: 2, name: '0' },
@@ -156,9 +148,9 @@
     { value: 4, name: '10' },
   ]
 
-  const viewRef = ref(null as UniElement | null)
-  const textRef = ref(null as UniTextElement | null)
-  const imageRef = ref(null as UniImageElement | null)
+  const viewRef = ref(null)
+  const textRef = ref(null)
+  const imageRef = ref(null)
 
   const getPropertyValues = () => {
     data.zIndexActual = viewRef.value?.style.getPropertyValue('z-index') ?? ''
@@ -166,7 +158,7 @@
     data.zIndexActualImage = imageRef.value?.style.getPropertyValue('z-index') ?? ''
   }
 
-  const changeZIndexProperty = (value : number) => {
+  const changeZIndexProperty = (value) => {
     data.zIndexValue = value
     viewRef.value?.style.setProperty('z-index', value)
     textRef.value?.style.setProperty('z-index', value.toString())
@@ -177,15 +169,15 @@
     })
   }
 
-  const radioChangeZIndex = (index : number) => {
-    const selectedItem = zIndexEnum.find((item) : boolean => item.value === index)
+  const radioChangeZIndex = (index) => {
+    const selectedItem = zIndexEnum.find((item) => item.value === index)
     if (selectedItem != null) {
       const value = selectedItem.name === '' ? 0 : parseInt(selectedItem.name)
       changeZIndexProperty(value)
     }
   }
 
-  const inputChangeZIndex = (value : string) => {
+  const inputChangeZIndex = (value) => {
     const numValue = parseInt(value)
     if (!isNaN(numValue)) {
       changeZIndexProperty(numValue)

@@ -6,10 +6,8 @@
   </view>
 </template>
 
-<script setup lang="ts">
-  const emit = defineEmits<{
-    colorchange: [backgroundColor: string]
-  }>()
+<script setup lang="js">
+  const emit = defineEmits(['colorchange'])
 
   // Style样式监听
   const style = useComputedStyle({
@@ -17,7 +15,7 @@
     filterProperties: true
   })
 
-  const normalizeBackgroundColor = (value: string): string => {
+  const normalizeBackgroundColor = (value) => {
     const normalizedValue = value.trim().toLowerCase()
     if (normalizedValue == 'red' || normalizedValue == '#f00' || normalizedValue == 'rgb(255, 0, 0)' || normalizedValue == 'rgba(255, 0, 0, 1)') {
       return '#ff0000'
@@ -25,11 +23,11 @@
     return normalizedValue
   }
 
-  const backgroundColor = computed<string>(() => {
+  const backgroundColor = computed(() => {
     return normalizeBackgroundColor(style.get('background-color')?.toString() ?? '')
   })
 
-  watch(backgroundColor, (value: string) => {
+  watch(backgroundColor, (value) => {
     emit('colorchange', value)
   }, {
     immediate: true

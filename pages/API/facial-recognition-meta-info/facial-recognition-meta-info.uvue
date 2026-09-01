@@ -21,7 +21,7 @@
   <!-- #endif -->
 </template>
 
-<script setup lang="ts">
+<script setup lang="js">
   const title = ref('实人认证')
   const realName = ref('')
   const idCard = ref('')
@@ -52,11 +52,11 @@
       idCard: idCardValue,
       metaInfo
     })
-      .then((res : UTSJSONObject) : Promise<string> => {
-        const certifyId = res['certifyId'] as string
+      .then((res) => {
+        const certifyId = res['certifyId']
         return new Promise((
-          resolve : (res : string) => void,
-          reject : (err : Error) => void
+          resolve,
+          reject
         ) => {
           uni.startFacialRecognitionVerify({
             certifyId,
@@ -69,13 +69,13 @@
           })
         })
       })
-      .then((certifyId : string) : Promise<UTSJSONObject> => {
+      .then((certifyId) => {
         return testFacialCo.getAuthResult(certifyId)
       })
-      .then((res : UTSJSONObject) => {
+      .then((res) => {
         console.log('res', res)
       })
-      .catch((err : any | null) => {
+      .catch((err) => {
         console.error('error', err)
       })
   }

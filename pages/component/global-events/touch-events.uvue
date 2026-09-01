@@ -17,7 +17,7 @@
     </view>
     <view v-if="touchEvent !== null">
       <text class="title1">touches: </text>
-      <template v-for="(touch, index) in touchEvent!.touches" :key="index">
+      <template v-for="(touch, index) in touchEvent.touches" :key="index">
         <text class="title2">touch[{{ index }}]:</text>
         <text>identifier: {{touch.identifier}}</text>
         <text>pageX: {{ touch.pageX }}, pageY: {{ touch.pageY }}</text>
@@ -28,12 +28,7 @@
   </scroll-view>
 </template>
 
-<script setup lang="ts">
-type DataType = {
-  touchTargets: string,
-  touchTargetsCount: number,
-  iconRect: DOMRect | null,
-}
+<script setup lang="js">
 
 const move = ref(false)
 const posX = ref(0)
@@ -41,20 +36,20 @@ const posY = ref(0)
 const lastX = ref(0)
 const lastY = ref(0)
 const dragTouchId = ref(-1)
-const touchEvent = ref(null as TouchEvent | null)
-const icon = ref(null as UniElement | null)
+const touchEvent = ref(null)
+const icon = ref(null)
 const data = reactive({
   touchTargets: "",
   touchTargetsCount: 0,
-  iconRect: null as DOMRect | null,
-} as DataType)
+  iconRect: null,
+})
 
-function onViewTouchStart(e : TouchEvent) {
-  data.touchTargets += e.target!.tagName + e.currentTarget!.tagName
+function onViewTouchStart(e) {
+  data.touchTargets += e.target.tagName + e.currentTarget.tagName
   data.touchTargetsCount++
 }
 
-function findTouchByIdentifier(touches : Touch[], identifier : number) : Touch | null {
+function findTouchByIdentifier(touches, identifier) {
   for (let i = 0; i < touches.length; i++) {
     const touch = touches[i]
     if (touch.identifier == identifier) {
@@ -64,9 +59,9 @@ function findTouchByIdentifier(touches : Touch[], identifier : number) : Touch |
   return null
 }
 
-function onTouchStart(e : TouchEvent) {
+function onTouchStart(e) {
   data.touchTargetsCount++
-  data.touchTargets += e.target!.tagName + e.currentTarget!.tagName
+  data.touchTargets += e.target.tagName + e.currentTarget.tagName
 
   touchEvent.value = e
   if (!move.value) {
@@ -83,7 +78,7 @@ function onTouchStart(e : TouchEvent) {
   }
 }
 
-function onTouchMove(e : TouchEvent) {
+function onTouchMove(e) {
   e.preventDefault()
   touchEvent.value = e
   let p = findTouchByIdentifier(e.changedTouches, dragTouchId.value)
@@ -113,14 +108,14 @@ function resetIcon() {
   icon.value?.style?.setProperty('transform', 'translate(0px,0px)')
 }
 
-function onTouchEnd(e : TouchEvent) {
+function onTouchEnd(e) {
   if (findTouchByIdentifier(e.changedTouches, dragTouchId.value) != null) {
     resetIcon()
     touchEvent.value = null
   }
 }
 
-function onTouchCancel(event : TouchEvent) {
+function onTouchCancel(event) {
   resetIcon()
   touchEvent.value = null
 }

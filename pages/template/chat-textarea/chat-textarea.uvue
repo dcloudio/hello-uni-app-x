@@ -75,7 +75,7 @@
 	</view>
 </template>
 
-<script setup lang="ts">
+<script setup lang="js">
   import EmojiIcon from './emoji-icon.uvue'
   import KeyboardIcon from './keyboard-icon.uvue'
 
@@ -86,32 +86,32 @@
   const emojiPanelFallbackHeight = ref(0)
   const showUserList = ref(false)
   const showEmojiList = ref(false)
-  const editorKeyboardType = computed((): string | null => {
+  const editorKeyboardType = computed(() => {
     if (showEmojiList.value || showUserList.value) return 'none'
     return null
   })
-  const emojiPanelDisplayHeight = computed((): number => {
+  const emojiPanelDisplayHeight = computed(() => {
     const targetHeight = keyboardMaxHeight.value > 0 ? keyboardMaxHeight.value : emojiPanelFallbackHeight.value
     return targetHeight > emojiPanelMarginTop ? targetHeight - emojiPanelMarginTop : 0
   })
-  const emojiScrollHeight = computed((): number => {
+  const emojiScrollHeight = computed(() => {
     return emojiPanelDisplayHeight.value > 20 ? emojiPanelDisplayHeight.value - 20 : 0
   })
 
-  let editorCtx: null | EditorContext = null
+  let editorCtx = null
   function onEditorReady() {
-    const options: CreateEditorContextAsyncOptions = {
+    const options = {
       id: 'editor-props-demo',
-      success: (context: EditorContext) => {
+      success: (context) => {
         editorCtx = context
       },
-      fail: (error: UniError) => {
+      fail: (error) => {
         console.error('error', `createEditorContextAsync fail: ${error.errMsg}`)
       }
     }
     uni.createEditorContextAsync(options)
   }
-  const emojiList = reactive<string[]>([
+  const emojiList = reactive([
     '😀', '😄', '😊', '😍', '😘', '😎', '😢', '😭',
     '😡', '👍', '👏', '🙏', '💪', '🎉', '❤️', '🔥',
     '😂', '🤔', '😴', '😋', '🤝', '👌', '🌹', '⭐',
@@ -122,11 +122,7 @@
     '🐶', '🐱', '🐼', '🐰', '🌈', '☀️', '🌙', '⚡'
   ])
 
-  type User = {
-    id: string
-    name: string
-  }
-  const userList = reactive<User[]>([
+  const userList = reactive([
     { id: '000', name: '张三' },
     { id: '001', name: '李四' },
     { id: '002', name: '王五' },
@@ -144,13 +140,13 @@
     emojiPanelFallbackHeight.value = Math.floor(windowInfo.windowHeight / 2)
   }
 
-  function updateKeyboardMaxHeight(height: number) {
+  function updateKeyboardMaxHeight(height) {
     if (height > keyboardMaxHeight.value) {
       keyboardMaxHeight.value = height
     }
   }
 
-  function getAvatarColor(name: string): string {
+  function getAvatarColor(name) {
     const code = name.charCodeAt(0)
     return avatarColors[code % avatarColors.length]
   }
@@ -189,7 +185,7 @@
     }
   }
 
-  function onAnimationSwitchChange(event: UniSwitchChangeEvent) {
+  function onAnimationSwitchChange(event) {
     enableFootBoxAnimation.value = event.detail.value
   }
 
@@ -203,7 +199,7 @@
     }
   }
 
-  function insertEmoji(emoji: string) {
+  function insertEmoji(emoji) {
     editorCtx?.insertText({
       text: emoji
     })
@@ -216,8 +212,8 @@
     uni.hideKeyboard()
   }
 
-  function insertAt(id: string) {
-    const user = userList.find(item => item.id === id)!
+  function insertAt(id) {
+    const user = userList.find(item => item.id === id)
     closeUserList()
     setTimeout(() => {
       editorCtx?.undo()
@@ -267,11 +263,11 @@
     updateEmojiPanelHeight()
   })
 
-  function jest_setShowUserList(val : boolean) {
+  function jest_setShowUserList(val) {
     showUserList.value = val
   }
 
-  function jest_simulateAtInput(text : string) {
+  function jest_simulateAtInput(text) {
     const lastAtCount = lastText.split('@').length - 1
     const newAtCount = text.split('@').length - 1
     if (text.includes('@')) {

@@ -94,15 +94,8 @@
   </view>
 </template>
 
-<script setup lang="ts">
-type SwiperTabsItem = {
-  x : number,
-  w : number
-}
+<script setup lang="js">
 
-type SwiperViewItem = {
-  title : string,
-}
 
 /**
  * 根据权重在两个值之间执行线性插值.
@@ -112,21 +105,21 @@ type SwiperViewItem = {
  * @param {number} amount - 应介于 0 和 1 之间，指示内插的权重.
  * @returns {number} 内插值
  */
-function lerpNumber(value1 : number, value2 : number, amount : number) : number {
+function lerpNumber(value1, value2, amount) {
   return (value1 + (value2 - value1) * amount)
 }
 
-const swiperList = ref<SwiperViewItem[]>([])
+const swiperList = ref([])
 const swiperIndex = ref(0)
-const tabScroll = ref<UniScrollViewElement | null>(null)
-const indicator = ref<UniElement | null>(null)
-const swiper = ref<UniSwiperElement | null>(null)
-const swipertab = ref<UniTextElement[] | null>(null)
+const tabScroll = ref(null)
+const indicator = ref(null)
+const swiper = ref(null)
+const swipertab = ref(null)
 const animationFinishIndex = ref(0)
 const swiperWidth = ref(0)
-const swiperTabsRect = ref<SwiperTabsItem[]>([])
+const swiperTabsRect = ref([])
 
-function updateTabIndicator(current_index : number, move_to_index : number, percentage : number) {
+function updateTabIndicator(current_index, move_to_index, percentage) {
   const current_size = swiperTabsRect.value[current_index]
   const move_to_size = swiperTabsRect.value[move_to_index]
   const indicator_line_x = lerpNumber(current_size.x, move_to_size.x, percentage)
@@ -145,17 +138,17 @@ function updateTabIndicator(current_index : number, move_to_index : number, perc
   // app 平台后续支持 scrollTo()
   // #ifndef MP-WEIXIN
   // console.log('scroll_x', scroll_x);
-  tabScroll.value!.scrollLeft = scroll_x
+  tabScroll.value.scrollLeft = scroll_x
   // console.log('scrollLeft', scroll_x);
   // #endif
   // #ifdef MP-WEIXIN
-  tabScroll.value!.scrollTo({
+  tabScroll.value.scrollTo({
     left: scroll_x
   })
   // #endif
 }
 
-function setSwiperIndex(index : number, updateIndicator : boolean) {
+function setSwiperIndex(index, updateIndicator) {
   if (swiperIndex.value === index) {
     return
   }
@@ -165,11 +158,11 @@ function setSwiperIndex(index : number, updateIndicator : boolean) {
   }
 }
 
-function onTabClick(index : number) {
+function onTabClick(index) {
   setSwiperIndex(index, false)
 }
 
-function onSwiperTransition(e : SwiperTransitionEvent) {
+function onSwiperTransition(e) {
   // 微信 skyline 每项完成触发 Animationfinish，偏移值重置
   // 微信 webview 全部完成触发 Animationfinish，偏移值累加
   // 在滑动到下一个项的过程中，再次反向滑动，偏移值递减
@@ -199,18 +192,18 @@ function onSwiperTransition(e : SwiperTransitionEvent) {
   }
 }
 
-function onSwiperAnimationfinish(e : SwiperAnimationFinishEvent) {
+function onSwiperAnimationfinish(e) {
   setSwiperIndex(e.detail.current, true)
   animationFinishIndex.value = e.detail.current
 }
 
 async function cacheTabItemsSize() {
   swiperTabsRect.value.length = 0;
-  const tabs = swipertab.value as UniElement[]
+  const tabs = swipertab.value
   for (let i = 0; i < tabs.length; i++) {
     const element = tabs[i];
     // #ifdef MP
-    const rect = await element.getBoundingClientRectAsync()!
+    const rect = await element.getBoundingClientRectAsync()
     const x = rect.left
     const w = rect.width
     // #endif
@@ -221,7 +214,7 @@ async function cacheTabItemsSize() {
     swiperTabsRect.value.push({
       x,
       w
-    } as SwiperTabsItem)
+    })
   }
   // console.log('swiperTabsRect', swiperTabsRect);
 }
@@ -231,12 +224,12 @@ onLoad(() => {
     const space = " ".repeat(i)
     swiperList.value.push({
       title: "Tab " + space + i
-    } as SwiperViewItem)
+    })
   }
 })
 
 onReady(() => {
-  (swiper.value as UniElement).getBoundingClientRectAsync()!.then((res : DOMRect) : Promise<void> => {
+  (swiper.value).getBoundingClientRectAsync().then((res) => {
     swiperWidth.value = res.width
     console.log('swiper-width', res.width);
     return cacheTabItemsSize()

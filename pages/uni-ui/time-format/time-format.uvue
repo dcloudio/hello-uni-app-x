@@ -76,33 +76,28 @@
   </scroll-view>
 </template>
 
-<script setup lang="ts">
-  type Data = {
-    currentTimestamp: number
-    invalidTimestamp: number
-    relativeDateTimeText: string
-  }
+<script setup lang="js">
 
-  const data = reactive<Data>({
+  const data = reactive({
     currentTimestamp: Date.now(),
     invalidTimestamp: NaN,
     relativeDateTimeText: ''
   })
-  let timer : number | null = null
+  let timer = null
 
   const DAY_MS = 24 * 60 * 60 * 1000
   const pageOpenTimestamp = Date.now()
   const pageOpenDate = new Date(pageOpenTimestamp)
 
-  function padZero(value : number) : string {
+  function padZero(value) {
     return value < 10 ? `0${value}` : `${value}`
   }
 
-  function formatDateTimeText(date : Date) : string {
+  function formatDateTimeText(date) {
     return `${date.getFullYear()}-${padZero(date.getMonth() + 1)}-${padZero(date.getDate())} ${padZero(date.getHours())}:${padZero(date.getMinutes())}:${padZero(date.getSeconds())}`
   }
 
-  function toSafeInt(text : string) : number | null {
+  function toSafeInt(text) {
     const value = parseInt(text)
     if (isNaN(value)) {
       return null
@@ -110,7 +105,7 @@
     return value
   }
 
-  function parseDateTimeText(text : string) : number | null {
+  function parseDateTimeText(text) {
     if (text.length != 19) {
       return null
     }
@@ -139,7 +134,7 @@
   const pageOpenDateText = formatDateTimeText(pageOpenDate)
   data.relativeDateTimeText = pageOpenDateText
 
-  const inputRelativeTimestamp = computed(() : number => {
+  const inputRelativeTimestamp = computed(() => {
     const parsed = parseDateTimeText(data.relativeDateTimeText)
     if (parsed != null) {
       return parsed
@@ -155,7 +150,7 @@
 
   const fixedJustNowTimestamp = pageOpenTimestamp - 20 * 1000
   const fixedFiveMinutesAgoTimestamp = pageOpenTimestamp - 5 * 60 * 1000
-  const fixedHourBranchTimestamp = (() : number => {
+  const fixedHourBranchTimestamp = (() => {
     const fiveHoursAgo = pageOpenTimestamp - 5 * 60 * 60 * 1000
     if (fiveHoursAgo >= fixedDayStartTimestamp) {
       return fiveHoursAgo
@@ -169,7 +164,7 @@
   const fixedYesterdayTimestamp = fixedDayStartTimestamp - 50 * 60 * 1000
   const fixedOlderThanYesterdayTimestamp = fixedDayStartTimestamp - 2 * DAY_MS - 30 * 60 * 1000
 
-  const secondTimestamp = computed(() : number => {
+  const secondTimestamp = computed(() => {
     return Math.floor(data.currentTimestamp / 1000)
   })
 

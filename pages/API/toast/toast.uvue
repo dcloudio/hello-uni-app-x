@@ -55,27 +55,8 @@
   <!-- #endif -->
 </template>
 
-<script setup lang="ts">
-  type IconItemType = {
-    value : "success" | "error" | "fail" | "exception" | "loading" | "none";
-    name : string
-  }
-  type PositionItemType = {
-    value : "top" | "center" | "bottom";
-    name : string
-  }
+<script setup lang="js">
 
-  type DataType = {
-    title: string;
-    exeRet: string;
-    imageSelect: boolean;
-    maskSelect: boolean;
-    intervalSelect: number;
-    position_current: number;
-    position_enum: PositionItemType[];
-    icon_current: number;
-    icon_enum: IconItemType[];
-  }
 
   // 使用reactive包装数据，避免ref数据在自动化测试中无法获取
   const data = reactive({
@@ -109,11 +90,11 @@
         name: '不显示图标',
       },
     ],
-  } as DataType)
+  })
 
   let isAutoTest = false
 
-  onLoad((options : OnLoadOptions) => {
+  onLoad((options) => {
     isAutoTest = options['autoTest'] == 'true'
   })
 
@@ -131,11 +112,11 @@
   })
 
   //自动化测试例专用
-  const jest_getWindowInfo = () : GetWindowInfoResult => {
+  const jest_getWindowInfo = () => {
     return uni.getWindowInfo();
   }
 
-  const radioChangeIcon = (e : UniRadioGroupChangeEvent) => {
+  const radioChangeIcon = (e) => {
     for (let i = 0; i < data.icon_enum.length; i++) {
       if (data.icon_enum[i].value === e.detail.value) {
         data.icon_current = i;
@@ -144,19 +125,19 @@
     }
   }
 
-  const change_image_boolean = (e : UniSwitchChangeEvent) => {
+  const change_image_boolean = (e) => {
     data.imageSelect = e.detail.value
   }
 
-  const change_mask_boolean = (e : UniSwitchChangeEvent) => {
+  const change_mask_boolean = (e) => {
     data.maskSelect = e.detail.value
   }
 
-  const sliderChange = (e : UniSliderChangeEvent) => {
+  const sliderChange = (e) => {
     data.intervalSelect = e.detail.value
   }
 
-  const radioChangePosition = (e : UniRadioGroupChangeEvent) => {
+  const radioChangePosition = (e) => {
     for (let i = 0; i < data.position_enum.length; i++) {
       if (data.position_enum[i].value === e.detail.value) {
         data.position_current = i;

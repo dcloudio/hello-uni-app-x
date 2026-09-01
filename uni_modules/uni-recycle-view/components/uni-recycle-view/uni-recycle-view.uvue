@@ -20,10 +20,7 @@
     <slot name="load-more"></slot>
   </scroll-view>
 </template>
-<script setup lang="ts">
-  import {
-    LayoutItem
-  } from '../../common/types.ts'
+<script setup lang="js">
   const props = defineProps({
     itemHeight: {
       type: Number,
@@ -31,8 +28,8 @@
       required: true
     },
     list: {
-      type: Array as PropType<any[]>,
-      default: [] as any[]
+      type: Array,
+      default: []
     },
     type: {
       type: String,
@@ -154,15 +151,11 @@
       props.list.length - renderItemCount.value
     );
   })
-  const items = computed<any[]>(() => {
+  const items = computed(() => {
     return props.list.slice(startIndex.value, Math.min(props.list.length, startIndex.value + renderItemCount.value))
   })
-  const layoutItems = ref<LayoutItem[]>([])
+  const layoutItems = ref([])
 
-  type ItemAndIndex = {
-    item : any,
-    index : number
-  }
   watch([items, startIndex], () => {
     if (layoutItems.value.length !== items.value.length) {
       layoutItems.value.splice(0, layoutItems.value.length)
@@ -171,13 +164,13 @@
           id: index,
           offset: (startIndex.value + index) * props.itemHeight,
           item
-        } as LayoutItem)
+        })
       })
     } else {
       // 仍存活的item仅更新offset，新生的item复用并更新死亡的item的layoutItem，注意id无论如何都不更新
       // TODO 当前方案在列表末尾向列表开头滚动时可能会命中if分支，导致所有item都触发更新
-      const newItems : ItemAndIndex[] = []
-      const aliveItems : ItemAndIndex[] = []
+      const newItems = []
+      const aliveItems = []
       for (let i = 0; i < items.value.length; i++) {
         const item = items.value[i]
         const layoutItemIndex = layoutItems.value.findIndex((layoutItem) => {
@@ -187,12 +180,12 @@
           aliveItems.push({
             item,
             index: i
-          } as ItemAndIndex)
+          })
         } else {
           newItems.push({
             item,
             index: i
-          } as ItemAndIndex)
+          })
         }
       }
       for (let i = 0; i < layoutItems.value.length; i++) {
@@ -201,9 +194,9 @@
           return aliveItem.item == layoutItem.item
         })
         if (aliveItemAndIndex != null) {
-          layoutItem.offset = (startIndex.value + aliveItemAndIndex!.index) * props.itemHeight
+          layoutItem.offset = (startIndex.value + aliveItemAndIndex.index) * props.itemHeight
         } else {
-          const newItemAndIndex = newItems.pop()!
+          const newItemAndIndex = newItems.pop()
           layoutItem.item = newItemAndIndex.item
           layoutItem.offset = (startIndex.value + newItemAndIndex.index) * props.itemHeight
         }
@@ -217,30 +210,30 @@
     immediate: true
   })
 
-  function onScroll(e : UniScrollEvent) {
+  function onScroll(e) {
     const _scrollTop = e.detail.scrollTop
     scrollTop.value = _scrollTop < 0 ? 0 : _scrollTop
     emit('scroll', e)
   }
-  function onScrollToLower(e : UniScrollToLowerEvent) {
+  function onScrollToLower(e) {
     emit('scrolltolower', e)
   }
-  function onScrollToUpper(e : UniScrollToUpperEvent) {
+  function onScrollToUpper(e) {
     emit('scrolltoupper', e)
   }
-  function onScrollEnd(e : UniScrollEvent) {
+  function onScrollEnd(e) {
     emit('scrollend', e)
   }
-  function onRefresherAbort(e : UniRefresherEvent) {
+  function onRefresherAbort(e) {
     emit('refresherabort', e)
   }
-  function onRefresherPulling(e : UniRefresherEvent) {
+  function onRefresherPulling(e) {
     emit('refresherpulling', e)
   }
-  function onRefresherRefresh(e : UniRefresherEvent) {
+  function onRefresherRefresh(e) {
     emit('refresherrefresh', e)
   }
-  function onRefresherRestore(e : UniRefresherEvent) {
+  function onRefresherRestore(e) {
     emit('refresherrestore', e)
   }
 </script>

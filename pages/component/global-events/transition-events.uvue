@@ -10,19 +10,16 @@
   <!-- #endif -->
 </template>
 
-<script setup lang="ts">
+<script setup lang="js">
 
-type DataType = {
-  onTransitionEndTriggr: boolean,
-}
 
 let times = 0
-let element: UniElement | null = null
+let element = null
 let isStart = false
 const buttonValue = ref("开启图片旋转")
 const data = reactive({
   onTransitionEndTriggr: false,
-} as DataType)
+})
 const isShow = ref(false)
 
 function switchBtn() {
@@ -32,16 +29,16 @@ function switchBtn() {
     }
     buttonValue.value = "关闭图片旋转"
     times = times + 1
-    element!.style.setProperty('transition-duration', '2000ms')
-    element!.style.setProperty('transform', 'rotate(' + times * 360 + 'deg)')
+    element.style.setProperty('transition-duration', '2000ms')
+    element.style.setProperty('transform', 'rotate(' + times * 360 + 'deg)')
     isStart = true
   } else {
     isStart = false
     times = 0
     data.onTransitionEndTriggr = false
     buttonValue.value = "开启图片旋转"
-    element!.style.setProperty('transition-duration', '0ms')
-    element!.style.setProperty('transform', 'rotate(0deg)')
+    element.style.setProperty('transition-duration', '0ms')
+    element.style.setProperty('transform', 'rotate(0deg)')
   }
 }
 
@@ -49,7 +46,7 @@ function onEnd() {
   console.log('transform transitionend')
   if (isStart) {
     times = times + 1
-    element!.style.setProperty('transform', 'rotate(' + times * 360 + 'deg)')
+    element.style.setProperty('transform', 'rotate(' + times * 360 + 'deg)')
     data.onTransitionEndTriggr = true
   }
 }
@@ -58,7 +55,7 @@ onReady(() => {
   // onReady中动态修改isShow是为了验证非蒸气模式下在安卓手机上子线程中创建节点可能会崩溃的问题，不具备代码参考性。
   // #ifdef APP-ANDROID && !VUE3-VAPOR
   class ThreadRunnable extends Runnable {
-    override run() {
+    run() {
       isShow.value = true
     }
   }

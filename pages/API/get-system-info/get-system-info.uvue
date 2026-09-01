@@ -35,18 +35,8 @@
   </scroll-view>
   <!-- #endif -->
 </template>
-<script setup lang="ts">
-  type Item = {
-    label : string,
-    value : string,
-  }
+<script setup lang="js">
 
-  type DataType = {
-    title: string;
-    items: Item[];
-    screenHeightAtReady: number;
-    jest_result: boolean;
-  }
 
   let globalScreenHeight = 0
   try {
@@ -58,10 +48,10 @@
 
   const data = reactive({
     title: 'getSystemInfo',
-    items: [] as Item[],
+    items: [],
     screenHeightAtReady: 0,
     jest_result: false,
-  } as DataType)
+  })
 
   onReady(() => {
     data.screenHeightAtReady = uni.getSystemInfoSync().screenHeight
@@ -71,11 +61,11 @@
   const getSystemInfo = () => {
     uni.getSystemInfo({
       success: (res) => {
-        data.items = [] as Item[];
+        data.items = [];
         const res_str = JSON.stringify(res);
         const res_obj = JSON.parseObject(res_str);
-        const res_map = res_obj!.toMap();
-        let keys = [] as string[]
+        const res_map = res_obj.toMap();
+        let keys = []
         res_map.forEach((_, key) => {
           keys.push(key);
         });
@@ -85,7 +75,7 @@
             const item = {
               label: key,
               value: "" + ((typeof value == "object") ? JSON.stringify(value) : value)
-            } as Item;
+            };
             data.items.push(item);
           }
         });
@@ -94,12 +84,12 @@
   }
 
   const getSystemInfoSync = () => {
-    data.items = [] as Item[];
+    data.items = [];
     const res = uni.getSystemInfoSync()
     const res_str = JSON.stringify(res);
     const res_obj = JSON.parseObject(res_str);
-    const res_map = res_obj!.toMap();
-    let keys = [] as string[]
+    const res_map = res_obj.toMap();
+    let keys = []
     res_map.forEach((_, key) => {
       keys.push(key);
     });
@@ -109,14 +99,14 @@
         const item = {
           label: key,
           value: "" + ((typeof value == "object") ? JSON.stringify(value) : value)
-        } as Item;
+        };
         data.items.push(item);
       }
     });
   }
 
   //自动化测试例专用
-  const jest_getSystemInfo = () : GetSystemInfoResult => {
+  const jest_getSystemInfo = () => {
     return uni.getSystemInfoSync();
   }
 

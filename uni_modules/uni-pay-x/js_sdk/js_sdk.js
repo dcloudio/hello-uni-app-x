@@ -1,15 +1,10 @@
 function checkPlatform() {
   // #ifdef WEB
-  type SystemInfo = {
-    win : boolean,
-    mac : boolean,
-    x11 : boolean
-  };
   let system = {
     win: false,
     mac: false,
     x11: false
-  } as SystemInfo;
+  };
   let p = navigator.platform;
   let ua = navigator.userAgent.toLowerCase();
   system.win = p.indexOf("Win") == 0;
@@ -56,14 +51,14 @@ function getH5Env() {
 }
 
 // json2的属性全部赋值给json1
-function objectAssign(json1 : UTSJSONObject, json2 : UTSJSONObject) : UTSJSONObject {
+function objectAssign(json1, json2) {
   for (let key in json2) {
     json1[key] = json2[key];
   }
   return json1;
 }
 
-function getWeixinCode() : Promise<string> {
+function getWeixinCode() {
   return new Promise((resolve, reject) => {
     // #ifdef MP-WEIXIN
     uni.login({
@@ -82,7 +77,7 @@ function getWeixinCode() : Promise<string> {
   })
 };
 
-function getAlipayCode() : Promise<string> {
+function getAlipayCode() {
   return new Promise((resolve, reject) => {
     // #ifdef MP-ALIPAY
     uni.login({

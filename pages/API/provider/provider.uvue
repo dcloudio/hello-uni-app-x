@@ -20,21 +20,8 @@
   <!-- #endif -->
 </template>
 
-<script setup lang="ts">
-  type ProviderItem = {
-    service : string,
-    name : string,
-    provider : string[],
-    providerObj : UniProvider[]
-  }
+<script setup lang="js">
 
-  type DataType = {
-    title: string;
-    flag: boolean;
-    serviceList: ProviderItem[];
-    providerIds: string[];
-    providerObjects: string[];
-  }
 
   const data = reactive({
     title: 'provider',
@@ -48,11 +35,11 @@
     //自动化测试使用
     providerIds: [],
     providerObjects: [],
-  } as DataType)
+  })
 
-  const updateProvider = (service : string, provider : string[] | null, uniProvider : UniProvider[]) => {
+  const updateProvider = (service, provider, uniProvider) => {
     //这里需要从新从serviceList 获取item，不能直接用forEach 里面的item，目前存在bug,后续会解决这个问题
-    const item : ProviderItem | null = data.serviceList.find((item : ProviderItem) : boolean => {
+    const item = data.serviceList.find((item) => {
       return item.service == service
     });
 
@@ -67,10 +54,10 @@
 
   const getProvider = () => {
     data.providerObjects = []
-    data.serviceList.forEach((item : ProviderItem) => {
+    data.serviceList.forEach((item) => {
       var provider = uni.getProviderSync({
         service: item.service,
-      } as GetProviderSyncOptions)
+      })
       provider.providerIds.forEach((value) => {
         data.providerIds.push(value)
       })

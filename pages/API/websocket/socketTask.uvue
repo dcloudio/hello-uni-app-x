@@ -32,24 +32,21 @@
   </view>
 </template>
 
-<script setup lang="ts">
+<script setup lang="js">
 
   const connected = ref(false)
   const connecting = ref(false)
-  const socketTask = ref(null as SocketTask | null)
+  const socketTask = ref(null)
   const msg = ref('')
   const platform = ref('')
 
-  type DataType = {
-    jest_result: number,
-  }
 
   //自动化测试例专用
   const data = reactive({
     jest_result: 0,
-  } as DataType)
+  })
 
-  const showMsg = computed(() : string => {
+  const showMsg = computed(() => {
     if (connected.value) {
       if (msg.value.length > 0) {
         return '收到消息：' + msg.value
@@ -75,16 +72,16 @@
     })
     socketTask.value = uni.connectSocket({
       url: 'wss://websocket.dcloud.net.cn',
-      success: (res : any) => {
+      success: (res) => {
         // 这里是接口调用成功的回调，不是连接成功的回调，请注意
         console.log('uni.connectSocket success', res)
       },
-      fail: (err : any) => {
+      fail: (err) => {
         // 这里是接口调用失败的回调，不是连接失败的回调，请注意
         console.log('uni.connectSocket fail', err)
       },
     })
-    socketTask.value?.onOpen((res : any) => {
+    socketTask.value?.onOpen((res) => {
       connecting.value = false
       connected.value = true
       uni.hideLoading()
@@ -94,7 +91,7 @@
       })
       console.log('onOpen', res)
     })
-    socketTask.value?.onError((err : any) => {
+    socketTask.value?.onError((err) => {
       connecting.value = false
       connected.value = false
       uni.hideLoading()
@@ -104,18 +101,18 @@
       })
       console.log('onError', err)
     })
-    socketTask.value?.onMessage((res : OnSocketMessageCallbackResult) => {
+    socketTask.value?.onMessage((res) => {
 		if(res.data instanceof ArrayBuffer){
 			var int8 = new Int8Array(res.data)
 			msg.value = int8.toString()
 			console.log('onMessage', res)
 		}else{
-			msg.value = res.data as string
+			msg.value = res.data
 			console.log('onMessage', res)
 		}
 
     })
-    socketTask.value?.onClose((res : any) => {
+    socketTask.value?.onClose((res) => {
       connected.value = false
       socketTask.value = null
       msg.value = ''
@@ -130,13 +127,13 @@
       parseInt(Math.random() * 10000 + '').toString()
     socketTask.value?.send({
       data,
-      success: (res : any) => {
+      success: (res) => {
         console.log(res)
       },
-      fail: (err : any) => {
+      fail: (err) => {
         console.log(err)
       },
-    } as SendSocketMessageOptions)
+    })
   }
   function sendArrayBuffer() {
     const data = new ArrayBuffer(2)
@@ -146,25 +143,25 @@
 
     socketTask.value?.send({
       data,
-      success: (res : any) => {
+      success: (res) => {
         console.log(res)
       },
-      fail: (err : any) => {
+      fail: (err) => {
         console.log(err)
       },
-    } as SendSocketMessageOptions)
+    })
   }
   function close() {
     socketTask.value?.close({
       code: 1000,
       reason: 'close reason from client',
-      success: (res : any) => {
+      success: (res) => {
         console.log('uni.closeSocket success', res)
       },
-      fail: (err : any) => {
+      fail: (err) => {
         console.log('uni.closeSocket fail', err)
       },
-    } as CloseSocketOptions)
+    })
   }
   //自动化测试例专用
   function jest_connectSocket() {
@@ -191,7 +188,7 @@
         fail: (_) => {
           data.jest_result = 0
         },
-      } as SendSocketMessageOptions)
+      })
     })
     socketTask.value?.onError((_) => {
       data.jest_result = 0;
@@ -199,7 +196,7 @@
   }
 
   onLoad(() => {
-    platform.value = uni.getDeviceInfo().platform as string
+    platform.value = uni.getDeviceInfo().platform
   })
   onUnload(() => {
     uni.hideLoading()
@@ -208,13 +205,13 @@
       task.close({
         code: 1000,
         reason: 'close reason from client',
-        success: (res : any) => {
+        success: (res) => {
           console.log('uni.closeSocket success', res)
         },
-        fail: (err : any) => {
+        fail: (err) => {
           console.log('uni.closeSocket fail', err)
         },
-      } as CloseSocketOptions)
+      })
     }
   })
 

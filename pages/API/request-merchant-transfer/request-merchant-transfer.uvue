@@ -13,14 +13,14 @@
   </view>
 </template>
 
-<script setup lang="ts">
-  const outTradeNo = ref<string>("")
-  const disabled = ref<boolean>(true)
-  const openid = ref<string>("")
+<script setup lang="js">
+  const outTradeNo = ref("")
+  const disabled = ref(true)
+  const openid = ref("")
 
-  const getBundleId = (): string | null => {
+  const getBundleId = () => {
     let baseInfo = uni.getAppBaseInfo();
-    let bundleId: string | null = null;
+    let bundleId = null;
     // #ifdef APP-ANDROID
     bundleId = baseInfo.packageName;
     // #endif
@@ -100,17 +100,17 @@
       },
       success: (res) => {
         uni.hideLoading();
-        let data = res.data as UTSJSONObject;
-        let errCode = data['errCode'] as number;
+        let data = res.data;
+        let errCode = data['errCode'];
         if (errCode != 0) {
           uni.showModal({
             title: "提示",
-            content: data['errMsg'] as string,
+            content: data['errMsg'],
             showCancel: false
           });
           return;
         }
-        let orderInfo = data["orderInfo"] as string;
+        let orderInfo = data["orderInfo"];
         console.log('orderInfo: ', orderInfo)
         // #ifdef MP-WEIXIN
         setTimeout(() => {
@@ -162,13 +162,13 @@
           bundleId
         },
         success: (res) => {
-          let data = res.data as UTSJSONObject;
+          let data = res.data;
           if (data['errCode'] != null && typeof data['errCode'] == "number" && data['errCode'] == 0) {
-            let options = data['options'] as UTSJSONObject;
+            let options = data['options'];
             uni.requestMerchantTransfer({
-              mchId: options['mchId'] as string,
-              appId: options['appId'] as string,
-              package: options['package'] as string,
+              mchId: options['mchId'],
+              appId: options['appId'],
+              package: options['package'],
               success: (res) => {
                 uni.hideLoading();
                 console.log('res: ', res)
@@ -196,7 +196,7 @@
             if (data['errMsg'] != null) {
               uni.showModal({
                 title: "提示",
-                content: data['errMsg'] as string,
+                content: data['errMsg'],
                 showCancel: false
               });
             }

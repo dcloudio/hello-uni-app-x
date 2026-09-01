@@ -24,7 +24,7 @@
   </view>
 </template>
 
-<script setup lang="ts">
+<script setup lang="js">
   let fpsString = ref("-/-ms")
   let ballSpeed = ref(3)
   let ballLayer = ref(3)
@@ -32,15 +32,15 @@
   let ballCount = ref(60)
 
   class Ball {
-    private width : number
-    private height : number
-    public x : number
-    public y : number
-    public vx : number
-    public vy : number
-    public radius : number = 5
+    width
+    height
+    x
+    y
+    vx
+    vy
+    radius = 5
 
-    constructor(w : number, h : number, x : number, y : number, vx : number, vy : number) {
+    constructor(w, h, x, y, vx, vy) {
       this.width = w
       this.height = h
       this.x = x
@@ -72,34 +72,34 @@
   }
 
   class BallAnimation {
-    private ctx : CanvasRenderingContext2D
-    private canvasContext : CanvasContext
-    private ballList : Array<Ball> = []
-    private _speed = 3
-    private _layer = 3
-    private _ballInlayer = 20
-    private runningFlag : boolean = false
+    ctx
+    canvasContext
+    ballList = []
+    _speed = 3
+    _layer = 3
+    _ballInlayer = 20
+    runningFlag = false
 
-    private _animateTaskId : number = 0
-    private frameCount = 0
-    private lastTime = 0
+    _animateTaskId = 0
+    frameCount = 0
+    lastTime = 0
 
-    private normalizePositiveCount(value : number) : number {
+    normalizePositiveCount(value) {
       return Math.max(1, value)
     }
 
-    constructor(canvasContext : CanvasContext) {
+    constructor(canvasContext) {
       this.canvasContext = canvasContext
-      this.ctx = canvasContext.getContext('2d') as CanvasRenderingContext2D
+      this.ctx = canvasContext.getContext('2d')
       this.initBall()
       this.ctx.fillStyle = '#007AFF'
     }
 
-    private getDistance(x : number, y : number) : number {
+    getDistance(x, y) {
       return Math.pow((Math.pow(x, 2) + Math.pow(y, 2)), 0.5)
     }
 
-    private initBall() {
+    initBall() {
       const canvasWidth = this.ctx.canvas.offsetWidth;
       const canvasHeight = this.ctx.canvas.offsetHeight;
       const twoPI = 2 * Math.PI;
@@ -118,36 +118,36 @@
       }
     }
 
-    private reset() {
+    reset() {
       this.ballList.length = 0
       this.initBall()
     }
 
-    public get speed() : number {
+    get speed() {
       return this._speed
     }
-    public set speed(value : number) {
+    set speed(value) {
       this._speed = this.normalizePositiveCount(value)
       this.reset()
     }
 
-    public get layer() : number {
+    get layer() {
       return this._layer
     }
-    public set layer(value : number) {
+    set layer(value) {
       this._layer = this.normalizePositiveCount(value)
       this.reset()
     }
 
-    public get inLayer() : number {
+    get inLayer() {
       return this._ballInlayer
     }
-    public set inLayer(value : number) {
+    set inLayer(value) {
       this._ballInlayer = this.normalizePositiveCount(value)
       this.reset()
     }
 
-    public animate() {
+    animate() {
       this.ctx.clearRect(0, 0, this.ctx.canvas.offsetWidth, this.ctx.canvas.offsetHeight)
       this.ballList.forEach((item) => {
         item.move()
@@ -160,13 +160,13 @@
       if (!this.runningFlag) {
         return
       }
-      this._animateTaskId = this.canvasContext.requestAnimationFrame((timestamp : number) => {
+      this._animateTaskId = this.canvasContext.requestAnimationFrame((timestamp) => {
         this.animate()
         this.updateFPS(timestamp)
       })
     }
 
-    updateFPS(timestamp : number) {
+    updateFPS(timestamp) {
       this.frameCount++
       if (timestamp - this.lastTime >= 1000) {
         const timeOfFrame = (1000 / this.frameCount)
@@ -188,13 +188,13 @@
     }
   }
 
-  let animation : BallAnimation | null = null
+  let animation = null
   onReady(() => {
     uni.createCanvasContextAsync({
       id: 'canvas',
       // component: this,
-      success: (context : CanvasContext) => {
-        const renderingContext = context.getContext('2d')!;
+      success: (context) => {
+        const renderingContext = context.getContext('2d');
         const canvas = renderingContext.canvas;
 
         const dpr = uni.getWindowInfo().pixelRatio;
@@ -208,31 +208,31 @@
     })
   })
 
-  let lessClick = (type : string) => {
+  let lessClick = (type) => {
     if (type == 'speed') {
-      animation!.speed--;
-      ballSpeed.value = animation!.speed
+      animation.speed--;
+      ballSpeed.value = animation.speed
     } else if (type == 'layer') {
-      animation!.layer -= 5;
-      ballLayer.value = animation!.layer
+      animation.layer -= 5;
+      ballLayer.value = animation.layer
     } else if (type == 'inLayer') {
-      animation!.inLayer -= 5;
-      ballInlayer.value = animation!.inLayer
+      animation.inLayer -= 5;
+      ballInlayer.value = animation.inLayer
     }
 
     ballCount.value = ballLayer.value * ballInlayer.value
   }
 
-  let plusClick = (type : string) => {
+  let plusClick = (type) => {
     if (type == 'speed') {
-      animation!.speed++;
-      ballSpeed.value = animation!.speed
+      animation.speed++;
+      ballSpeed.value = animation.speed
     } else if (type == 'layer') {
-      animation!.layer += 5;
-      ballLayer.value = animation!.layer
+      animation.layer += 5;
+      ballLayer.value = animation.layer
     } else if (type == 'inLayer') {
-      animation!.inLayer += 5;
-      ballInlayer.value = animation!.inLayer
+      animation.inLayer += 5;
+      ballInlayer.value = animation.inLayer
     }
 
     ballCount.value = ballLayer.value * ballInlayer.value

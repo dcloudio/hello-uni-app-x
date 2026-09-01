@@ -36,14 +36,14 @@
   </view>
 </template>
 
-<script setup lang="ts">
+<script setup lang="js">
   const connected = ref(false)
   const connecting = ref(false)
   const msg = ref('')
   const roomId = ref('')
   const platform = ref('')
 
-  const showMsg = computed(() : string => {
+  const showMsg = computed(() => {
     if (connected.value) {
       if (msg.value.length > 0) {
         return '收到消息：' + msg.value
@@ -56,20 +56,20 @@
   })
 
   onLoad(() => {
-    platform.value = uni.getDeviceInfo().platform as string
+    platform.value = uni.getDeviceInfo().platform
   })
 
   onUnload(() => {
     uni.closeSocket({
       code: 1000,
       reason: 'close reason from client',
-      success: (res : any) => {
+      success: (res) => {
         console.log('uni.closeSocket success', res)
       },
-      fail: (err : any) => {
+      fail: (err) => {
         console.log('uni.closeSocket fail', err)
       },
-    } as CloseSocketOptions)
+    })
     uni.hideLoading()
   })
 
@@ -91,11 +91,11 @@
         "test":"uniapp x"
       },
       protocols: null,
-      success: (res : any) => {
+      success: (res) => {
         // 这里是接口调用成功的回调，不是连接成功的回调，请注意
         console.log('uni.connectSocket success', res)
       },
-      fail: (err : any) => {
+      fail: (err) => {
         // 这里是接口调用失败的回调，不是连接失败的回调，请注意
         console.log('uni.connectSocket fail', err)
       },
@@ -128,7 +128,7 @@
         msg.value = int8.toString()
         console.log('onMessage', res)
       } else {
-        msg.value = res.data as string
+        msg.value = res.data
         console.log('onMessage', res)
       }
     })
@@ -146,26 +146,26 @@
         platform.value +
         ' : ' +
         parseInt((Math.random() * 10000).toString()).toString(),
-      success: (res : any) => {
+      success: (res) => {
         console.log(res)
       },
-      fail: (err : any) => {
+      fail: (err) => {
         console.log(err)
       },
-    } as SendSocketMessageOptions)
+    })
   }
 
   const close = () => {
     uni.closeSocket({
       code: 1000,
       reason: 'close reason from client',
-      success: (res : any) => {
+      success: (res) => {
         console.log('uni.closeSocket success', res)
       },
-      fail: (err : any) => {
+      fail: (err) => {
         console.log('uni.closeSocket fail', err)
       },
-    } as CloseSocketOptions)
+    })
   }
 
   const goSocketTask = () => {

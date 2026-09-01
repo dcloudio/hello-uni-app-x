@@ -40,24 +40,9 @@
   <!-- #endif -->
 </template>
 
-<script setup lang="ts">
-  import { ItemType } from '@/components/enum-data/enum-data-types';
+<script setup lang="js">
 
-  type DataType = {
-    mode : string,
-    currentCaseIndex : number,
-    caseName : string,
-    caseDescription : string,
-    textColor : string,
-    textBackgroundColor : string
-  }
 
-  type HighlightCase = {
-    name : string,
-    description : string,
-    textColor : string,
-    textBackgroundColor : string
-  }
 
   const highlightBackgroundColor = '#33B5E566'
   const highlightHandleColor = '#4285F4FF'
@@ -127,10 +112,10 @@
       textColor: contrastTextColor,
       textBackgroundColor: contrastTextBackgroundColor
     }
-  ] as HighlightCase[]
+  ]
 
   const modeItems = ['web', 'native']
-  const modeItemTypes = ref([{ 'value': 0, 'name': 'web', 'checked': true }, { 'value': 1, 'name': 'native' }] as ItemType[])
+  const modeItemTypes = ref([{ 'value': 0, 'name': 'web', 'checked': true }, { 'value': 1, 'name': 'native' }])
 
   const data = reactive({
     mode: 'web',
@@ -139,17 +124,17 @@
     caseDescription: highlightCases[0].description,
     textColor: highlightCases[0].textColor,
     textBackgroundColor: highlightCases[0].textBackgroundColor
-  } as DataType)
+  })
 
   const htmlString = ref('')
 
-  watch(() : string => data.mode, (mode : string) : void => {
-    modeItemTypes.value.forEach((item : ItemType) : void => {
+  watch(() => data.mode, (mode) => {
+    modeItemTypes.value.forEach((item) => {
       item.checked = item.name == mode
     })
   })
 
-  function buildHtml() : string {
+  function buildHtml() {
     const targetStyle = 'color: ' + data.textColor + '; background-color: ' + data.textBackgroundColor + ';'
     const highlightBackgroundStyle = 'color: #202124FF; background-color: ' + highlightBackgroundColor + ';'
     const highlightHandleStyle = 'color: #FFFFFF; background-color: ' + highlightHandleColor + ';'
@@ -166,7 +151,7 @@
     htmlString.value = buildHtml()
   }
 
-  function setCase(index : number) {
+  function setCase(index) {
     if (index < 0 || index >= highlightCases.length) {
       return
     }
@@ -179,7 +164,7 @@
     updateHtmlString()
   }
 
-  function onModeChange(value : number) {
+  function onModeChange(value) {
     data.mode = modeItems[value]
   }
 

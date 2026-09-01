@@ -39,49 +39,31 @@
   </view>
 </template>
 
-<script setup lang="ts">
+<script setup lang="js">
   /**
    * @description: 支持发送消息后展示流式回复内容，并在聊天过程中切换纯文本和富文本消息的聊天页面。
    * @logic: 页面维护倒序消息列表，用户输入并发送消息后插入自己的消息，再通过模拟流式输出逐段更新机器人回复内容。
    * @optimization: 通过复用同一个回复消息项并逐步更新其内容，避免每次流式输出都新增整条消息，减少列表重排次数。
    */
   import richTextMsg from './rich-text-msg.uvue'
-  import type { TextNode, ElementNode, RichNode, RichNodes } from './types.ts'
 
-  type Nodes = RichNodes
-  type MessageItem = {
-    id : number;
-    avatar : string;
-    self : boolean;
-    content : string | Nodes;
-    type : string;
-    height : number;
-  }
   // 自动化测试使用
-  type AutoTest = {
-    done : boolean;
-    waitNode1:boolean;
-    waitNode2:boolean;
-    waitNode3:boolean;
-    waitNode4:boolean;
-    waitNode5:boolean;
-  }
 
-  const messageView = ref<UniElement | null>(null)
-  const bottom = ref<UniElement | null>(null)
+  const messageView = ref(null)
+  const bottom = ref(null)
   const avatarWidth = ref(38)
   let scrollTop = 0
   const message = ref('')
   const showBottom = ref(false)
   const load = ref(false)
-  const messageList = ref<MessageItem[]>([])
+  const messageList = ref([])
   const maxKeyboardHeight = ref(0)
   const keyboardIsShow = ref(false)
   const isAndroid = ref(uni.getSystemInfoSync().platform == 'android')
   const isUserScrolling = ref(false)
-  let scrollEndTimer : number = -1
+  let scrollEndTimer = -1
   // 自动化测试使用，在不同节点截图
-  let autoTest = reactive<AutoTest>({
+  let autoTest = reactive({
     done:false,
     waitNode1:false,
     waitNode2:false,
@@ -90,7 +72,7 @@
     waitNode5:false,
   })
 
-  const screenWidth = computed(() : number => {
+  const screenWidth = computed(() => {
     return 1080
   })
   const clearData = () => {
@@ -99,7 +81,7 @@
     }
   }
 
-  const listItemLongPress = (index : number) => {
+  const listItemLongPress = (index) => {
     uni.showToast({
       title: '触发长按:' + index,
       position: "bottom"
@@ -119,13 +101,13 @@
           self: true,
           content: '这是一些占位消息',
           height: 0
-        } as MessageItem
+        }
         messageList.value.push(item)
       }
     }, 800)
   }
   const getMessage = () => {
-    let idList : number[] = []
+    let idList = []
     for (let index = 0; index < 20; index++) {
       let item = {
         id: index,
@@ -134,7 +116,7 @@
         self: false,
         content: `这是一条消息${index}`,
         height: 0
-      } as MessageItem
+      }
       messageList.value.push(item)
       idList.push(item.id)
     }
@@ -144,7 +126,7 @@
     keyboardIsShow.value = false
   }
 
-  function sleep(ms : number) : Promise<void> {
+  function sleep(ms) {
     return new Promise((resolve) => {
       setTimeout(() => resolve(), ms)
     })
@@ -163,7 +145,7 @@
     scrollEndTimer = setTimeout(() => {
       isUserScrolling.value = false
       scrollEndTimer = -1
-    }, 600) as number
+    }, 600)
   }
 
   function onListScroll() {
@@ -180,17 +162,16 @@
   }
 
   /** demo：模拟“发送成功” */
-  async function mockSendSuccess() : Promise<void> {
+  async function mockSendSuccess() {
     await sleep(250)
   }
 
   /** 列表项：text + 是否加粗；与 SegmentInput 统一用 bold 表示加粗 */
-  type ListItemInput = { text : string; bold? : boolean }
 
   async function demoStreamRichText() {
     // content 由 rootTail 组成，发送成功后只对 content 增加节点
-    let rootTail : RichNode[] = [] as RichNode[]
-    let content : Nodes = rootTail
+    let rootTail = []
+    let content = rootTail
 
     let item = {
       id: Date.now(),
@@ -199,35 +180,35 @@
       type: 'rich-text',
       content: content,
       height: 0
-    } as MessageItem
+    }
     messageList.value.unshift(item)
     item = messageList.value[0]
     await mockSendSuccess()
 
     function rebuildAndFlush() {
-      content = [...rootTail] as Nodes
+      content = [...rootTail]
       item.content = content
-      messageList.value = messageList.value.slice() as MessageItem[]
+      messageList.value = messageList.value.slice()
     }
 
     /** 在 rootTail 末尾追加一个块级节点并逐字打出 text */
-    async function typeBlock(tagName : string, text : string, charDelay = 60) {
-      rootTail = [...rootTail, { name: tagName, children: [{ type: 'text', text: '' } as TextNode] as Nodes } as ElementNode] as Nodes
+    async function typeBlock(tagName, text, charDelay = 60) {
+      rootTail = [...rootTail, { name: tagName, children: [{ type: 'text', text: '' }] }]
       rebuildAndFlush()
       for (let i = 0; i < text.length; i++) {
         await waitUntilNotScrolling()
         const buf = text.substring(0, i + 1)
-        rootTail = [...rootTail.slice(0, -1), { name: tagName, children: [{ type: 'text', text: buf } as TextNode] as Nodes } as ElementNode] as Nodes
+        rootTail = [...rootTail.slice(0, -1), { name: tagName, children: [{ type: 'text', text: buf }] }]
         rebuildAndFlush()
         await sleep(charDelay)
       }
     }
 
     /** 类型守卫：判断是否为 ElementNode */
-    function isElementNode(node : RichNode) : boolean {
+    function isElementNode(node) {
       if (typeof node === 'string') return false
       try {
-        const en = node as ElementNode
+        const en = node
         return en.name != null
       } catch {
         return false
@@ -235,90 +216,89 @@
     }
 
     /** 段落内多段（纯文本 / strong / i / code / a），每段逐字打出；加粗与 ListItemInput 统一用 bold */
-    type SegmentInput = { text : string; bold? : boolean; i? : boolean; code? : boolean; href? : string }
-    async function typeBlockMixed(tagName : string, segments : SegmentInput[], charDelay = 60) {
-      const emptyNodes : RichNode[] = [] as RichNode[]
-      rootTail = [...rootTail, { name: tagName, children: emptyNodes } as ElementNode] as Nodes
+    async function typeBlockMixed(tagName, segments, charDelay = 60) {
+      const emptyNodes = []
+      rootTail = [...rootTail, { name: tagName, children: emptyNodes }]
       rebuildAndFlush()
-      let children : RichNode[] = [] as RichNode[]
+      let children = []
       for (let s = 0; s < segments.length; s++) {
         const seg = segments[s]
         for (let c = 0; c < seg.text.length; c++) {
           await waitUntilNotScrolling()
           const buf = seg.text.substring(0, c + 1)
-          const tn = { type: 'text', text: buf } as TextNode
-          const inner : Nodes = [tn] as Nodes
-          let node : ElementNode | TextNode = tn
+          const tn = { type: 'text', text: buf }
+          const inner = [tn]
+          let node = tn
           if (seg.href != null) {
-            const attrs = new Map<string, string>()
-            attrs.set('href', seg.href!)
-            node = { name: 'a', attrs: attrs, children: inner } as ElementNode
+            const attrs = new Map()
+            attrs.set('href', seg.href)
+            node = { name: 'a', attrs: attrs, children: inner }
           } else if (seg.bold == true) {
-            node = { name: 'strong', children: inner } as ElementNode
+            node = { name: 'strong', children: inner }
           } else if (seg.i == true) {
-            node = { name: 'i', children: inner } as ElementNode
+            node = { name: 'i', children: inner }
           } else if (seg.code == true) {
-            node = { name: 'code', children: inner } as ElementNode
+            node = { name: 'code', children: inner }
           }
-          const segNodes : Nodes = [node] as Nodes
-          rootTail = [...rootTail.slice(0, -1), { name: tagName, children: [...children, ...segNodes] as Nodes } as ElementNode] as Nodes
+          const segNodes = [node]
+          rootTail = [...rootTail.slice(0, -1), { name: tagName, children: [...children, ...segNodes] }]
           rebuildAndFlush()
           await sleep(charDelay)
         }
-        const fullTn = { type: 'text', text: seg.text } as TextNode
-        const fullInner : Nodes = [fullTn] as Nodes
-        let fullNode : RichNode = fullTn
+        const fullTn = { type: 'text', text: seg.text }
+        const fullInner = [fullTn]
+        let fullNode = fullTn
         if (seg.href != null) {
-          const attrs = new Map<string, string>()
-          attrs.set('href', seg.href!)
-          fullNode = { name: 'a', attrs: attrs, children: fullInner } as ElementNode
+          const attrs = new Map()
+          attrs.set('href', seg.href)
+          fullNode = { name: 'a', attrs: attrs, children: fullInner }
         } else if (seg.bold == true) {
-          fullNode = { name: 'strong', children: fullInner } as ElementNode
+          fullNode = { name: 'strong', children: fullInner }
         } else if (seg.i == true) {
-          fullNode = { name: 'i', children: fullInner } as ElementNode
+          fullNode = { name: 'i', children: fullInner }
         } else if (seg.code == true) {
-          fullNode = { name: 'code', children: fullInner } as ElementNode
+          fullNode = { name: 'code', children: fullInner }
         }
-        children = [...children, fullNode] as Nodes
-        rootTail = [...rootTail.slice(0, -1), { name: tagName, children: children } as ElementNode] as Nodes
+        children = [...children, fullNode]
+        rootTail = [...rootTail.slice(0, -1), { name: tagName, children: children }]
         rebuildAndFlush()
       }
     }
 
     // 列表项支持 { text, bold }，逐字打出，bold 时包在 strong 里
-    async function typeList(listName : string, items : ListItemInput[], charDelay = 60, itemDelay = 160) {
+    async function typeList(listName, items, charDelay = 60, itemDelay = 160) {
       const listIndex = rootTail.length
-      let listChildren : RichNode[] = [] as RichNode[]
-      rootTail = [...rootTail, { name: listName, children: listChildren } as ElementNode] as Nodes
+      let listChildren = []
+      rootTail = [...rootTail, { name: listName, children: listChildren }]
       rebuildAndFlush()
 
       for (let i = 0; i < items.length; i++) {
         await waitUntilNotScrolling()
         const it = items[i]
-        const emptyChildren : RichNode[] = [] as RichNode[]
-        let liNode : ElementNode = { name: 'li', children: emptyChildren }
-        listChildren = [...listChildren, liNode] as Nodes
+        const emptyChildren = []
+        let liNode = { name: 'li', children: emptyChildren }
+        listChildren = [...listChildren, liNode]
         rootTail = [
           ...rootTail.slice(0, listIndex),
-          { name: listName, children: listChildren } as ElementNode,
+          { name: listName, children: listChildren },
           ...rootTail.slice(listIndex + 1)
-        ] as Nodes
+        ]
         rebuildAndFlush()
 
         let buf = ''
         for (let c = 0; c < it.text.length; c++) {
           await waitUntilNotScrolling()
           buf = buf + it.text.substring(c, c + 1)
-          const inner : Nodes = it.bold == true
-            ? [{ name: 'strong', children: [{ type: 'text', text: buf } as TextNode] as Nodes } as ElementNode] as Nodes
-            : [{ type: 'text', text: buf } as TextNode] as Nodes
+          const inner = it.bold == true
+            ? [{ name: 'strong', children: [{ type: 'text', text: buf }] }]
+            : [{ type: 'text', text: buf }]
           liNode = { name: 'li', children: inner }
-          listChildren = [...listChildren.slice(0, listChildren.length - 1), liNode] as Nodes
+          listChildren = [...listChildren.slice(0, listChildren.length - 1), liNode]
           rootTail = [
             ...rootTail.slice(0, listIndex),
-            { name: listName, children: listChildren } as ElementNode,
+            { name: listName, children: listChildren },
             ...rootTail.slice(listIndex + 1)
-          ] as Nodes
+          ]
           rebuildAndFlush()
           await sleep(charDelay)
         }
@@ -329,30 +309,30 @@
     // 完整项目样例请参考 uni-ai x，末尾链接用 a 标签以在 rich-text-msg 中可点击，整段逐字出
     await typeBlockMixed('p', [
       { text: '完整项目样例请参考 uni-ai x，地址：' }
-    ] as SegmentInput[], 60)
+    ], 60)
     // 自动化测试例使用
     autoTest.waitNode1 = true
     // 换行
-    rootTail = [...rootTail, { name: 'br' } as ElementNode] as Nodes
+    rootTail = [...rootTail, { name: 'br' }]
     rebuildAndFlush()
     await sleep(180)
 
     await typeBlockMixed('p', [
       { text: 'https://ext.dcloud.net.cn/plugin?id=23902', href: 'https://ext.dcloud.net.cn/plugin?id=23902' }
-    ] as SegmentInput[], 60)
-    rootTail = [...rootTail, { name: 'br' } as ElementNode] as Nodes
+    ], 60)
+    rootTail = [...rootTail, { name: 'br' }]
     rebuildAndFlush()
     await sleep(180)
     // 1）由简到繁：先不同大小的标题，逐字出
     await typeBlock('h1', '大标题', 60)
-    rootTail = [...rootTail, { name: 'br' } as ElementNode] as Nodes
+    rootTail = [...rootTail, { name: 'br' }]
     rebuildAndFlush()
     await sleep(180)
     // 自动化测试例使用
     autoTest.waitNode2 = true
 
     await typeBlock('h2', '中标题', 60)
-    rootTail = [...rootTail, { name: 'br' } as ElementNode] as Nodes
+    rootTail = [...rootTail, { name: 'br' }]
     rebuildAndFlush()
     await sleep(180)
     await typeBlock('h3', '小标题', 60)
@@ -360,7 +340,7 @@
 
     // 2）段落，逐字出
     await sleep(220)
-    rootTail = [...rootTail, { name: 'br' } as ElementNode] as Nodes
+    rootTail = [...rootTail, { name: 'br' }]
     rebuildAndFlush()
     await sleep(180)
     await typeBlock('p', '这是段落文字。', 60)
@@ -369,7 +349,7 @@
 
     // 3）加粗斜体，逐字出
     await sleep(220)
-    rootTail = [...rootTail, { name: 'br' } as ElementNode] as Nodes
+    rootTail = [...rootTail, { name: 'br' }]
     rebuildAndFlush()
     await sleep(180)
     await typeBlockMixed('p', [
@@ -378,13 +358,13 @@
       { text: ' 和 ' },
       { text: '斜体', i: true },
       { text: ' 的示例。' }
-    ] as SegmentInput[], 60)
+    ], 60)
     // 自动化测试例使用
     autoTest.waitNode4 = true
 
     // 4）无序列表（其中一项加粗），标题逐字出
     await sleep(220)
-    rootTail = [...rootTail, { name: 'br' } as ElementNode] as Nodes
+    rootTail = [...rootTail, { name: 'br' }]
     rebuildAndFlush()
     await sleep(180)
     await typeBlock('p', '无序列表：', 60)
@@ -393,13 +373,13 @@
       { text: '苹果' },
       { text: '香蕉（加粗）', bold: true },
       { text: '橙子' }
-    ] as ListItemInput[], 70, 180)
+    ], 70, 180)
     // 自动化测试例使用
     autoTest.waitNode5 = true
 
     // 5）有序列表（其中一项加粗），标题逐字出
     await sleep(220)
-    rootTail = [...rootTail, { name: 'br' } as ElementNode] as Nodes
+    rootTail = [...rootTail, { name: 'br' }]
     rebuildAndFlush()
     await sleep(180)
     await typeBlock('p', '有序列表：', 60)
@@ -408,23 +388,23 @@
       { text: '第一步' },
       { text: '第二步（加粗）', bold: true },
       { text: '第三步' }
-    ] as ListItemInput[], 70, 180)
+    ], 70, 180)
 
     // 6）链接与行内代码、引用，全部逐字出
     await sleep(220)
-    rootTail = [...rootTail, { name: 'br' } as ElementNode] as Nodes
+    rootTail = [...rootTail, { name: 'br' }]
     rebuildAndFlush()
     await sleep(180)
     await typeBlockMixed('p', [
       { text: '链接：' },
       { text: 'uni-app 官网', href: 'https://uniapp.dcloud.net.cn' }
-    ] as SegmentInput[], 60)
+    ], 60)
     await sleep(180)
     await typeBlockMixed('p', [
       { text: '行内代码 ' },
       { text: 'const x = 1', code: true },
       { text: '。' }
-    ] as SegmentInput[], 60)
+    ], 60)
     await sleep(180)
     await typeBlock('blockquote', '这是一段引用。', 60)
     //仅供测试例使用
@@ -444,7 +424,7 @@
       type: 'text',
       content: content,
       height: 0
-    } as MessageItem
+    }
     messageList.value.unshift(item)
     message.value = ''
     setTimeout(() => {
@@ -456,7 +436,7 @@
   //   demoStreamRichText()
   // }, 1000)
 
-  function onKeyboardheightchange(e: UniInputKeyboardHeightChangeEvent) {
+  function onKeyboardheightchange(e) {
     if (e.detail.height > maxKeyboardHeight.value) {
       maxKeyboardHeight.value = e.detail.height
     }

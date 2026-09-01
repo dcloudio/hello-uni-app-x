@@ -18,21 +18,11 @@
   </scroll-view>
   <!-- #endif -->
 </template>
-<script setup lang="ts">
+<script setup lang="js">
   // #ifdef APP-ANDROID || APP-IOS || APP-HARMONY
-  import {
-    testInovkeDownloadFile,
-    CommonOptions
-  } from '@/uni_modules/test-invoke-network-api'
+  import { testInovkeDownloadFile } from '@/uni_modules/test-invoke-network-api'
   // #endif
 
-  type DataType = {
-    title: string;
-    imageSrc: string;
-    task: DownloadTask | null;
-    jest_result: boolean;
-    jest_callback_triggred: boolean;
-  }
 
   const data = reactive({
     title: 'downloadFile',
@@ -41,7 +31,7 @@
     //自动化测试例专用
     jest_result: false,
     jest_callback_triggred: false
-  } as DataType)
+  })
 
   onUnload(() => {
     // data.imageSrc = '';
@@ -126,7 +116,7 @@
     });
   }
 
-  const jest_cookie_download = (needCookie : boolean) => {
+  const jest_cookie_download = (needCookie) => {
     data.task = uni.downloadFile({
       url: "https://request.dcloud.net.cn/api/http/header/download",
       success: () => {
@@ -181,15 +171,15 @@
   const jest_uts_module_invoked = () => {
     // #ifdef APP-ANDROID || APP-IOS || APP-HARMONY
     testInovkeDownloadFile({
-      success: (res : any) => {
+      success: (res) => {
         data.jest_result = true
         data.jest_callback_triggred = true
       },
-      fail: (err : any) => {
+      fail: (err) => {
         data.jest_result = false
         data.jest_callback_triggred = true
       }
-    } as CommonOptions)
+    })
     // #endif
   }
 

@@ -12,21 +12,17 @@
   </view>
 </template>
 
-<script setup lang="ts">
+<script setup lang="js">
 
-type AudioPath = {
-  description : string
-  src : string
-}
 
 const title = ref('audio-path')
 const playIndex = ref(0)
 const isPlaying = ref(false)
 // #ifdef APP
-const nativePath = ref(uni.env.CACHE_PATH + 'uni-audio/test/test.mp3' as string)
+const nativePath = ref(uni.env.CACHE_PATH + 'uni-audio/test/test.mp3')
 // sdcardPath: 'sdcard/uni-audio/test.mp3',
 // #endif
-const _audioContext = ref(null as InnerAudioContext | null)
+const _audioContext = ref(null)
 const supportPaths = ref([
   {
     description: '本地路径：/static方式',
@@ -54,14 +50,14 @@ const supportPaths = ref([
     description: '错误路径',
     src: '../static/test-audio/ForElise22.mp3'
   },
-] as Array<AudioPath>)
+])
 
 function pause() {
-  _audioContext.value!.pause();
+  _audioContext.value.pause();
   isPlaying.value = false;
 }
 
-function play(audioUrl : string, index : number) {
+function play(audioUrl, index) {
   console.log(index, audioUrl);
   if (isPlaying.value && playIndex.value == index) {
     pause();
@@ -74,21 +70,21 @@ function play(audioUrl : string, index : number) {
   // #endif
 
   playIndex.value = index
-  _audioContext.value!.src = audioUrl;
-  _audioContext.value!.play();
+  _audioContext.value.src = audioUrl;
+  _audioContext.value.play();
   isPlaying.value = true;
 }
 
 onReady(() => {
   _audioContext.value = uni.createInnerAudioContext();
-  _audioContext.value!.onPlay(() => {
+  _audioContext.value.onPlay(() => {
     console.log('开始播放');
   });
-  _audioContext.value!.onEnded(() => {
+  _audioContext.value.onEnded(() => {
     console.log('播放结束');
     isPlaying.value = false;
   });
-  _audioContext.value!.onError((err) => {
+  _audioContext.value.onError((err) => {
     isPlaying.value = false;
     console.log('err', err);
   });
@@ -130,7 +126,7 @@ onReady(() => {
 onUnload(() => {
   if (_audioContext.value != null) {
     pause();
-    _audioContext.value!.destroy()
+    _audioContext.value.destroy()
   }
 })
 </script>

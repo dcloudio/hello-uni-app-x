@@ -151,84 +151,9 @@
   </view>
 </template>
 
-<script setup lang="ts">
-  import { ItemType } from '@/components/enum-data/enum-data-types';
+<script setup lang="js">
 
-  type RectType = {
-    x: number;
-    y: number;
-    width: number;
-    height: number;
-  }
 
-  type DataType = {
-    videoContext: VideoContext | null;
-    // 属性
-    src: string;
-    autoplay: boolean;
-    loop: boolean;
-    muted: boolean;
-    initialTime: number;
-    duration: number;
-    controls: boolean;
-    danmuList: Array<Danmu>;
-    danmuBtn: boolean;
-    enableDanmu: boolean;
-    pageGesture: boolean;
-    direction: number;
-    directionItemTypes: ItemType[];
-    directionItems: number[];
-    showProgress: boolean;
-    showFullscreenBtn: boolean;
-    showPlayBtn: boolean;
-    showCenterPlayBtn: boolean;
-    showLoading: boolean;
-    enableProgressGesture: boolean;
-    objectFit: string;
-    objectFitItemTypes: ItemType[];
-    objectFitItems: string[];
-    poster: string;
-    showMuteBtn: boolean;
-    title: string;
-    enablePlayGesture: boolean;
-    vslideGesture: boolean;
-    vslideGestureInFullscreen: boolean;
-    httpCache: boolean;
-    header: UTSJSONObject;
-    // API
-    pos: number;
-    requestFullScreenOptions: RequestFullScreenOptions | null;
-    danmu: Danmu;
-    rate: number;
-    rateItemTypes: ItemType[];
-    rateItems: number[];
-    subCompEnable: boolean;
-    subCompControlsEnable: boolean;
-    subCompShow: boolean;
-    subCompControlsShow: boolean;
-    isFullscreen: boolean;
-    curPos: number;
-    endPos: number;
-    // 自动化测试
-    autoTest: boolean;
-    isPlaying: boolean;
-    isPause: boolean;
-    isError: boolean;
-    eventPlay: UTSJSONObject | null;
-    eventPause: UTSJSONObject | null;
-    eventEnded: UTSJSONObject | null;
-    eventTimeupdate: UTSJSONObject | null;
-    eventFullscreenchange: UTSJSONObject | null;
-    eventWaiting: UTSJSONObject | null;
-    eventError: UTSJSONObject | null;
-    eventProgress: UTSJSONObject | null;
-    eventFullscreenclick: UTSJSONObject | null;
-    eventControlstoggle: UTSJSONObject | null;
-    eventParentTouchstart: UTSJSONObject | null;
-    eventParentTouchmove: UTSJSONObject | null;
-    eventParentTouchend: UTSJSONObject | null;
-    dialogPageVideo: UniPage | null;
-  }
 
   const ICON_PLAY = '\uea24';
   const ICON_PAUSH = '\uea25';
@@ -334,7 +259,7 @@
     eventParentTouchmove: null,
     eventParentTouchend: null,
     dialogPageVideo: null
-  } as DataType)
+  })
 
   onReady(() => {
     data.videoContext = uni.createVideoContext('video');
@@ -365,7 +290,7 @@
     })
   }
 
-  const getDialogPageVideoFullscreenBtnRect = (): DOMRect | null => {
+  const getDialogPageVideoFullscreenBtnRect = () => {
     return data.dialogPageVideo?.getElementById('fullscreen-btn')?.getBoundingClientRect() ?? null;
   }
 
@@ -375,12 +300,12 @@
     data.videoContext?.play();
   }
 
-  const seek = (pos : number) => {
+  const seek = (pos) => {
     console.log("seek -> " + pos);
     data.videoContext?.seek(pos);
   }
 
-  const onSeekInput = (event : UniInputEvent) => {
+  const onSeekInput = (event) => {
     data.pos = parseInt(event.detail.value);
   }
 
@@ -424,10 +349,10 @@
     }
   }
 
-  const onSendDanmuInput = (event : UniInputEvent) => {
-    let json = JSON.parse<Danmu>(event.detail.value)
+  const onSendDanmuInput = (event) => {
+    let json = JSON.parse(event.detail.value)
     if (json == null) return;
-    data.danmu = json as Danmu;
+    data.danmu = json;
   }
 
   const playbackRate = () => {
@@ -435,7 +360,7 @@
     data.videoContext?.playbackRate(data.rate);
   }
 
-  const onPlaybackRateChange = (value : number) => {
+  const onPlaybackRateChange = (value) => {
     data.rate = data.rateItems[value];
   }
 
@@ -475,15 +400,15 @@
     seek(posValue);
   }
 
-  const onSendDanmuConfirm = (event : UniInputConfirmEvent) => {
+  const onSendDanmuConfirm = (event) => {
     data.videoContext?.sendDanmu({
       text: event.detail.value,
       color: '#ff0000'
-    } as Danmu);
+    });
   }
 
-  const onSendDanmuKeyboardHeightChange = (event : UniInputKeyboardHeightChangeEvent) => {
-    const element = uni.getElementById('input-send-danmu') as UniElement;
+  const onSendDanmuKeyboardHeightChange = (event) => {
+    const element = uni.getElementById('input-send-danmu');
     if (event.detail.height.toInt() == 0) {
       element.style.setProperty('bottom', '50px');
     } else {
@@ -491,160 +416,160 @@
     }
   }
 
-  const onSendDanmuBlur = (_ : UniInputBlurEvent) => {
-    (uni.getElementById('input-send-danmu') as UniElement).style.setProperty('bottom', '50px');
+  const onSendDanmuBlur = (_) => {
+    (uni.getElementById('input-send-danmu')).style.setProperty('bottom', '50px');
   }
 
   // 属性
-  const onSrcComfirm = (event : UniInputConfirmEvent) => {
+  const onSrcComfirm = (event) => {
     let value = event.detail.value;
     if (value == '') return;
     data.src = value;
     console.log("src -> " + data.src)
   }
 
-  const onAutoplayChange = (value : boolean) => {
+  const onAutoplayChange = (value) => {
     data.autoplay = value;
     console.log("autoplay -> " + data.autoplay)
   }
 
-  const onLoopChange = (value : boolean) => {
+  const onLoopChange = (value) => {
     data.loop = value;
     console.log("loop -> " + data.loop)
   }
 
-  const onMutedChange = (value : boolean) => {
+  const onMutedChange = (value) => {
     data.muted = value;
     console.log("muted -> " + data.muted)
   }
 
-  const onInitialTimeComfirm = (event : UniInputConfirmEvent) => {
+  const onInitialTimeComfirm = (event) => {
     let value = parseInt(event.detail.value)
     if (isNaN(value)) value = 0;
     data.initialTime = value;
     console.log("initialTime -> " + data.initialTime)
   }
 
-  const onDurationComfirm = (event : UniInputConfirmEvent) => {
+  const onDurationComfirm = (event) => {
     let value = parseInt(event.detail.value)
     if (isNaN(value)) value = 0;
     data.duration = value;
     console.log("duration -> " + data.duration)
   }
 
-  const onControlsChange = (value : boolean) => {
+  const onControlsChange = (value) => {
     data.controls = value;
     console.log("controls -> " + data.controls)
   }
 
-  const onEnableDanmuChange = (value : boolean) => {
+  const onEnableDanmuChange = (value) => {
     data.enableDanmu = value;
     console.log("enableDanmu -> " + data.enableDanmu)
   }
 
-  const onDanmuBtnChange = (value : boolean) => {
+  const onDanmuBtnChange = (value) => {
     data.danmuBtn = value;
     console.log("danmuBtn -> " + data.danmuBtn)
   }
 
-  const onPageGestureChange = (value : boolean) => {
+  const onPageGestureChange = (value) => {
     data.pageGesture = value;
     console.log("pageGesture -> " + data.pageGesture)
   }
 
-  const onRequestFullScreenDirectionChange = (value : number) => {
+  const onRequestFullScreenDirectionChange = (value) => {
     let directionValue = data.directionItems[value];
     data.requestFullScreenOptions = {
       direction: directionValue
-    } as RequestFullScreenOptions;
+    };
   }
 
-  const onShowProgressChange = (value : boolean) => {
+  const onShowProgressChange = (value) => {
     data.showProgress = value;
     console.log("showProgress -> " + data.showProgress)
   }
 
-  const onShowFullscreenBtnChange = (value : boolean) => {
+  const onShowFullscreenBtnChange = (value) => {
     data.showFullscreenBtn = value;
     console.log("showFullscreenBtn -> " + data.showFullscreenBtn)
   }
 
-  const onShowPlayBtnChange = (value : boolean) => {
+  const onShowPlayBtnChange = (value) => {
     data.showPlayBtn = value;
     console.log("showPlayBtn -> " + data.showPlayBtn)
   }
 
-  const onShowCenterPlayBtnChange = (value : boolean) => {
+  const onShowCenterPlayBtnChange = (value) => {
     data.showCenterPlayBtn = value;
     console.log("showCenterPlayBtn -> " + data.showCenterPlayBtn)
   }
 
-  const onShowLoadingChange = (value : boolean) => {
+  const onShowLoadingChange = (value) => {
     data.showLoading = value;
     console.log("showLoading -> " + data.showLoading)
   }
 
-  const onEnableProgressGestureChange = (value : boolean) => {
+  const onEnableProgressGestureChange = (value) => {
     data.enableProgressGesture = value;
     console.log("enableProgressGesture -> " + data.enableProgressGesture)
   }
 
-  const onObjectFitChange = (value : number) => {
+  const onObjectFitChange = (value) => {
     data.objectFit = data.objectFitItems[value];
     console.log("objectFit -> " + data.objectFit)
   }
 
-  const onPosterComfirm = (event : UniInputConfirmEvent) => {
+  const onPosterComfirm = (event) => {
     let value = event.detail.value;
     if (value == '') return;
     data.poster = value;
     console.log("poster -> " + data.poster)
   }
 
-  const onShowMuteBtnChange = (value : boolean) => {
+  const onShowMuteBtnChange = (value) => {
     data.showMuteBtn = value;
     console.log("showMuteBtn -> " + data.showMuteBtn)
   }
 
-  const onTitleComfirm = (event : UniInputConfirmEvent) => {
+  const onTitleComfirm = (event) => {
     let value = event.detail.value;
     if (value == '') return;
     data.title = value;
     console.log("title -> " + data.title)
   }
 
-  const onEnablePlayGestureChange = (value : boolean) => {
+  const onEnablePlayGestureChange = (value) => {
     data.enablePlayGesture = value;
     console.log("enablePlayGesture -> " + data.enablePlayGesture)
   }
 
-  const onVslideGestureChange = (value : boolean) => {
+  const onVslideGestureChange = (value) => {
     data.vslideGesture = value;
     console.log("vslideGesture -> " + data.vslideGesture)
   }
 
-  const onVslideGestureInFullscreenChange = (value : boolean) => {
+  const onVslideGestureInFullscreenChange = (value) => {
     data.vslideGestureInFullscreen = value;
     console.log("vslideGestureInFullscreen -> " + data.vslideGestureInFullscreen)
   }
 
-  const onHttpCacheChange = (value : boolean) => {
+  const onHttpCacheChange = (value) => {
     data.httpCache = value;
     console.log("httpCache -> " + data.httpCache)
   }
 
-  const onHeaderComfirm = (event : UniInputConfirmEvent) => {
+  const onHeaderComfirm = (event) => {
     let json = JSON.parse(event.detail.value)
     if (json == null) return;
-    data.header = json as UTSJSONObject;
+    data.header = json;
     console.log("header -> " + JSON.stringify(data.header))
   }
 
-  const onSubCompEnableChange = (event : UniSwitchChangeEvent) => {
+  const onSubCompEnableChange = (event) => {
     data.subCompEnable = event.detail.value;
   }
 
-  function onSubCompControlsEnable(event: UniSwitchChangeEvent) {
+  function onSubCompControlsEnable(event) {
     data.subCompControlsEnable = event.detail.value;
   }
 
@@ -663,7 +588,7 @@
   })
 
   // 事件
-  const onPlay = (res : UniEvent) => {
+  const onPlay = (res) => {
     console.log(res.type);
     data.isPlaying = true;
     data.isPause = false;
@@ -675,7 +600,7 @@
     }
   }
 
-  const onPause = (res : UniEvent) => {
+  const onPause = (res) => {
     console.log(res.type);
     data.isPlaying = false;
     data.isPause = true;
@@ -687,7 +612,7 @@
     }
   }
 
-  const onEnded = (res : UniEvent) => {
+  const onEnded = (res) => {
     console.log(res.type);
     if (data.autoTest) {
       data.eventEnded = {
@@ -697,7 +622,7 @@
     }
   }
 
-  const onTimeUpdate = (res : UniVideoTimeUpdateEvent) => {
+  const onTimeUpdate = (res) => {
     console.log(res.type + " -> " + JSON.stringify(res.detail));
     data.curPos = res.detail.currentTime;
     data.endPos = res.detail.duration;
@@ -711,7 +636,7 @@
     }
   }
 
-  const onFullScreenChange = (res : UniVideoFullScreenChangeEvent) => {
+  const onFullScreenChange = (res) => {
     const detail = res.detail
     console.log(res.type + " -> " + JSON.stringify(detail));
     data.subCompShow = detail.fullScreen;
@@ -727,7 +652,7 @@
     }
   }
 
-  const onWaiting = (res : UniEvent) => {
+  const onWaiting = (res) => {
     console.log(res.type);
     if (data.autoTest) {
       data.eventWaiting = {
@@ -737,7 +662,7 @@
     }
   }
 
-  const onError = (res : UniVideoErrorEvent) => {
+  const onError = (res) => {
     console.log(res.type + " -> " + JSON.stringify(res.detail));
     data.isError = true;
     if (data.autoTest) {
@@ -749,7 +674,7 @@
     }
   }
 
-  const onProgress = (res : UniVideoProgressEvent) => {
+  const onProgress = (res) => {
     console.log(res.type + " -> " + JSON.stringify(res.detail));
     if (data.autoTest) {
       data.eventProgress = {
@@ -760,7 +685,7 @@
     }
   }
 
-  const onFullScreenClick = (res : UniVideoFullScreenClickEvent) => {
+  const onFullScreenClick = (res) => {
     console.log(res.type + " -> " + JSON.stringify(res.detail));
     if (data.autoTest) {
       data.eventFullscreenclick = {
@@ -774,7 +699,7 @@
     }
   }
 
-  const onControlsToggle = (res : UniVideoControlsToggleEvent) => {
+  const onControlsToggle = (res) => {
     console.log(res.type + " -> " + JSON.stringify(res.detail));
     if (data.autoTest) {
       data.eventControlstoggle = {
@@ -785,7 +710,7 @@
     }
   }
 
-  const onVideoParentTouchStart = (res : TouchEvent) => {
+  const onVideoParentTouchStart = (res) => {
     if (data.autoTest) {
       data.eventParentTouchstart = {
         "tagName": res.target?.tagName,
@@ -795,7 +720,7 @@
     }
   }
 
-  const onVideoParentTouchMove = (res : TouchEvent) => {
+  const onVideoParentTouchMove = (res) => {
     if (data.autoTest) {
       data.eventParentTouchmove = {
         "tagName": res.target?.tagName,
@@ -805,7 +730,7 @@
     }
   }
 
-  const onVideoParentTouchEnd = (res : TouchEvent) => {
+  const onVideoParentTouchEnd = (res) => {
     if (data.autoTest) {
       data.eventParentTouchend = {
         "tagName": res.target?.tagName,
@@ -828,11 +753,11 @@
     })
   }
 
-  const getWindowInfo = () : GetWindowInfoResult => {
+  const getWindowInfo = () => {
     return uni.getWindowInfo();
   }
 
-  const getVideoRect = () : RectType | null => {
+  const getVideoRect = () => {
     const element = uni.getElementById('video');
     if (element == null) return null;
     const rect = element.getBoundingClientRect();
@@ -845,7 +770,7 @@
   }
 
   // #ifdef APP-ANDROID
-  const hasSubComponent = () : boolean => {
+  const hasSubComponent = () => {
     const element = uni.getElementById('video')?.querySelector('.uni-video-slots');
     if (element == null) return false;
     return element.children.length > 0;
@@ -855,7 +780,7 @@
   const requestVerticalFullScreen = () => {
     data.videoContext?.requestFullScreen({
       direction: 0
-    } as RequestFullScreenOptions);
+    });
   }
 
   defineExpose({

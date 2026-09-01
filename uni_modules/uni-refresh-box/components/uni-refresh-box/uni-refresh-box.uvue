@@ -7,7 +7,7 @@
   </view>
 </template>
 
-<script setup lang="ts">
+<script setup lang="js">
   /**
    * 自定义下拉刷新
    * @description 自定义下拉刷新组件
@@ -382,13 +382,13 @@ const props = defineProps({
 })
 
 // Data
-const loadingRef = ref<UniElement | null>(null)
+const loadingRef = ref(null)
 const resetting = ref(false)
 // 标记是否正在归位中（从刷新结束到完全收起）
 const restoring = ref(false)
 
 // 状态：0-下拉中 1-松手可刷新 2-刷新中 3-刷新完成 4-归位中（不显示文字）
-const currentState = computed((): number => {
+const currentState = computed(() => {
   if (resetting.value) {
     return 3
   }
@@ -406,7 +406,7 @@ const currentState = computed((): number => {
 })
 
 // 提示文字
-const tipText = computed((): string => {
+const tipText = computed(() => {
   switch (currentState.value) {
     case 0:
       return props.pullingText
@@ -424,7 +424,7 @@ const tipText = computed((): string => {
 })
 
 // 监听外部 refreshing 变化
-watch((): boolean => props.refreshing, (newVal: boolean, oldVal: boolean) => {
+watch(() => props.refreshing, (newVal, oldVal) => {
   if (!newVal && oldVal) {
     // 外部结束刷新，显示完成状态
     resetting.value = true
@@ -436,7 +436,7 @@ watch((): boolean => props.refreshing, (newVal: boolean, oldVal: boolean) => {
 })
 
 // 监听 pullingDistance 变化
-watch((): number => props.pullingDistance, (distance: number, oldDistance: number) => {
+watch(() => props.pullingDistance, (distance, oldDistance) => {
   // 归零时结束归位状态
   if (distance == 0 && restoring.value) {
     restoring.value = false

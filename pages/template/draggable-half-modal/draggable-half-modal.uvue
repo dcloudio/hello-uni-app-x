@@ -14,7 +14,7 @@
   </view>
 </template>
 
-<script setup lang="ts">
+<script setup lang="js">
 /**
  * @description: 支持从底部弹出、可拖拽下滑关闭的半屏弹窗，并处理弹窗拖拽与内部滚动的手势协调。
  * @logic: 点击按钮后弹出半屏窗口；当内部 scroll-view 滚动到顶部时，继续下滑会切换为拖拽半屏窗口，松手后根据位移和速度决定回弹或关闭。
@@ -30,12 +30,12 @@ let halfHeight = 0		//高度
 let lastY = 0			//上次
 let lastY2 = 0			//
 let bAnimation = false	//是否动画
-const pageRef = ref<UniElement | null>(null)
-const halfScreenRef = ref<UniElement | null>(null)
-const halfScrollRef = ref<UniScrollViewElement | null>(null)
+const pageRef = ref(null)
+const halfScreenRef = ref(null)
+const halfScrollRef = ref(null)
 const scrollDirection = ref('vertical')
 
-function getTouchY(touch : Touch) : number {
+function getTouchY(touch) {
   if (touch.screenY > 0) {
     return touch.screenY
   }
@@ -45,15 +45,15 @@ function getTouchY(touch : Touch) : number {
   return touch.pageY
 }
 
-function onHalfTouchStart(event : TouchEvent) {
+function onHalfTouchStart(event) {
   halfScreenRef.value?.style?.setProperty('transition-duration', 0);
 }
 
-function onHalfTouchMove(e : TouchEvent) {
+function onHalfTouchMove(e) {
   if (bAnimation) {//容错处理
     return;
   }
-  let top : number = halfScrollRef.value?.scrollTop ?? 0;
+  let top = halfScrollRef.value?.scrollTop ?? 0;
   let p = e.touches[0];
   let touchY = getTouchY(p);
   lastY2 = lastY;
@@ -96,7 +96,7 @@ function onHalfTouchMove(e : TouchEvent) {
   // #endif
 }
 
-function switchHalfScreen(show : boolean) {
+function switchHalfScreen(show) {
   if (show && ('visible' == halfScreenRef.value?.style?.getPropertyValue('visibility'))) {//容错处理
     console.log('quick click button!!!');
     return;
@@ -159,12 +159,12 @@ function resumeHalfScreen() {
   bAnimation = true;
 }
 
-function onHalfTouchEnd(event : TouchEvent) {
+function onHalfTouchEnd(event) {
   halfScreenY = 0;
   if (bAnimation) {//容错处理
     return;
   }
-  let top : number = halfScrollRef.value?.scrollTop ?? 0;
+  let top = halfScrollRef.value?.scrollTop ?? 0;
   let bHide = (halfHeight - halfOffset) < halfHeight / 4;
   if (bHide) {
     bHide = lastY2 > 0 && lastY2 <= lastY;
@@ -179,17 +179,17 @@ function onHalfTouchEnd(event : TouchEvent) {
 }
 
 onReady(() => {
-  halfScreenRef.value!.getBoundingClientRectAsync()!.then((rect: DOMRect) => {
+  halfScreenRef.value.getBoundingClientRectAsync().then((rect) => {
       halfHeight = rect.height
   });
-  pageRef.value!.getBoundingClientRectAsync()!.then((rect: DOMRect) => {
+  pageRef.value.getBoundingClientRectAsync().then((rect) => {
       totalHeight = rect.height
       halfScreenRef.value?.style?.setProperty('top', totalHeight.toFixed(2)+'px');
   });
 })
 
 onResize(() => {
-  halfScreenRef.value?.getBoundingClientRectAsync()!.then((rect: DOMRect) => {
+  halfScreenRef.value?.getBoundingClientRectAsync().then((rect) => {
       halfHeight = rect.height
   });
   totalHeight = uni.getWindowInfo().windowHeight;
@@ -198,7 +198,7 @@ onResize(() => {
 })
 
 // #ifndef MP
-onBackPress((): boolean => {
+onBackPress(() => {
   if('visible' == halfScreenRef.value?.style?.getPropertyValue('visibility')){
     switchHalfScreen(false);
     return true;

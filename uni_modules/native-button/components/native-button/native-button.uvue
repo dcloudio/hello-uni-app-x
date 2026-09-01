@@ -5,21 +5,26 @@
     <button style="width: 50%;margin: 10px 0px;align-self: center;">测试按钮</button>
   </view>
 </template>
-<script setup lang="ts">
+<script setup lang="js">
   import { NativeButton } from "@/uni_modules/native-button";
-  let button : NativeButton | null = null
+  let button = null
 
   //声明属性
-  const props = defineProps<{ text : string }>()
+  const props = defineProps({
+    text: {
+      type: String,
+      required: true
+    },
+  })
 
   //声明事件
-  const emit = defineEmits<{
-    (e : "load") : void
-    (e : "buttonTap", event : UniNativeViewEvent) : void
-  }>()
+  const emit = defineEmits([
+    "load",
+    "buttonTap",
+  ])
 
   //声明方法
-  function updateText(value : string) {
+  function updateText(value) {
     button?.updateText(value)
   }
 
@@ -33,7 +38,7 @@
    * native-view组件初始化时触发
    * 用于绑定App平台原生View
    */
-  function onviewinit(e : UniNativeViewInitEvent) {
+  function onviewinit(e) {
     //获取UniNativeViewElement 传递给NativeButton对象
     button = new NativeButton(e.detail.element);
     updateText(props.text)
@@ -43,7 +48,7 @@
   /**
    * 将native-view组件的ontap事件转换为buttonTap事件
    */
-  function ontap(e : UniNativeViewEvent) {
+  function ontap(e) {
     emit("buttonTap", e)
   }
 

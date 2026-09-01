@@ -51,30 +51,17 @@
   </view>
 </template>
 
-<script setup lang="ts">
+<script setup lang="js">
   /**
    * @description: 支持页面滚动时让顶部透明导航栏逐渐显色并同步改变返回按钮和标题可见度。
    * @logic: 页面监听滚动距离，按阈值计算导航栏背景透明度，并联动更新返回按钮背景和标题文本透明度。
    * @optimization: 通过在同一个滚动回调中统一更新导航栏相关样式，减少多个独立监听带来的重复计算。
    */
-  type Banner = {
-    cover : string | null,
-    title : string | null,
-    post_id : string | null
-  }
-  type Item = {
-    author_name : string,
-    cover : string,
-    id : number,
-    post_id : string,
-    published_at : string,
-    title : string
-  }
 
   const th_item = ref(["排序", "筛选"])
   const refresherTriggered = ref(false)
-  const banner = ref({} as Banner)
-  const listData = ref([] as Item[])
+  const banner = ref({})
+  const listData = ref([])
   let last_id = ''
   const isWideScreen = ref(false) // 是否为宽屏模式
   const currentIndex = ref(0) // 当前选中的列表项索引
@@ -84,9 +71,9 @@
   const firstDetailContent = ref('') // 并行预加载的第一个详情内容
 
   // 导航栏相关
-  const navbar = ref<UniElement | null>(null);
-  let backBackgroundColor = ref<string>('rgba(255, 255, 255, 1)')
-  const textRef = ref<UniElement | null>(null);
+  const navbar = ref(null);
+  let backBackgroundColor = ref('rgba(255, 255, 255, 1)')
+  const textRef = ref(null);
   // 自定义返回箭头样式
   const arrowClass = ref('arrow-gray')
   let navbarHeight = 0
@@ -97,7 +84,7 @@
     let data = {
       column: 'id,post_id,title,author_name,cover,published_at' //需要的字段名
     };
-    uni.request<Banner>({
+    uni.request({
       url: 'https://unidemo.dcloud.net.cn/api/banner/36kr',
       data: data,
       success: data => {
@@ -118,7 +105,7 @@
 
   function getList() {
     let url = "https://unidemo.dcloud.net.cn/api/news?column=id,post_id,title,author_name,cover,published_at";
-    uni.request<Item[]>({
+    uni.request({
       url: url,
       method: "GET",
       success: (res) => {
@@ -141,7 +128,7 @@
     });
   }
 
-  function clickTH(index : number) {
+  function clickTH(index) {
     uni.showModal({
       content: "点击表头项：" + index,
       showCancel: false
@@ -154,7 +141,7 @@
     getList();
   }
 
-  function contentScroll(event : UniScrollEvent) {
+  function contentScroll(event) {
     const top = event.detail.scrollTop
     const THRESHOLD = 100
     let transparent_count = parseFloat((top / THRESHOLD).toFixed(2))
@@ -166,9 +153,9 @@
       arrowClass.value = 'arrow-gray'
     }
 
-    navbar.value!.style.setProperty('background-color', `rgba(0, 122, 255,${transparent_count})`)
+    navbar.value.style.setProperty('background-color', `rgba(0, 122, 255,${transparent_count})`)
     backBackgroundColor.value = `rgba(255, 255, 255,${1 - transparent_count})`
-    textRef.value!.style.setProperty('opacity', transparent_count.toString())
+    textRef.value.style.setProperty('opacity', transparent_count.toString())
     // if (tabTop <= top) {
       // const stickyTran = top - tabTop
       // tabRef.value!.style.setProperty('transform', 'translateY(' + stickyTran + 'px)');

@@ -37,20 +37,20 @@
   <!-- #endif -->
 </template>
 
-<script setup lang="ts">
+<script setup lang="js">
   const log = ref('')
   const title = ref('choose-file')
   const src = ref('')
-  const _audioContext = ref(null as InnerAudioContext | null)
+  const _audioContext = ref(null)
 
   onUnmounted(() => {
     if (_audioContext.value != null) {
-      _audioContext.value!.destroy()
+      _audioContext.value.destroy()
     }
   })
 
-  const getPath = (chooseFils: ChooseFileTempFile[]): string => {
-    var urls = new Array<string>()
+  const getPath = (chooseFils) => {
+    var urls = new Array()
     chooseFils.forEach(value => {
       urls.push(value.path)
     })
@@ -144,7 +144,7 @@
       success: (res) => {
         console.log(res)
         if (res.tempFiles.length > 0) {
-          const tempFiles: Array<string> = res.tempFiles.map((value) => {
+          const tempFiles = res.tempFiles.map((value) => {
           	return value.path
           })
           uni.previewImage({
@@ -206,11 +206,11 @@
           if (_audioContext.value == null) {
           src.value = ''
             _audioContext.value = uni.createInnerAudioContext()
-            _audioContext.value!.autoplay = true
-          } else if (!_audioContext.value!.paused) {
-            _audioContext.value!.stop()
+            _audioContext.value.autoplay = true
+          } else if (!_audioContext.value.paused) {
+            _audioContext.value.stop()
           }
-          _audioContext.value!.src = res.tempFiles[0].path
+          _audioContext.value.src = res.tempFiles[0].path
         }
       },
       complete: (res) => {

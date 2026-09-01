@@ -51,25 +51,15 @@
   <!-- #endif -->
 </template>
 
-<script setup lang="ts">
+<script setup lang="js">
   // 自动化测试
-  type TypeJestResult = {
-    clientId : string,
-    sendPushMessageRes : number,
-    onPushMessageType:string,
-    onPushMessageCallbackInfo:string,
-    hasGetuiAppId: boolean
-  }
-  type TypeIsRegister = {
-    state:boolean
-  }
   const jestResult = reactive({
     clientId:"",
     sendPushMessageRes:-1,
     onPushMessageType:"",
     onPushMessageCallbackInfo:"",
     hasGetuiAppId: true
-  } as TypeJestResult)
+  })
 
   // #ifdef APP-HARMONY
   jestResult.hasGetuiAppId = false;
@@ -87,12 +77,12 @@
 
   // 自动化测试
   const autoTest = ref(false);
-  const updateAutoTest = (value : boolean) => {
+  const updateAutoTest = (value) => {
     autoTest.value = value
   }
 
   const channelInfo = ref("")
-  const onPushMessageCallback = (res : OnPushMessageCallbackResult) => {
+  const onPushMessageCallback = (res) => {
     // 自动化测试
     jestResult.onPushMessageType = res.type
     jestResult.onPushMessageCallbackInfo = JSON.stringify(res.data)
@@ -107,7 +97,7 @@
   // 为兼容Android测试例中能获取到，此处用reactive定义
   const isRegister = reactive({
     state:false
-  } as TypeIsRegister);
+  });
 
   const handleOnPushMessage = () => {
     if (isRegister.state) {
@@ -156,7 +146,7 @@
     })
   }
 
-  const handleCreateChannel = (showToast : boolean) => {
+  const handleCreateChannel = (showToast) => {
     // #ifdef APP-ANDROID
     const manager = uni.getPushChannelManager()
     manager.setPushChannel({
@@ -167,7 +157,7 @@
       enableVibration: true,
       importance: 4,
       lockscreenVisibility: 1
-    } as SetPushChannelOptions)
+    })
     if (showToast) {
       uni.showToast({
         title: "设置渠道成功"
@@ -189,7 +179,7 @@
       const hour = date.getHours()
       const minute = date.getMinutes()
       const second = date.getSeconds()
-      const formateTime = (target : number) : string => {
+      const formateTime = (target) => {
         return target < 10 ? `0${target}` : `${target}`
       }
       uni.createPushMessage({
@@ -234,16 +224,16 @@
     }
   }
 
-  async function getPushClientId(): Promise<string>{
+  async function getPushClientId(){
     let pushClientId = '';
-    let res:void = await new Promise<void>(resolve => {
+    let res = await new Promise(resolve => {
       uni.getPushClientId({
-        success: (res: GetPushClientIdSuccess) => {
+        success: (res) => {
           console.log(res.cid)
           pushClientId = res.cid
           resolve()
         },
-        fail: (err: GetPushClientIdFail) => {
+        fail: (err) => {
           resolve()
           if (err.message.includes('uniPush is not enabled')) {
             uni.showModal({
@@ -269,7 +259,7 @@
     return pushClientId
   }
 
-  const handleGetClientId = async():Promise<void> =>{
+  const handleGetClientId = async() =>{
     uni.showLoading({
       title: "正在获取cid",
     })
@@ -287,7 +277,7 @@
     }
     uni.hideLoading()
   }
-  const handleSendPushMessage = async():Promise<void>=> {
+  const handleSendPushMessage = async()=> {
     const pushClientId = await getPushClientId()
     if (pushClientId == ''){
       return
@@ -296,14 +286,14 @@
     try {
       const res = await uniPushCo.sendPushMessage(pushClientId)
       // 自动化测试
-      jestResult.sendPushMessageRes = res.errCode as number
+      jestResult.sendPushMessageRes = res.errCode
       if (!autoTest.value) {
         uni.showToast({
           title: "发送通知消息成功"
         })
       }
-    } catch (err:any) {
-      const error = err as UniCloudError
+    } catch (err) {
+      const error = err
       console.error(error)
       if (!autoTest.value) {
         uni.showToast({
@@ -319,7 +309,7 @@
         uni.setAppBadgeNumber(5, {
           title: "AppName",
           content: "您有5条未读消息"
-        } as BadgeOptions)
+        })
         uni.showToast({
           title: "设置应用角标数为5"
         })
@@ -340,7 +330,7 @@
   const handleCleanBadge = () => {
     if (uni.getDeviceInfo().deviceBrand?.toLowerCase() == "xiaomi") {
       if (uni.getAppAuthorizeSetting().notificationAuthorized == "authorized") {
-        uni.setAppBadgeNumber(0, {} as BadgeOptions)
+        uni.setAppBadgeNumber(0, {})
         uni.showToast({
           title: "清空应用角标数"
         })

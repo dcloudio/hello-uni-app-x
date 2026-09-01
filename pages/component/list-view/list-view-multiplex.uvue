@@ -22,38 +22,29 @@
   </view>
 </template>
 
-<script setup lang="ts">
+<script setup lang="js">
 
-type Item = {
-  id: number
-  checked: boolean
-}
-const list = ref<Item[]>([])
-const listViewElement = ref(null as UniListViewElement | null)
+const list = ref([])
+const listViewElement = ref(null)
 
-type DataType = {
-  list_show: boolean,
-  displayArrow: boolean,
-  scrollTop: number
-}
 
 const data = reactive({
   list_show: true,
   displayArrow: false,
   scrollTop: 0
-} as DataType)
+})
 
-function generateItems(count: number) {
+function generateItems(count) {
   const startIndex = list.value.length
   for (let i = 0; i < count; i++) {
     list.value.push({
       id: startIndex + i + 1,
       checked: false,
-    } as Item)
+    })
   }
 }
 
-function onScrollTolower(event : ScrollToLowerEvent) {
+function onScrollTolower(event) {
   setTimeout(() => {
     generateItems(20)
   }, 300)
@@ -64,15 +55,15 @@ onMounted(() => {
 })
 
 //用于自动化测试
-function listViewScrollByY(y : number) {
+function listViewScrollByY(y) {
   listViewElement.value?.scrollBy(0, y)
 }
 
-function itemClick(index : number) {
+function itemClick(index) {
   console.log("itemTextClick---" + index)
 }
 
-function checkedChange(index : number) {
+function checkedChange(index) {
   list.value[index].checked = !list.value[index].checked
 }
 
@@ -84,7 +75,7 @@ function delayShow() {
   }, 400)
 }
 
-function modifyItemPadding(index: number) {
+function modifyItemPadding(index) {
   var element = uni.getElementById("item_"+index)
   element?.style.setProperty("padding", "0px")
 }
@@ -95,7 +86,7 @@ function switchItemContent() {
 }
 
 onReady(() => {
-  listViewElement.value = uni.getElementById<UniListViewElement>('listview')
+  listViewElement.value = uni.getElementById('listview')
 })
 
 function jest_testReusedItemSize() {

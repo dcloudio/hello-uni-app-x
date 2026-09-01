@@ -69,11 +69,11 @@
 	</view>
 </template>
 
-<script setup lang="ts">
+<script setup lang="js">
 	const devicePosition = ref("back")
 	const flash = ref("off")
 	const frameSize = ref("medium")
-	let listener: CameraContextCameraFrameListener | null = null
+	let listener = null
 	const maxZoom = ref(0)
 	const imageSrc = ref("")
 	let quality = "normal"
@@ -99,28 +99,28 @@
 		flash.value = flash.value == "torch" ? "off" : "torch"
 	}
 
-	const handleStop = (e : UniCameraStopEvent) => {
+	const handleStop = (e) => {
 		console.log("stop", e.detail);
 	}
 
-	const handleError = (e : UniCameraErrorEvent) => {
+	const handleError = (e) => {
 		console.log("error", e.detail);
 	}
 
-	const handleInitDone = (e : UniCameraInitDoneEvent) => {
+	const handleInitDone = (e) => {
 		console.log("initdone", e.detail);
 		maxZoom.value = e.detail.maxZoom ?? 0
 	}
 
-	const zoomSliderChange = (event : UniSliderChangeEvent) => {
+	const zoomSliderChange = (event) => {
 		const value = event.detail.value
 		const context = uni.createCameraContext();
 		context?.setZoom({
 			zoom: value,
-			success: (e : any) => {
+			success: (e) => {
 				console.log(e);
 			}
-		} as CameraContextSetZoomOptions)
+		})
 	}
 
 	const handleTakePhoto = () => {
@@ -128,45 +128,45 @@
 		context?.takePhoto({
 			quality: quality,
 			selfieMirror: false,
-			success: (res : CameraContextTakePhotoResult) => {
+			success: (res) => {
 				console.log("res.tempImagePath", res.tempImagePath);
 				imageSrc.value = res.tempImagePath ?? ''
 			},
-			fail: (e : any) => {
+			fail: (e) => {
 				console.log("take photo", e);
 			}
-		} as CameraContextTakePhotoOptions)
+		})
 	}
 
-	const takePhotoQualityChange = (event : UniRadioGroupChangeEvent) => {
+	const takePhotoQualityChange = (event) => {
 		quality = event.detail.value
 		console.log("quality", quality);
 	}
 
 	const setOnFrameListener = () => {
 		const context = uni.createCameraContext();
-		listener = context?.onCameraFrame((frame : CameraContextOnCameraFrame) => {
+		listener = context?.onCameraFrame((frame) => {
 			console.log("OnFrame :", frame);
 		})
 	}
 
 	const startFrameListener = () => {
 		listener?.start({
-			success: (res : any) => {
+			success: (res) => {
 				console.log("startFrameListener success", res);
 			}
-		} as CameraContextCameraFrameListenerStartOptions)
+		})
 	}
 
 	const stopFrameListener = () => {
 		listener?.stop({
-			success: (res : any) => {
+			success: (res) => {
 				console.log("stopFrameListener success", res);
 			}
-		} as CameraContextCameraFrameListenerStopOptions)
+		})
 	}
 
-  const getTimeout = () : number => {
+  const getTimeout = () => {
   	let value = parseInt(timeoutStr)
   	if (Number.isNaN(value)) {
   		return 30
@@ -188,16 +188,16 @@
 		context?.startRecord({
 			timeout: timeoutValue,
 			selfieMirror: false,
-			timeoutCallback: (res : any) => {
+			timeoutCallback: (res) => {
 				console.log("timeoutCallback", res);
 				startRecordStatus.value = false
 				if (typeof res != "string") {
-					const result = res as CameraContextStartRecordTimeoutResult
+					const result = res
 					videoSrc.value = result.tempVideoPath ?? ''
 				}
 				clearInterval(intervalId)
 			},
-			success: (res : any) => {
+			success: (res) => {
 				startRecordStatus.value = true
 				console.log("start record success", res);
 				remain.value = timeoutValue
@@ -209,13 +209,13 @@
 					}
 				}, 1000)
 			},
-			fail: (res : any) => {
+			fail: (res) => {
 				console.log("start record fail", res);
 				startRecordStatus.value = false
 				remain.value = 0
 				clearInterval(intervalId)
 			}
-		} as CameraContextStartRecordOptions)
+		})
 	}
 
 	const stopRecord = () => {
@@ -223,23 +223,23 @@
 		const context = uni.createCameraContext();
 		context?.stopRecord({
 			compressed: compressed,
-			success: (res : CameraContextStopRecordResult) => {
+			success: (res) => {
 				console.log("stop record success", res);
 				videoSrc.value = res.tempVideoPath ?? ''
 			},
-			fail: (res : any) => {
+			fail: (res) => {
 				console.log("stop record fail", res);
 			}
-		} as CameraContextStopRecordOptions)
+		})
 		clearInterval(intervalId)
 		remain.value = 0
 	}
 
-	const startRecordCompressChange = (event : UniRadioGroupChangeEvent) => {
+	const startRecordCompressChange = (event) => {
 		compressed = parseInt(event.detail.value) == 1
 	}
 
-	const timeoutInput = (event : UniInputEvent) => {
+	const timeoutInput = (event) => {
 		timeoutStr = event.detail.value
 	}
 

@@ -29,30 +29,21 @@
 	<!-- #endif -->
 </template>
 
-<script setup lang="ts">
-	type PageAccelerometerInterval = 'game' | 'ui' | 'normal'
+<script setup lang="js">
 
-	type IntervalOption = {
-		value : PageAccelerometerInterval
-		label : string
-	}
 
-	type AxisItem = {
-		key : string
-		value : string
-	}
 
-	const intervalOptions : IntervalOption[] = [
+	const intervalOptions = [
 		{ value: 'normal', label: 'normal' },
 		{ value: 'ui', label: 'ui' },
 		{ value: 'game', label: 'game' }
 	]
-	const activeInterval = ref<PageAccelerometerInterval>('normal')
+	const activeInterval = ref('normal')
 	const statusText = ref('未启动')
 	const axisX = ref('0.000')
 	const axisY = ref('0.000')
 	const axisZ = ref('0.000')
-	const axisItems = computed((): AxisItem[] => {
+	const axisItems = computed(() => {
 		return [
 			{ key: 'X', value: axisX.value },
 			{ key: 'Y', value: axisY.value },
@@ -60,21 +51,21 @@
 		]
 	})
 
-	function formatAxisValue(value : number) : string {
+	function formatAxisValue(value) {
 		return value.toFixed(3)
 	}
 
-	const accelerometerListener : OnAccelerometerChangeCallback = (result : OnAccelerometerChangeCallbackResult) => {
+	const accelerometerListener = (result) => {
 		axisX.value = formatAxisValue(result.x)
 		axisY.value = formatAxisValue(result.y)
 		axisZ.value = formatAxisValue(result.z)
 	}
 
-	function handleIntervalChange(event : UniRadioGroupChangeEvent) : void {
-		activeInterval.value = event.detail.value as PageAccelerometerInterval
+	function handleIntervalChange(event) {
+		activeInterval.value = event.detail.value
 	}
 
-	function startListen() : void {
+	function startListen() {
 		uni.onAccelerometerChange(accelerometerListener)
 		uni.startAccelerometer({
 			interval: activeInterval.value,
@@ -88,7 +79,7 @@
 		})
 	}
 
-	function stopListen() : void {
+	function stopListen() {
 		uni.stopAccelerometer({
 			success: () => {
 				statusText.value = '已停止'
@@ -96,7 +87,7 @@
 		})
 	}
 
-	function navigateToShake() : void {
+	function navigateToShake() {
 		uni.navigateTo({
 			url: '/pages/API/accelerometer/shake'
 		})

@@ -104,8 +104,8 @@
   <!-- #endif -->
 </template>
 
-<script setup lang="ts">
-  function getDate(type?: string): string {
+<script setup lang="js">
+  function getDate(type) {
     const date = new Date();
 
     let year = date.getFullYear();
@@ -124,32 +124,9 @@
     return `${year}-${monthString}-${dayString}`;
   }
 
-  type DataType = {
-    nickname: string;
-    gender: string;
-    age: number;
-    loves: string[];
-    switch: boolean;
-    timeZoneIndex: number;
-    timeZoneList: string[];
-    multiArray: string[][];
-    multiIndex: number[];
-    datePickerValue: string;
-    startDate: string;
-    endDate: string;
-    timePickerValue: string;
-    time: number[];
-    hours: string[];
-    minutes: string[];
-    comment: string;
-    formData: UTSJSONObject;
-    // 仅测试
-    testVerifySubmit: boolean;
-    testVerifyReset: boolean;
-  }
 
-  let hours = new Array<string>()
-  let minutes = new Array<string>()
+  let hours = new Array()
+  let minutes = new Array()
   for (let i = 1; i <= 24; i++) {
     hours.push(i.toString())
   }
@@ -184,18 +161,18 @@
     // 仅测试
     testVerifySubmit: false,
     testVerifyReset: false
-  } as DataType)
+  })
 
-  const formDataText = computed((): string => {
+  const formDataText = computed(() => {
     return JSON.stringify(data.formData)
   })
 
-  const onTimeZoneChange = (e: UniPickerChangeEvent) => {
-    data.timeZoneIndex = e.detail.value as number
+  const onTimeZoneChange = (e) => {
+    data.timeZoneIndex = e.detail.value
     console.log('时区选择改变，携带值为：' + e.detail.value)
   }
 
-  const onMultiPickerColumnChange = (e: UniPickerColumnChangeEvent) => {
+  const onMultiPickerColumnChange = (e) => {
     console.log('修改的列为：' + e.detail.column + '，值为：' + e.detail.value)
     data.multiIndex[e.detail.column] = e.detail.value
     switch (e.detail.column) {
@@ -241,22 +218,22 @@
     }
   }
 
-  const onDateChange = (e: UniPickerChangeEvent) => {
-    data.datePickerValue = e.detail.value as string
+  const onDateChange = (e) => {
+    data.datePickerValue = e.detail.value
   }
 
-  const onTimeChange = (e: UniPickerChangeEvent) => {
-    data.timePickerValue = e.detail.value as string
+  const onTimeChange = (e) => {
+    data.timePickerValue = e.detail.value
   }
 
-  const onFormSubmit = (e: UniFormSubmitEvent) => {
+  const onFormSubmit = (e) => {
     data.formData = e.detail.value
 
     // 仅测试
     data.testVerifySubmit = (e.type == 'submit' && (e.target?.tagName ?? '') == "FORM")
   }
 
-  const onFormReset = (e: UniFormResetEvent) => {
+  const onFormReset = (e) => {
     data.formData = {}
     data.timeZoneIndex = 0
 

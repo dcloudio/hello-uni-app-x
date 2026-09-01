@@ -19,25 +19,18 @@
   </scroll-view>
   <!-- #endif -->
 </template>
-<script setup lang="ts">
-  import { Calendar, DateType } from './index.ts'
+<script setup lang="js">
+  import { Calendar } from './index.js'
 
-  type CoordsType = {
-    x : number;
-    y : number;
-    width : number;
-    height : number;
-    data : DateType
-  }
 
   // Template refs
-  const drawHeaderRef = ref<UniElement | null>(null)
-  const drawWeeksRef = ref<UniElement | null>(null)
+  const drawHeaderRef = ref(null)
+  const drawWeeksRef = ref(null)
 
-  const weeks = ref<Array<Array<DateType>>>([])
-  const $coords = ref<Array<CoordsType>>([])
-  const $calendar = ref(new Calendar() as Calendar)
-  const timeData = ref<DateType>({
+  const weeks = ref([])
+  const $coords = ref([])
+  const $calendar = ref(new Calendar())
+  const timeData = ref({
     fullDate: '',
     year: 0,
     month: 0,
@@ -46,23 +39,20 @@
     lunar: '',
     disabled: false,
     is_today: false
-  } as DateType)
-  type DataType = {
-    testWidth: number,
-  }
+  })
 
   const data = reactive({
     testWidth: 0,
-  } as DataType)
+  })
 
   // 获取月份
-  const current_month = computed((): string => {
+  const current_month = computed(() => {
     const nowDate = timeData.value
     const month = nowDate.month
     return month < 10 ? '0' + month : month.toString()
   })
 
-  const current_day = computed((): string => {
+  const current_day = computed(() => {
     const time = timeData.value.data
     if (time == null) {
       return ''
@@ -103,7 +93,7 @@
   }
 
   // 绘制日历主体
-  function drawWeek(weeks : Array<Array<DateType>>, time : string) {
+  function drawWeek(weeks, time) {
     const start_time = Date.now()
     const refs = drawWeeksRef.value
     if (refs == null) return
@@ -117,7 +107,7 @@
     const one_height = height / week_len
 
     if (time != '') {
-      $coords.value = [] as Array<CoordsType>
+      $coords.value = []
       ctx.reset()
     }
 
@@ -159,7 +149,7 @@
           // 第一次渲染获取数据
           // if (time == '') {
           // 存储坐标组，用于点击事件
-          const coords : CoordsType = {
+          const coords = {
             x: day_left,
             y: day_top,
             width: day_width,
@@ -212,7 +202,7 @@
   }
 
   // 点击具体的日历格子
-  function clickGrid(x : number, y : number) {
+  function clickGrid(x, y) {
     // 小格子数组
     const calendar = $calendar.value
     const gridArray = $coords.value
@@ -238,7 +228,7 @@
   }
 
   // 触发整个日历的点击事件，需要计算点击位置
-  function select(event : UniPointerEvent) {
+  function select(event) {
     const refs = drawWeeksRef.value
     if (refs == null) return
     const rect = refs.getBoundingClientRect();
@@ -266,7 +256,7 @@
   }
 
   // 判断是否为当前月份
-  function isCurrentMonth(year : number, month : number) : boolean {
+  function isCurrentMonth(year, month) {
     const today = new Date();
     return year === today.getFullYear() && month === today.getMonth() + 1;
   }

@@ -30,7 +30,7 @@ const lifecycle = defineMixin({
 
 
 export const uniStat = definePlugin({
-	install(app : VueApp, options : UTSJSONObject) {
+	install(app, options) {
 		// 未关联服务空间
 		if (Stat.no_space && (options.enable == null || options.enable == true)) return
 		stat_instance.init(options)

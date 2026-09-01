@@ -1,9 +1,4 @@
 
-export type PageStyleItem = {
-  key : string
-  type : string
-  value : Array<any>
-}
 
 export const PageStyleArray = [
   {
@@ -19,7 +14,7 @@ export const PageStyleArray = [
   {
     key: "navigationBarTitleText",
     type: "string",
-    value: ["title1", "title2", "title3"]
+    value: ["dialogPage", "title2", "title3"]
   },
   {
     key: "navigationStyle",
@@ -34,7 +29,7 @@ export const PageStyleArray = [
   {
     key: "backgroundColorContent",
     type: "string",
-    value: ["#FFFFFF", "#F0F0F0", "#000000"]
+    value: ["#FFFFFF", "transparent", "#000000"]
   },
   {
     key: "backgroundTextStyle",
@@ -80,19 +75,4 @@ export const PageStyleArray = [
     key: "hideBottomNavigationIndicator",
     type: "boolean",
     value: [true, false]
-  },
-  {
-    key: "androidThreeButtonNavigationTranslucent",
-    type: "boolean",
-    value: [true, false]
-  },
-  {
-    key: "androidThreeButtonNavigationBackgroundColor",
-    type: "string",
-    value: ["#000000", "#FFF00033", "aqua"]
-  },
-  {
-    key: "androidThreeButtonNavigationStyle",
-    type: "string",
-    value: ["white", "black"]
-  }] as PageStyleItem[]
+  }]

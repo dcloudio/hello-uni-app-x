@@ -118,7 +118,7 @@
   <!-- #endif -->
 </template>
 
-<script setup lang="ts">
+<script setup lang="js">
 
 const sourceTypeArray = [
   ['camera'],
@@ -142,7 +142,7 @@ const albumModeTypeArray = [
 
 // 响应式数据
 const title = ref('chooseImage')
-const imageList = ref([] as Array<string>)
+const imageList = ref([])
 const sourceTypeIndex = ref(2)
 const sourceType = ref(['拍照', '相册', '拍照或相册'])
 const sizeTypeIndex = ref(2)
@@ -174,7 +174,7 @@ onUnload(() => {
 })
 
 // 方法
-const cropHeightConfim = (e: InputConfirmEvent) => {
+const cropHeightConfim = (e) => {
   let value = parseInt(e.detail.value)
   if (value > 0) {
     cropHeight.value = value
@@ -186,7 +186,7 @@ const cropHeightConfim = (e: InputConfirmEvent) => {
   }
 }
 
-const cropWidthConfim = (e: InputConfirmEvent) => {
+const cropWidthConfim = (e) => {
   let value = parseInt(e.detail.value)
   if (value > 0) {
     cropWidth.value = value
@@ -198,7 +198,7 @@ const cropWidthConfim = (e: InputConfirmEvent) => {
   }
 }
 
-const cropPercentConfim = (e: InputConfirmEvent) => {
+const cropPercentConfim = (e) => {
   let value = parseInt(e.detail.value)
   if (value > 0 && value <= 100) {
     cropPercent.value = value
@@ -219,15 +219,15 @@ const albumModeChange = () => {
   })
 }
 
-const cropResizeChange = (e: UniSwitchChangeEvent) => {
+const cropResizeChange = (e) => {
   cropResize.value = e.detail.value
 }
 
-const switchCrop = (e: UniSwitchChangeEvent) => {
+const switchCrop = (e) => {
   isCrop.value = e.detail.value
 }
 
-const removeImage = (index: number) => {
+const removeImage = (index) => {
   imageList.value.splice(index, 1)
 }
 
@@ -258,7 +258,7 @@ const chooseOrientationType = () => {
   })
 }
 
-const chooseImageCount = (event: InputBlurEvent) => {
+const chooseImageCount = (event) => {
   let countValue = parseInt(event.detail.value)
   if (countValue < 0) {
     uni.showToast({
@@ -281,7 +281,7 @@ const chooseImage = () => {
   uni.chooseImage({
     sourceType: sourceTypeArray[sourceTypeIndex.value],
     sizeType: sizeTypeArray[sizeTypeIndex.value],
-    crop: isCrop.value ? { "quality": cropPercent.value, "width": cropWidth.value, "height": cropHeight.value, "resize": cropResize.value } as ChooseImageCropOptions : null,
+    crop: isCrop.value ? { "quality": cropPercent.value, "width": cropWidth.value, "height": cropHeight.value, "resize": cropResize.value } : null,
     count: count.value - imageList.value.length,
     // #ifdef APP
     pageOrientation: orientationTypeArray[orientationTypeIndex.value],
@@ -303,7 +303,7 @@ const chooseImage = () => {
   })
 }
 
-const previewImage = (index: number) => {
+const previewImage = (index) => {
   uni.previewImage({
     current: index,
     urls: imageList.value

@@ -66,28 +66,10 @@
   </scroll-view>
   <!-- #endif -->
 </template>
-<script setup lang="ts">
-  import { state, setLifeCycleNum } from '@/store/index.ts'
+<script setup lang="js">
+  import { state, setLifeCycleNum } from '@/store/index.js'
 
-  type ItemType = {
-    value: string,
-    name: string,
-  }
 
-  type DataType = {
-    title: string;
-    titleColorCustom: boolean;
-    itemColorCustom: boolean;
-    itemContentLarge: boolean;
-    itemNumLargeSelect: boolean;
-    cancelTextCustom: boolean;
-    cancelColorCustom: boolean;
-    backgroundColorCustom: boolean;
-    showErrorToast: boolean;
-    items: ItemType[];
-    current: number;
-    originTheme: string | null;
-  }
   // 使用reactive避免ref数据在自动化测试中无法访问
   const data = reactive({
     title: 'action-sheet',
@@ -116,7 +98,7 @@
     // #ifdef APP
     originTheme: null,
     // #endif
-  } as DataType)
+  })
 
   // #ifdef APP
   const setThemeAuto = () => {
@@ -135,7 +117,7 @@
   }
   // #endif
 
-  const radioChange = (e: UniRadioGroupChangeEvent) => {
+  const radioChange = (e) => {
     for (let i = 0; i < data.items.length; i++) {
       if (data.items[i].value === e.detail.value) {
         data.current = i;
@@ -144,36 +126,36 @@
     }
   }
 
-  const titleColorChange = (e: UniSwitchChangeEvent) => {
+  const titleColorChange = (e) => {
     data.titleColorCustom = e.detail.value
   }
 
-  const itemContentLargeChange = (e: UniSwitchChangeEvent) => {
+  const itemContentLargeChange = (e) => {
     data.itemContentLarge = e.detail.value
   }
 
-  const itemColorChange = (e: UniSwitchChangeEvent) => {
+  const itemColorChange = (e) => {
     data.itemColorCustom = e.detail.value
   }
 
-  const itemNumLargeChange = (e: UniSwitchChangeEvent) => {
+  const itemNumLargeChange = (e) => {
     data.itemNumLargeSelect = e.detail.value
   }
 
-  const cancelTextChange = (e: UniSwitchChangeEvent) => {
+  const cancelTextChange = (e) => {
     data.cancelTextCustom = e.detail.value
   }
 
-  const cancelColorChange = (e: UniSwitchChangeEvent) => {
+  const cancelColorChange = (e) => {
     data.cancelColorCustom = e.detail.value
   }
 
-  const backgroundColorChange = (e: UniSwitchChangeEvent) => {
+  const backgroundColorChange = (e) => {
     data.backgroundColorCustom = e.detail.value
   }
 
   const showActionSheet = () => {
-    const options: ShowActionSheetOptions = {
+    const options = {
       title: data.items[data.current].value,
       itemList: ['item1', 'item2', 'item3', 'item4'],
       success: (res) => {
@@ -198,7 +180,7 @@
     }
     if (data.itemNumLargeSelect) {
       // 大量选项测试,不能超过6个元素 https://uniapp.dcloud.net.cn/api/ui/prompt.html#showactionsheet
-      const arr: string[] = []
+      const arr = []
       for(let i = 0; i < 10; i++){
         arr.push(`两个黄鹂鸣翠柳，一行白鹭上青天 ${i+1}`)
       }
@@ -242,7 +224,7 @@
     return state.lifeCycleNum
   }
 
-  const setLifeCycleNumFunc = (num: number) => {
+  const setLifeCycleNumFunc = (num) => {
     return setLifeCycleNum(num)
   }
 

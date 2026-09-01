@@ -17,9 +17,9 @@
         </view>
         <view v-else>
           <view class="uni-center uni-common-mt">
-            <image :src="userInfo!.avatarUrl" style="width: 60px;height: 60px;border-radius: 30px;"></image>
+            <image :src="userInfo.avatarUrl" style="width: 60px;height: 60px;border-radius: 30px;"></image>
           </view>
-          <view class="uni-center uni-common-mt">Hello, {{userInfo!.nickName}}</view>
+          <view class="uni-center uni-common-mt">Hello, {{userInfo.nickName}}</view>
         </view>
       </view>
       <view class="uni-btn-v uni-common-mt">
@@ -38,13 +38,13 @@
   <!-- #endif -->
 </template>
 
-<script setup lang="ts">
-  import { state, setUserInfo, UserInfo } from '@/store/index.ts'
+<script setup lang="js">
+  import { state, setUserInfo } from '@/store/index.js'
 
   const title = ref('OAuth')
   const logging = ref(false)
-  const userInfo = computed(() : UserInfo | null => state.userInfo)
-  const testUserInfo = ref<UserInfo | null>(null)
+  const userInfo = computed(() => state.userInfo)
+  const testUserInfo = ref(null)
 
   const clear = () => {
     setUserInfo(null)
@@ -71,7 +71,7 @@
           provider: 'huawei',
           success(res) {
             console.log('获取用户信息成功')
-            const info : UserInfo = {
+            const info = {
               nickName: res.userInfo.nickName,
               avatarUrl: res.userInfo.avatarUrl
             }
@@ -101,9 +101,9 @@
         uniCloud.importObject('uni-login-test-co').loginByWeixin({
           "code": res.code,
           "appid": "wxd569c7238830733b"
-        }).then((res : UTSJSONObject) => {
+        }).then((res) => {
           console.log(JSON.stringify(res));
-          const info : UserInfo = {
+          const info = {
             nickName: res.getString('nickname') ?? '',
             avatarUrl: res.getString('headimgurl') ?? ''
           };
@@ -114,7 +114,7 @@
           console.error(JSON.stringify(err));
           uni.showModal({
             title: '微信登录失败',
-            content: (err as Error).message
+            content: (err).message
           });
           clear();
         });
@@ -129,7 +129,7 @@
     })
   }
 
-  function getTestUserInfo() : UserInfo | null {
+  function getTestUserInfo() {
     return testUserInfo.value
   }
 

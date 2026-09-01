@@ -15,14 +15,14 @@
   </view>
 </template>
 
-<script setup lang="ts">
+<script setup lang="js">
   const title = ref('一键登录')
-  const uniVerifyManager = ref(null as UniVerifyManager | null)
+  const uniVerifyManager = ref(null)
   const phone = ref('')
   const slogan = ref('')
   const privacyName = ref('')
   const privacyUrl = ref('')
-  const modalUniPage = ref<UniPage | null>(null)
+  const modalUniPage = ref(null)
   const onceEventName = 'UNI_VERIFY_CUSTOM_PAGE'
   const data = reactive({
     autoTest: false,
@@ -30,7 +30,7 @@
     loginSuccess: false
   })
 
-  const preLogin = (callback: (() => void)) => {
+  const preLogin = (callback) => {
     uniVerifyManager.value?.preLogin({
       success: (res) => {
         phone.value = res.number;
@@ -85,7 +85,7 @@
     }
   }
 
-  const takePhoneNumber = (accessToken: string, openId: string) => {
+  const takePhoneNumber = (accessToken, openId) => {
     // 云函数取号
     uniCloud.callFunction({
       name: 'univerify',
@@ -110,14 +110,14 @@
       setTimeout(() => {
         uni.showModal({
           title: '取号失败',
-          content: (err as Error).message,
+          content: (err).message,
           showCancel: false
         });
       }, 100);
     });
   }
 
-  const login = (fullScreen: boolean) => {
+  const login = (fullScreen) => {
     uniVerifyManager.value?.login({
       uniVerifyStyle:{
         fullScreen: fullScreen,
@@ -140,7 +140,7 @@
     });
   }
 
-  const verify = (fullScreen: boolean) => {
+  const verify = (fullScreen) => {
     if('production' === process.env.NODE_ENV && '__UNI__HelloUniAppX'===uni.getAppBaseInfo().appId){
       uni.showModal({
         title: '提示',

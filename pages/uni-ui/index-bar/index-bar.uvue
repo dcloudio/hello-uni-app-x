@@ -34,22 +34,16 @@
 	</view>
 </template>
 
-<script lang="ts" setup>
-	import { cityGroups } from './cities.ts'
+<script lang="js" setup>
+	import { cityGroups } from './cities.js'
 
 	// 默认索引列表
-	const defaultIndexs = cityGroups.map((g) : string => g.index).join('\n')
+	const defaultIndexs = cityGroups.map((g) => g.index).join('\n')
 	// 自定义索引列表
 	const customIndexs = '☆\nA\nB\nC\nD\nE\nF\nG\nH\nI\nJ\nK\nL\nM\nN\nO\nP\nQ\nR\nS\nT\nU\nV\nW\nX\nY\nZ\n#'
 
-	type Data = {
-		useCustomStyle: boolean
-		useCustomIndexs: boolean
-		indexViewID: string
-		scrollWithAnimation: boolean
-	}
 
-	const data = reactive<Data>({
+	const data = reactive({
 		useCustomStyle: false,
 		useCustomIndexs: false,
 		indexViewID: "",
@@ -57,9 +51,9 @@
 	})
 
 	// 当前使用的索引
-	const currentIndexs = computed(() : string => data.useCustomIndexs ? customIndexs : defaultIndexs)
+	const currentIndexs = computed(() => data.useCustomIndexs ? customIndexs : defaultIndexs)
 
-	const listRef = ref<UniListViewElement | null>(null)
+	const listRef = ref(null)
 
 	const toggleStyle = () => {
 		data.useCustomStyle = !data.useCustomStyle
@@ -69,7 +63,7 @@
 		data.useCustomIndexs = !data.useCustomIndexs
 	}
 
-	const onSelect = (index : string) => {
+	const onSelect = (index) => {
 		const list = listRef.value
 		if (list == null) {
 			return

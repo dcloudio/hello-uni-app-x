@@ -23,15 +23,11 @@
 	</view>
 </template>
 
-<script setup lang="ts">
+<script setup lang="js">
 	// 打字机效果相关 - 富文本片段定义
-	type TextSegment = {
-		text : string
-		className : string
-	}
 
 	// 定义富文本内容，每个片段有不同的样式
-	const textSegments : TextSegment[] = [
+	const textSegments = [
 		{ text: '欢迎使用 ', className: 'text-normal' },
 		{ text: 'uni-app x', className: 'text-brand-large' },
 		{ text: '！', className: 'text-exclaim-large' },
@@ -69,9 +65,9 @@
 	showFPS.value = window.self == window.top
 	// #endif
 	const showCursor = ref(true)
-	const displayedSegments = ref<TextSegment[]>([])
-	let typingTimer : number | null = null
-	let cursorTimer : number | null = null
+	const displayedSegments = ref([])
+	let typingTimer = null
+	let cursorTimer = null
 	let currentSegmentIndex = ref(0)
 	let currentCharIndex = ref(0)
 
@@ -97,7 +93,7 @@
 					const displayedChar = currentSegment.text.substring(0, currentCharIndex.value + 1)
 
 					// 更新 displayedSegments
-					const newSegments : TextSegment[] = []
+					const newSegments = []
 					for (let i = 0; i < currentSegmentIndex.value; i++) {
 						newSegments.push(textSegments[i])
 					}
@@ -116,7 +112,7 @@
 			} else {
 				// 所有片段完成，等待2秒重新开始
 				if (typingTimer != null) {
-					clearInterval(typingTimer!)
+					clearInterval(typingTimer)
 				}
 				setTimeout(() => {
 					startTyping()

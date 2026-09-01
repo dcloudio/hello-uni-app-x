@@ -14,26 +14,20 @@
 		</view>
 	</view>
 </template>
-<script setup lang="ts">
-  let observer: IntersectionObserver | null = null;
+<script setup lang="js">
+  let observer = null;
 
-  type DataType = {
-    appear: boolean;
-    title: string;
-    testRes: ObserveResult | null;
-    scrollTop: number;
-  }
 
   const data = reactive({
     appear: false,
     title: 'intersectionObserver',
     testRes: null,
     scrollTop: 0
-  } as DataType)
+  })
 
   onReady(() => {
-    observer = uni.createIntersectionObserver(getCurrentInstance()!.proxy!, {});
-    observer.relativeTo('.scroll-view').observe('.ball', (res: ObserveResult) => {
+    observer = uni.createIntersectionObserver(getCurrentInstance().proxy, {});
+    observer.relativeTo('.scroll-view').observe('.ball', (res) => {
       data.testRes = res;
       if (res.intersectionRatio > 0 && !data.appear) {
         data.appear = true;

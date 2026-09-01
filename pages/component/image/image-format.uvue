@@ -13,10 +13,10 @@
         <view class="uni-center image-bg">
           <!-- <image class="image" mode="widthFix" :src="item.src"></image> -->
           <image class="image" mode="widthFix" :src="item.errorImage == null ? item.src : item.errorImage"
-            @error="imageErrorEvent(index, $event as ImageErrorEvent)"></image>
+            @error="imageErrorEvent(index, $event)"></image>
 
           <image class="image" mode="widthFix" :src="item.errorImageFlatten == null ? item.src : item.errorImageFlatten"
-            @error="imageErrorEventFlatten(index, $event as ImageErrorEvent)" flatten></image>
+            @error="imageErrorEventFlatten(index, $event)" flatten></image>
         </view>
       </view>
 
@@ -27,7 +27,7 @@
         <text class="uni-subtitle-text">{{item.format}}</text>
         <view class="uni-center" style="background:#FFFFFF;">
           <image class="image" mode="widthFix" :src="item.errorImage == null ? item.src : item.errorImage"
-            @error="imageErrorEvent(index, $event as ImageErrorEvent)"></image>
+            @error="imageErrorEvent(index, $event)"></image>
         </view>
       </view> -->
     </view>
@@ -36,14 +36,8 @@
   <!-- #endif -->
 </template>
 
-<script setup lang="ts">
+<script setup lang="js">
 
-  type ImageFormat = {
-    format : string
-    src : string.ImageURIString
-    errorImage ?: string.ImageURIString | null
-    errorImageFlatten ?: string.ImageURIString | null
-  }
 
   const title = ref('image-format')
   const supportFormats = ref([
@@ -99,7 +93,7 @@
       format: 'svg网络路径（iOS13+）',
       src: 'https://web-ext-storage.dcloud.net.cn/hello-uni-app-x/image/logo.svg',
     }
-  ] as Array<ImageFormat>)
+  ])
   /* notSupportFormats: [
     {
       format: 'avif',
@@ -111,12 +105,12 @@
     }
   ] as Array<ImageFormat> */
 
-  function imageErrorEvent(index : number, e : ImageErrorEvent) {
+  function imageErrorEvent(index, e) {
     console.log("图片加载错误", e.detail);
     // 图片加载失败，加载本地占位图
     supportFormats.value[index].errorImage = '/static/dislike.png'
   }
-  function imageErrorEventFlatten(index : number, e : ImageErrorEvent) {
+  function imageErrorEventFlatten(index, e) {
     console.log("拍平图片加载错误", e.detail);
     // 图片加载失败，加载本地占位图
     supportFormats.value[index].errorImageFlatten = '/static/dislike.png'

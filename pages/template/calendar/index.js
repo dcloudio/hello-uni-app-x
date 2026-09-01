@@ -1,27 +1,16 @@
-import { Lunar, LunarInfoType } from './calendar.ts'
+import { Lunar } from './calendar.js'
 
-export type DateType = {
-	fullDate : string;
-	year : number;
-	month : number;
-	date : number;
-	day : number;
-	disabled : boolean;
-	lunar : string;
-	is_today : boolean;
-	data ?: LunarInfoType
-}
 
 export class Calendar {
-	private lunar:Lunar
+	lunar
 	constructor() {
 		this.lunar =new Lunar()
 	}
 
-	getDateInfo(time : string = '') : DateType {
+	getDateInfo(time = '') {
 		const nowDate = this.getDate(time)
 		const lunar = this.getlunar(nowDate.year, nowDate.month, nowDate.date)
-		const item : DateType = nowDate
+		const item = nowDate
 		item.data = lunar
 		return item
 	}
@@ -30,7 +19,7 @@ export class Calendar {
 	 * 获取每周数据
 	 * @param {Object} dateData
 	 */
-	getWeeks(dateData : string = '') : Array<Array<DateType>> {
+	getWeeks(dateData = '') {
 		const dateObj = this.getDate(dateData)
 		const year = dateObj.year
 		const month = dateObj.month
@@ -48,7 +37,7 @@ export class Calendar {
 		// const weeks = []
 
 		// 本月所有日期格子合并
-		let days : Array<DateType> = []
+		let days = []
 		for (let i = 0; i < lastMonthDays.length; i++) {
 			const item = lastMonthDays[i]
 			days.push(item)
@@ -61,10 +50,10 @@ export class Calendar {
 			const item = nextMonthDays[i]
 			days.push(item)
 		}
-		let weeks : Array<Array<DateType>> = []
+		let weeks = []
 		// 拼接数组  上个月开始几天 + 本月天数+ 下个月开始几天
 		for (let i = 0; i < days.length; i += 7) {
-			const item : Array<DateType> = days.slice(i, i + 7)
+			const item = days.slice(i, i + 7)
 			weeks.push(item);
 		}
 		return weeks
@@ -73,14 +62,14 @@ export class Calendar {
 	/**
 	 * 获取上月剩余天数
 	 */
-	_getLastMonthDays(firstDay : number, full : DateType) : Array<DateType> {
-		let dateArr : Array<DateType> = []
+	_getLastMonthDays(firstDay, full) {
+		let dateArr = []
 		for (let i = firstDay; i > 0; i--) {
 			const month = full.month - 1
 			const beforeDate = new Date(full.year, month, -i + 1).getDate()
 			let nowDate = full.year + '-' + month + '-' + beforeDate
 
-			let item : DateType = this.getDate(nowDate)
+			let item = this.getDate(nowDate)
 			item.disabled = true
 
 			dateArr.push(item)
@@ -91,12 +80,12 @@ export class Calendar {
 	/**
 	 * 获取本月天数
 	 */
-	_currentMonthDys(dateData : number, full : DateType) : Array<DateType> {
+	_currentMonthDys(dateData, full) {
 
-		let dateArr : Array<DateType> = []
+		let dateArr = []
 		for (let i = 1; i <= dateData; i++) {
 			let nowDate = full.year + '-' + full.month + '-' + i
-			let item : DateType = this.getDate(nowDate)
+			let item = this.getDate(nowDate)
 			item.disabled = false
 
 			dateArr.push(item)
@@ -107,12 +96,12 @@ export class Calendar {
 	/**
 	 * 获取下月天数
 	 */
-	_getNextMonthDays(surplus : number, full : DateType) : Array<DateType> {
-		let dateArr : Array<DateType> = []
+	_getNextMonthDays(surplus, full) {
+		let dateArr = []
 		for (let i = 1; i < surplus + 1; i++) {
 			const month = full.month + 1
 			let nowDate = full.year + '-' + month + '-' + i
-			let item : DateType = this.getDate(nowDate)
+			let item = this.getDate(nowDate)
 			item.disabled = true
 
 			dateArr.push(item)
@@ -123,16 +112,16 @@ export class Calendar {
 	/**
 	 * 计算阴历日期显示
 	 */
-	getlunar(year : number, month : number, date : number) : LunarInfoType {
+	getlunar(year, month, date) {
 		return this.lunar.solar2lunar(year, month, date)
 	}
-	
+
 
 	/**
 	 * 获取任意时间
 	 */
-	getDate(date : string = '', AddDayCount : number = 0, str : string = 'day') : DateType {
-		let dd : Date = new Date()
+	getDate(date = '', AddDayCount = 0, str = 'day') {
+		let dd = new Date()
 		if (date !== '') {
 			const datePart = date.split(" ");
 			const dateData = datePart[0].split("-");
@@ -162,7 +151,7 @@ export class Calendar {
 		let nowDate = y + '-' + m + '-' + d
 		const lunarData = this.getlunar(y, m, d)
 
-		const dataObj : DateType = {
+		const dataObj = {
 			fullDate: nowDate,
 			year: y,
 			month: m,

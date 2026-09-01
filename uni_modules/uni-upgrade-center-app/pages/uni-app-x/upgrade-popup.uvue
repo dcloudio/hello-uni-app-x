@@ -65,19 +65,18 @@
   </view>
 </template>
 
-<script setup lang="ts">
+<script setup lang="js">
   import { openSchema as utsOpenSchema } from '@/uni_modules/uts-openSchema'
-  import { UniUpgradeCenterResult, StoreListItem } from '../../utils/call-check-version'
   import { platform_iOS, platform_Android, platform_Harmony } from '../../utils/utils'
   // #ifdef APP-ANDROID
-  import { createNotificationProgress, cancelNotificationProgress, finishNotificationProgress, CreateNotificationProgressOptions, FinishNotificationProgressOptions } from '@/uni_modules/uts-progressNotification'
+  import { createNotificationProgress, cancelNotificationProgress, finishNotificationProgress } from '@/uni_modules/uts-progressNotification'
   // #endif
 
   const requiredKey = ['version', 'url', 'type']
-  let downloadTask : DownloadTask | null = null;
-  let openSchemePromise : Promise<boolean> | null = null;
+  let downloadTask = null;
+  let openSchemePromise = null;
 
-  const openSchema = (url : string) : Promise<boolean> => new Promise<boolean>((resolve, reject) => {
+  const openSchema = (url) => new Promise((resolve, reject) => {
     try {
       utsOpenSchema(url)
       resolve(true)
@@ -87,44 +86,44 @@
   })
 
   // 从之前下载安装
-  const installForBeforeFilePath = ref<string>('')
+  const installForBeforeFilePath = ref('')
 
   // 安装
-  const installed = ref<boolean>(false)
-  const installing = ref<boolean>(false)
+  const installed = ref(false)
+  const installing = ref(false)
 
   // 下载
-  const downloadSuccess = ref<boolean>(false)
-  const downloading = ref<boolean>(false)
+  const downloadSuccess = ref(false)
+  const downloading = ref(false)
 
-  const downLoadPercent = ref<number>(0)
-  const downloadedSize = ref<number>(0)
-  const packageFileSize = ref<number>(0)
+  const downLoadPercent = ref(0)
+  const downloadedSize = ref(0)
+  const packageFileSize = ref(0)
 
   // 要安装的本地包地址
-  const tempFilePath = ref<string>('')
+  const tempFilePath = ref('')
 
   // 默认安装包信息
-  const title = ref<string>('更新日志')
-  const contents = ref<string>('')
-  const version = ref<string>('')
-  const is_mandatory = ref<boolean>(false)
-  const url = ref<string>("")
-  const platform = ref<string[]>([])
-  const store_list = ref<StoreListItem[] | null>(null)
+  const title = ref('更新日志')
+  const contents = ref('')
+  const version = ref('')
+  const is_mandatory = ref(false)
+  const url = ref("")
+  const platform = ref([])
+  const store_list = ref(null)
 
   // 可自定义属性
-  const subTitle = ref<string>('发现新版本')
-  const downLoadBtnTextiOS = ref<string>('立即跳转更新')
-  const downLoadBtnText = ref<string>('立即下载更新')
-  const downLoadingText = ref<string>('安装包下载中，请稍后')
+  const subTitle = ref('发现新版本')
+  const downLoadBtnTextiOS = ref('立即跳转更新')
+  const downLoadBtnText = ref('立即下载更新')
+  const downLoadingText = ref('安装包下载中，请稍后')
 
-  const isiOS = computed(() : boolean => platform.value.includes(platform_iOS))
-  const isHarmony = computed(() : boolean => platform.value.includes(platform_Harmony))
-  const isAndroid = computed(() : boolean => platform.value.includes(platform_Android))
-  const needNotificationProgress = computed(() : boolean => isAndroid.value && !is_mandatory.value)
+  const isiOS = computed(() => platform.value.includes(platform_iOS))
+  const isHarmony = computed(() => platform.value.includes(platform_Harmony))
+  const isAndroid = computed(() => platform.value.includes(platform_Android))
+  const needNotificationProgress = computed(() => isAndroid.value && !is_mandatory.value)
 
-  function getCurrentDialogPage() : UniPage | null {
+  function getCurrentDialogPage() {
     const pages = getCurrentPages()
     if (pages.length > 0) {
       const dialogPages = pages[pages.length - 1].getDialogPages()
@@ -161,7 +160,7 @@
       confirmText: '是',
       success: res => {
         if (res.confirm) {
-          if (downloadTask !== null) downloadTask!.abort()
+          if (downloadTask !== null) downloadTask.abort()
           if (needNotificationProgress.value) {
             // #ifdef APP-ANDROID
             cancelNotificationProgress();
@@ -185,7 +184,7 @@
     openSchema(url.value)
   }
 
-  function show(localPackageInfo : UniUpgradeCenterResult | null) {
+  function show(localPackageInfo) {
     if (localPackageInfo === null) return;
     for (let key in localPackageInfo) {
       if (requiredKey.indexOf(key) != -1 && localPackageInfo[key] === null) {
@@ -203,21 +202,21 @@
     store_list.value = localPackageInfo.store_list
   }
 
-  function checkStoreScheme() : Promise<boolean> | null {
+  function checkStoreScheme() {
     if (store_list.value !== null) {
-      const storeList : StoreListItem[] = store_list.value!.filter((item : StoreListItem) : boolean => item.enable)
+      const storeList = store_list.value.filter((item) => item.enable)
       if (storeList.length > 0) {
         if (openSchemePromise === null) {
-          openSchemePromise = Promise.reject() as Promise<boolean>
+          openSchemePromise = Promise.reject()
         }
         storeList
-          .sort((cur : StoreListItem, next : StoreListItem) : number => next.priority - cur.priority)
-          .map((item : StoreListItem) : string => item.scheme)
-          .reduce((promise : Promise<boolean>, cur : string) : Promise<boolean> => {
-            openSchemePromise = promise.catch<boolean>(() : Promise<boolean> => openSchema(cur))
-            return openSchemePromise!
-          }, openSchemePromise!)
-        return openSchemePromise!
+          .sort((cur, next) => next.priority - cur.priority)
+          .map((item) => item.scheme)
+          .reduce((promise, cur) => {
+            openSchemePromise = promise.catch(() => openSchema(cur))
+            return openSchemePromise
+          }, openSchemePromise)
+        return openSchemePromise
       }
     }
     return null
@@ -266,7 +265,7 @@
         title: '升级包下载失败',
         content: '请重新检查更新',
         onClick() { }
-      } as FinishNotificationProgressOptions);
+      });
       // #endif
     }
   }
@@ -284,7 +283,7 @@
         title: "安装升级包",
         content: "下载完成",
         onClick() { }
-      } as FinishNotificationProgressOptions)
+      })
       installPackage();
       // #endif
       return
@@ -318,7 +317,7 @@
       if (needNotificationProgress.value) {
         closePopup()
       }
-      downloadTask!.onProgressUpdate(res => {
+      downloadTask.onProgressUpdate(res => {
         downLoadPercent.value = parseFloat(res.progress.toFixed(0));
         downloadedSize.value = parseFloat((res.totalBytesWritten / Math.pow(1024, 2)).toFixed(2));
         packageFileSize.value = parseFloat((res.totalBytesExpectedToWrite / Math.pow(1024, 2)).toFixed(2));
@@ -333,7 +332,7 @@
                 askAbortDownload()
               }
             }
-          } as CreateNotificationProgressOptions)
+          })
           // #endif
         }
       });
@@ -360,8 +359,8 @@
     }
   })
 
-  onLoad((onLoadOptions : OnLoadOptions) => {
-    const local_storage_key : string | null = onLoadOptions['local_storage_key']
+  onLoad((onLoadOptions) => {
+    const local_storage_key = onLoadOptions['local_storage_key']
     if (local_storage_key == null) {
       console.error('local_storage_key为空，请检查后重试')
       closePopup()
@@ -373,14 +372,14 @@
       closePopup()
       return;
     };
-    show(JSON.parse<UniUpgradeCenterResult>(JSON.stringify(localPackageInfo)) as UniUpgradeCenterResult)
+    show(JSON.parse(JSON.stringify(localPackageInfo)))
   })
 
-  onBackPress((options : OnBackPressOptions) : boolean | null => {
+  onBackPress((options) => {
     if (is_mandatory.value) return true
     if (!needNotificationProgress.value) {
       if (downloadTask !== null) {
-        downloadTask!.abort()
+        downloadTask.abort()
       }
     }
     return false

@@ -21,18 +21,10 @@
 	</view>
 </template>
 
-<script setup lang="ts">
-	type EventListenerData = {
-		supportText: string;
-		listenerStatusText: string;
-		triggerCount: number;
-		lastEventType: string;
-		lastAction: string;
-		listenerAdded: boolean;
-	}
+<script setup lang="js">
 
-	const targetRef = ref<UniViewElement | null>(null)
-	const data = reactive<EventListenerData>({
+	const targetRef = ref(null)
+	const data = reactive({
 		supportText: '当前平台暂不支持此 API。',
 		listenerStatusText: '未注册',
 		triggerCount: 0,
@@ -41,7 +33,7 @@
 		listenerAdded: false,
 	})
 
-	let callbackWrapper : UniCallbackWrapper | null = null
+	let callbackWrapper = null
 
 	onReady(() => {
 		// #ifdef WEB
@@ -52,7 +44,7 @@
 		// #endif
 	})
 
-	function eventCallback(event : UniEvent) : void {
+	function eventCallback(event) {
 		data.triggerCount += 1
 		data.lastEventType = event.type
 		data.lastAction = '监听回调已执行'
@@ -70,7 +62,7 @@
 			return
 		}
 
-		callbackWrapper = element.addEventListener<UniEvent, void>('click', eventCallback)
+		callbackWrapper = element.addEventListener('click', eventCallback)
 		data.listenerAdded = true
 		data.listenerStatusText = '已注册'
 		data.lastAction = '已注册 click 监听'

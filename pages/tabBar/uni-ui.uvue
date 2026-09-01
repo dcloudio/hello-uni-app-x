@@ -21,7 +21,7 @@
           <uni-collapse-item v-if="item.pages.length > 0" class="uni-panel" :open="item.open" :title="item.name"
             title-wrap-class="component-collapse-title-wrap" title-class="component-collapse-title"
             content-wrap-class="component-collapse-content-wrap" arrow-class="component-collapse-arrow"
-            @change="syncCollapseState(index, $event as boolean)">
+            @change="syncCollapseState(index, $event)">
             <view style="padding-left: 18px;" class="uni-navigate-item"
               :hover-class="page.enable == false ? '' : 'is--active'" v-for="(page, key) in item.pages" :key="key"
               @click="goDetailPage(page)">
@@ -35,7 +35,7 @@
               <text class="uni-panel-text"
                 :class="{
                   'text-disabled': item.enable == false || item.open == true,
-                  'left-win-active': getPageKey(item.url!) == leftWinActive && hasLeftWin
+                  'left-win-active': getPageKey(item.url) == leftWinActive && hasLeftWin
                 }">{{ item.name }}</text>
               <view class="right_arrow"></view>
             </view>
@@ -48,58 +48,45 @@
   <!-- #endif -->
 </template>
 
-<script setup lang="ts">
+<script setup lang="js">
   defineOptions({
     styleIsolation: 'app'
   })
 
   const instance = getCurrentInstance()?.proxy
 
-  type Page = {
-    name : string
-    enable ?: boolean
-    url : string
-  }
 
-  type ListItem = {
-    id : string
-    name : string
-    open : boolean
-    pages : Page[]
-    url ?: string
-    enable ?: boolean
-  }
 
-  import { state } from '@/store/index.ts'
+  import { state } from '@/store/index.js'
 
-  const list = ref<ListItem[]>([
+  const list = ref([
     {
       id: 'badge',
       name: 'uni-badge-view 数字角标',
       open: false,
       url: '/pages/uni-ui/badge-view/badge-view',
-      pages: [] as Page[]
+      pages: []
     },
     {
       id: 'collapse',
       name: 'uni-collapse 折叠面板',
       open: false,
       url: '/pages/uni-ui/collapse/collapse',
-      pages: [] as Page[]
+      pages: []
     },
     {
       id: 'drag-cell',
       name: 'uni-drag-cell 拖拽排序',
       open: false,
       url: '/pages/uni-ui/drag-cell/drag-cell',
-      pages: [] as Page[]
+      pages: []
     },
     {
       id: 'fab-button',
       name: 'uni-fab-button 悬浮按钮',
       open: false,
       url: '/pages/uni-ui/fab-button/fab-button',
-      pages: [] as Page[]
+      pages: []
     },
     // #ifndef MP-ALIPAY
     {
@@ -107,7 +94,7 @@
       name: 'uni-index-bar 索引栏',
       open: false,
       url: '/pages/uni-ui/index-bar/index-bar',
-      pages: [] as Page[]
+      pages: []
     },
     // #endif
     {
@@ -115,28 +102,28 @@
       name: 'uni-link 链接',
       open: false,
       url: '/pages/uni-ui/link/link',
-      pages: [] as Page[]
+      pages: []
     },
     {
       id: 'nav-bar',
       name: 'uni-nav-bar 导航栏',
       open: false,
       url: '/pages/uni-ui/nav-bar/nav-bar',
-      pages: [] as Page[]
+      pages: []
     },
     {
       id: 'number-box',
       name: 'uni-number-box 数字输入框',
       open: false,
       url: '/pages/uni-ui/number-box/number-box',
-      pages: [] as Page[]
+      pages: []
     },
     {
       id: 'rate',
       name: 'uni-rate 评分组件',
       open: false,
       url: '/pages/uni-ui/rate/rate',
-      pages: [] as Page[]
+      pages: []
     },
     // #ifndef MP-ALIPAY
     {
@@ -144,7 +131,7 @@
       name: 'uni-refresh-box 下拉刷新组件',
       open: false,
       url: '/pages/uni-ui/refresh-box/refresh-box',
-      pages: [] as Page[]
+      pages: []
     },
     // #endif
     {
@@ -172,34 +159,34 @@
           name: '中间按钮镂空',
           url: '/pages/uni-ui/tab-bar/tab-bar-midbutton-notch'
         }
-      ] as Page[]
+      ]
     },
     {
       id: 'time-format',
       name: 'uni-time-format 时间格式化',
       open: false,
       url: '/pages/uni-ui/time-format/time-format',
-      pages: [] as Page[]
+      pages: []
     },
-  ] as ListItem[])
+  ])
 
-  const hasLeftWin = computed(() : boolean => {
+  const hasLeftWin = computed(() => {
     return !state.noMatchLeftWindow
   })
-  const leftWinActive = computed(() : string => {
-    const parts = state.leftWinActive.split('/').filter((item) : boolean => {
+  const leftWinActive = computed(() => {
+    const parts = state.leftWinActive.split('/').filter((item) => {
       return item.length > 0
     })
     return parts.length > 0 ? parts[parts.length - 1] : ''
   })
-  function getPageKey(url : string) : string {
-    const parts = url.split('/').filter((item) : boolean => {
+  function getPageKey(url) {
+    const parts = url.split('/').filter((item) => {
       return item.length > 0
     })
     return parts.length > 0 ? parts[parts.length - 1] : url
   }
 
-  function goDetailPage(page : Page) {
+  function goDetailPage(page) {
     if (page.enable == false) {
       uni.showToast({
         icon: 'none',
@@ -219,12 +206,12 @@
     }
   }
 
-  function triggerCollapse(index : number, item : ListItem) {
+  function triggerCollapse(index, item) {
     if (item.pages.length == 0) {
-      const page : Page = {
+      const page = {
         name: item.name,
         enable: item.enable,
-        url: item.url!
+        url: item.url
       }
       goDetailPage(page)
       return
@@ -234,20 +221,20 @@
     }
   }
 
-  function syncCollapseState(index : number, open : boolean) {
+  function syncCollapseState(index, open) {
     for (let i = 0; i < list.value.length; i++) {
       list.value[i].open = open && index == i
     }
   }
 
-  function syncActiveGroup(path : string) {
-    const matchedIndex = list.value.findIndex((item) : boolean => {
+  function syncActiveGroup(path) {
+    const matchedIndex = list.value.findIndex((item) => {
       for (const page of item.pages) {
         if (getPageKey(page.url) == path) {
           return true
         }
       }
-      if (item.url != null && getPageKey(item.url!) == path) {
+      if (item.url != null && getPageKey(item.url) == path) {
         return true
       }
       return false
@@ -262,12 +249,12 @@
     }
   }
 
-  watch(() : string => leftWinActive.value, (path : string) => {
+  watch(() => leftWinActive.value, (path) => {
     syncActiveGroup(path)
   }, { immediate: true })
 
   // #ifdef WEB
-  watch(() => (instance as any).$route, (newRoute) => {
+  watch(() => (instance).$route, (newRoute) => {
     if (newRoute && newRoute.matched.length) {
       syncActiveGroup(newRoute.path.split('/')[3])
     }

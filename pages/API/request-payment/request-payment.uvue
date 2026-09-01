@@ -13,33 +13,16 @@
   </view>
 </template>
 
-<script setup lang="ts">
-  export type PayItem = { id: string; name: string; provider?: UniProvider };
+<script setup lang="js">
 
-  type DataType = {
-    btnText: string;
-    btnType: string;
-    orderInfo: string;
-    errorCode: number;
-    errorMsg: string;
-    complete: boolean;
-    fail: boolean;
-    outTradeNo: string;
-    openid: string;
-  };
 
-  type PaymentOptions = {
-    provider: string;
-    orderInfo: string;
-    errorTitle?: string;
-  };
 
   // 支付订单请求地址
   const UNI_PAY_API_URL = 'https://env-00jxt67zj8kj.dev-hz.cloudbasefunction.cn/uni-pay-api';
 
-  const providerList = ref([] as PayItem[]);
+  const providerList = ref([]);
 
-  const defaultData: DataType = {
+  const defaultData = {
     btnText: '支付宝支付',
     btnType: 'primary',
     orderInfo: '',
@@ -55,8 +38,8 @@
 
   const bundleId = ref('');
 
-  const getPaymentBundleId = (): string => {
-    let bundleId: string | null = '';
+  const getPaymentBundleId = () => {
+    let bundleId = '';
     // #ifdef APP-ANDROID
     bundleId = uni.getAppBaseInfo().packageName;
     // #endif
@@ -72,7 +55,7 @@
     return bundleId ?? '';
   };
 
-  const requestPaymentByOrderInfo = (options: PaymentOptions) => {
+  const requestPaymentByOrderInfo = (options) => {
     uni.requestPayment({
       provider: options.provider,
       orderInfo: options.orderInfo,
@@ -95,9 +78,9 @@
 
   // #ifdef MP-WEIXIN
   // 获取微信小程序openid，用于发起支付
-  const getOpenId = async (): Promise<void> => {
+  const getOpenId = async () => {
     let code = '';
-    await new Promise<void>((resolve, reject) => {
+    await new Promise((resolve, reject) => {
       uni.login({
         provider: 'weixin',
         success: (res) => {
@@ -109,7 +92,7 @@
         },
       });
     });
-    await new Promise<void>((resolve, reject) => {
+    await new Promise((resolve, reject) => {
       uni.request({
         url: `${UNI_PAY_API_URL}/getOpenId`,
         method: 'GET',
@@ -118,8 +101,8 @@
           bundleId: bundleId.value,
         },
         success: (res) => {
-          const responseData = res.data as UTSJSONObject;
-          data.openid = responseData['openid'] as string;
+          const responseData = res.data;
+          data.openid = responseData['openid'];
           console.log('openid: ', data.openid);
           resolve();
         },
@@ -132,15 +115,15 @@
   };
   // #endif
 
-  const requestPaymentByItem = async (e: PayItem): Promise<void> => {
+  const requestPaymentByItem = async (e) => {
     const provider = e.id;
     const appProvider = e.provider;
     const supportCheckWeChat = appProvider != null || provider == 'alipay';
-    let requestData = {} as UTSJSONObject;
+    let requestData = {};
     let paymentProvider = provider;
 
     if (supportCheckWeChat && provider == 'wxpay' && appProvider != null) {
-      const wxProvider = appProvider as UniPaymentWxpayProvider;
+      const wxProvider = appProvider;
       if (wxProvider.isWeChatInstalled == false) {
         uni.showToast({ title: '本设备中未找到微信', icon: 'error' });
         return;
@@ -155,7 +138,7 @@
       outTradeNo: data.outTradeNo,
       bundleId: bundleId.value,
       totalFee: 1,
-    } as UTSJSONObject;
+    };
 
     // #ifdef MP-WEIXIN
     try {
@@ -177,14 +160,14 @@
       timeout: 6000,
       success: (res) => {
         uni.hideLoading();
-        const responseData = res.data as UTSJSONObject;
-        const errCode = responseData['errCode'] as number;
+        const responseData = res.data;
+        const errCode = responseData['errCode'];
         if (errCode != 0) {
-          uni.showModal({ title: '提示', content: responseData['errMsg'] as string, showCancel: false });
+          uni.showModal({ title: '提示', content: responseData['errMsg'], showCancel: false });
           return;
         }
 
-        const orderInfo = responseData['orderInfo'] as string;
+        const orderInfo = responseData['orderInfo'];
         console.log('orderInfo: ', orderInfo);
         data.orderInfo = orderInfo;
         requestPaymentByOrderInfo({
@@ -205,13 +188,13 @@
     bundleId.value = getPaymentBundleId();
 
     // #ifdef APP
-    const providerOptions: GetProviderSyncOptions = {
+    const providerOptions = {
       service: 'payment',
     };
     let provider = uni.getProviderSync(providerOptions);
-    provider.providerObjects.forEach((value: UniProvider) => {
+    provider.providerObjects.forEach((value) => {
       if (value.id == 'alipay' || value.id == 'wxpay') {
-        const payItem: PayItem = {
+        const payItem = {
           name: value.description,
           id: value.id,
           provider: value,
@@ -222,7 +205,7 @@
     // #endif
 
     // #ifdef MP-WEIXIN
-    const payItem: PayItem = {
+    const payItem = {
       name: '微信支付',
       id: 'wxpay',
     };
@@ -235,17 +218,17 @@
     uni.requestPayment({
       provider: 'alipay',
       orderInfo: data.orderInfo,
-      fail: (res: RequestPaymentFail) => {
+      fail: (res) => {
         data.errorCode = res.errCode;
         data.complete = true;
         data.fail = true;
       },
-      success: (res: RequestPaymentSuccess) => {
+      success: (res) => {
         console.log(JSON.stringify(res));
         data.complete = true;
         data.fail = false;
       },
-    } as RequestPaymentOptions);
+    });
   };
 
   defineExpose({

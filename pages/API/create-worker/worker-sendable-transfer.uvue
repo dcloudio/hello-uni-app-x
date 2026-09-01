@@ -28,32 +28,28 @@
   </scroll-view>
 </template>
 
-<script setup lang="ts">
+<script setup lang="js">
 
-  import { UTSWorkerAddListenerOptions, UTSWorkerReceiveEventCallback, UTSWorkerSendWorkerMessageOptions, UTSSendableWorkerImpl } from "@/uni_modules/uts-worker-sendable-transfer";
+  import { UTSSendableWorkerImpl } from "@/uni_modules/uts-worker-sendable-transfer";
 
   const sendableWorker = new UTSSendableWorkerImpl()
 
-  type DataType = {
-    myBufLength: number,
-    sendableNumber: number,
-  }
 
   const created_boolean = ref(false)
   const workerStatus = ref('none') // none, created, destroyed
   const isListening = ref(false)
-  const logs = ref([] as Array<UTSJSONObject>)
+  const logs = ref([])
   const myBuf = ref(new ArrayBuffer(8))
   const data = reactive({
     myBufLength: -1,
     sendableNumber: 0,
-  } as DataType)
+  })
 
   onUnload(() => {
     destory();
   })
 
-  const statusText = computed(() : string => {
+  const statusText = computed(() => {
     switch (workerStatus.value) {
       case 'none': return '未创建';
       case 'created': return '已创建';
@@ -63,14 +59,14 @@
   })
 
   // 添加日志方法
-  function addLog(message : string, type : string = 'info') {
+  function addLog(message, type = 'info') {
     const now = new Date();
     const timeStr = `${now.getHours().toString().padStart(2, '0')}:${now.getMinutes().toString().padStart(2, '0')}:${now.getSeconds().toString().padStart(2, '0')}`;
     const logItem = {
       message: `[${timeStr}] ${message}`,
       type: type,
       time: timeStr
-    } as UTSJSONObject;
+    };
     logs.value.unshift(logItem);
     // 限制日志数量
     if (logs.value.length > 50) {

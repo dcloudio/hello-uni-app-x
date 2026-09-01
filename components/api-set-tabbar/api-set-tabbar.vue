@@ -16,7 +16,7 @@
   </view>
 </template>
 
-<script lang="ts" setup>
+<script lang="js" setup>
   const title = ref('tababr')
   const hasSetTabBarBadge = ref(false)
   const hasShownTabBarRedDot = ref(false)
@@ -55,7 +55,7 @@
         text: '接口',
         iconPath: '/static/api.png',
         selectedIconPath: '/static/apiHL.png'
-      } as SetTabBarItemOptions
+      }
       uni.setTabBarItem(tabBarOptions)
     }
 
@@ -66,7 +66,7 @@
         text: '接口',
         iconPath: '/static/api.png',
         selectedIconPath: '/static/apiHL.png'
-      } as SetTabBarItemOptions
+      }
       uni.setTabBarItem(tabBarOptions)
     }
   })
@@ -78,7 +78,7 @@
       text: '接口',
       iconPath: '/static/api.png',
       selectedIconPath: '/static/apiHL.png'
-    } as SetTabBarItemOptions
+    }
 
     if (!hasSetLongTitle.value) {
       tabBarOptions.text = "超长标题内容超长标题内容超长标题内容超长标题测试";
@@ -107,7 +107,7 @@
       text: '接口',
       iconPath: '/static/api.png',
       selectedIconPath: '/static/apiHL.png'
-    } as SetTabBarItemOptions
+    }
 
     if (!hasHiddenTabBarItem.value) {
       tabBarOptions.visible = false;
@@ -199,7 +199,7 @@
       text: '接口',
       iconPath: '/static/api.png',
       selectedIconPath: '/static/apiHL.png'
-    } as SetTabBarItemOptions
+    }
     if (hasCustomedItem.value) {
       uni.setTabBarItem(tabBarOptions)
     } else {

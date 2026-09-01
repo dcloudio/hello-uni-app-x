@@ -16,9 +16,9 @@
   </view>
 </template>
 
-<script setup lang="ts">
+<script setup lang="js">
   const navigateToInterceptor = {
-    invoke: function (options : NavigateToOptions) {
+    invoke: function (options) {
       console.log('拦截 navigateTo 接口传入参数为：', options)
       const url = './page2'
       uni.showToast({
@@ -26,32 +26,32 @@
       })
       options.url = url
     },
-    success: function (res : NavigateToSuccess) {
+    success: function (res) {
       console.log('拦截 navigateTo 接口 success 返回参数为：', res)
     },
-    fail: function (err : NavigateToFail) {
+    fail: function (err) {
       console.log('拦截 navigateTo 接口 fail 返回参数为：', err)
     },
-    complete: function (res : NavigateToComplete) {
+    complete: function (res) {
       console.log('拦截 navigateTo 接口 complete 返回参数为：', res)
     }
-  } as AddInterceptorOptions
+  }
 
   const switchTabInterceptor = {
-    invoke: function (options : SwitchTabOptions) {
+    invoke: function (options) {
       console.log('拦截 switchTab 接口传入参数为：', options)
       options.url = '/pages/tabBar/API'
     },
-    success: function (res : SwitchTabSuccess) {
+    success: function (res) {
       console.log('拦截 switchTab 接口 success 返回参数为：', res)
     },
-    fail: function (err : SwitchTabFail) {
+    fail: function (err) {
       console.log('拦截 switchTab 接口 fail 返回参数为：', err)
     },
-    complete: function (res : SwitchTabComplete) {
+    complete: function (res) {
       console.log('拦截 switchTab 接口 complete 返回参数为：', res)
     }
-  } as AddInterceptorOptions
+  }
 
   const msg = ref("会跳转到测试页面1")
 
@@ -96,14 +96,14 @@
 
    const preventNavigateTo = () => {
       const preventNavigateToInterceptor = {
-        invoke: function (options : NavigateToOptions) {
+        invoke: function (options) {
             console.log('通过 return false 方式阻止 navigateTo 执行，传入参数为：', options)
             uni.showToast({
               title: '拦截器已阻止跳转'
             })
             return false
           }
-      } as AddInterceptorOptions
+      }
 
       uni.addInterceptor('navigateTo',preventNavigateToInterceptor)
       navigateTo()

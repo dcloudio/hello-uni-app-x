@@ -25,15 +25,9 @@
 	</view>
 </template>
 
-<script setup lang="ts">
-	type Data = {
-		dx : number
-		dy : number
-		left : number
-		top : number
-	}
+<script setup lang="js">
 
-	const data = reactive<Data>({
+	const data = reactive({
 		dx: 0,
 		dy: 0,
 		left: 15,
@@ -61,25 +55,25 @@
 		data.dy = my
 	}
 
-	function updateMovePos(element : UniElement) {
+	function updateMovePos(element) {
 		element.style.setProperty('position', 'fixed')
 		element.style.setProperty('left', baseLeft + 'px')
 		element.style.setProperty('top', baseTop + 'px')
 		element.style.setProperty('transform', 'translate(' + mx + 'px,' + my + 'px)')
 	}
 
-	function onTouchStart(e : UniTouchEvent) {
+	function onTouchStart(e) {
 		sx = e.touches[0].clientX
 		sy = e.touches[0].clientY
-		updateMovePos(e.currentTarget as UniElement)
+		updateMovePos(e.currentTarget)
 	}
 
-	function onTouchMove(e : UniTouchEvent) {
+	function onTouchMove(e) {
 		mx = e.touches[0].clientX - sx + mx
 		my = e.touches[0].clientY - sy + my
 		sx = e.touches[0].clientX
 		sy = e.touches[0].clientY
-		updateMovePos(e.currentTarget as UniElement)
+		updateMovePos(e.currentTarget)
 	}
 
 	onReady(() => {
@@ -87,7 +81,7 @@
 			.select('.move-fab-placeholder')
 			.boundingClientRect((rect) => {
 				if (rect != null) {
-					const nodeInfo = rect as NodeInfo
+					const nodeInfo = rect
 					baseLeft = nodeInfo.left != null ? nodeInfo.left : baseLeft
 					baseTop = nodeInfo.top != null ? nodeInfo.top : baseTop
 					data.left = baseLeft

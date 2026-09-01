@@ -31,7 +31,7 @@
   </list-view>
 </template>
 
-<script setup lang="ts">
+<script setup lang="js">
 /**
  * @description: 作为长列表容器页，支持按分类加载插件列表并在触底时继续追加数据。
  * @logic: 页面根据父级传入的分类参数请求列表接口，首次进入按需预加载，滚动到底部后继续分页拉取并更新列表内容。
@@ -40,21 +40,7 @@
 const SERVER_URL = "https://unidemo.dcloud.net.cn/plugin/uniappx-plugin-list"
 const PAGE_SIZE = 10
 
-type ListItem = {
-  plugin_id : number,
-  plugin_img_link : string,
-  plugin_name : string,
-  plugin_intro : string,
-  score : number,
-  tags : Array<string>,
-  update_date : string,
-  author_name : string,
-}
 
-type ResponseDataType = {
-  code : number,
-  data : ListItem[]
-}
 
 const props = defineProps({
   type: { type: String, default: '' },
@@ -63,7 +49,7 @@ const props = defineProps({
 })
 
 const loadingRef = ref(false)
-const dataList = ref<ListItem[]>([])
+const dataList = ref([])
 const isEnded = ref(false)
 const loadingError = ref('')
 const currentPage = ref(1)
@@ -71,12 +57,12 @@ const currentPage = ref(1)
 // 自动化测试辅助
 const mockEnabled = ref(false)
 
-function createMockItems(page : number) : ListItem[] {
+function createMockItems(page) {
   if (page > 2) {
     return []
   }
 
-  const items : ListItem[] = []
+  const items = []
   const baseIndex = (page - 1) * PAGE_SIZE
   for (let i = 0; i < PAGE_SIZE; i++) {
     const itemIndex = baseIndex + i + 1
@@ -89,12 +75,12 @@ function createMockItems(page : number) : ListItem[] {
       tags: ['mock', props.type],
       update_date: `2026-06-${(itemIndex < 10 ? '0' : '') + itemIndex}`,
       author_name: 'uni-agent'
-    } as ListItem)
+    })
   }
   return items
 }
 
-function loadMockData(loadComplete : (() => void) | null) {
+function loadMockData(loadComplete) {
   if (loadingRef.value || isEnded.value) {
     return
   }
@@ -125,7 +111,7 @@ function loadMockData(loadComplete : (() => void) | null) {
   }
 }) */
 
-function loadData(loadComplete : (() => void) | null) {
+function loadData(loadComplete) {
   if (loadingRef.value || isEnded.value) {
     return
   }
@@ -137,7 +123,7 @@ function loadData(loadComplete : (() => void) | null) {
 
   loadingRef.value = true
 
-  uni.request<ResponseDataType>({
+  uni.request({
     url: SERVER_URL,
     data: {
       type: props.type,
@@ -169,7 +155,7 @@ function loadData(loadComplete : (() => void) | null) {
   })
 }
 
-function refreshData(loadComplete : (() => void) | null) {
+function refreshData(loadComplete) {
   dataList.value.length = 0
   currentPage.value = 1
   isEnded.value = false
@@ -184,7 +170,7 @@ onMounted(() => {
 })
 
 // 自动化测试辅助
-function jest_useMockData(reload : boolean) {
+function jest_useMockData(reload) {
   mockEnabled.value = true
   dataList.value.length = 0
   currentPage.value = 1
@@ -196,7 +182,7 @@ function jest_useMockData(reload : boolean) {
   }
 }
 
-function jest_getState() : UTSJSONObject {
+function jest_getState() {
   const firstItem = dataList.value.length > 0 ? dataList.value[0] : null
   return {
     type: props.type,
@@ -206,7 +192,7 @@ function jest_getState() : UTSJSONObject {
     isEnded: isEnded.value,
     firstTitle: firstItem != null ? firstItem.plugin_name : '',
     mockEnabled: mockEnabled.value,
-  } as UTSJSONObject
+  }
 }
 
 defineExpose({

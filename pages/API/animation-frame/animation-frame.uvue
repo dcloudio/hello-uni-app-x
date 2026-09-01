@@ -9,18 +9,9 @@
   </view>
 </template>
 
-<script setup lang="ts">
-  type DataType = {
-    title: string;
-    taskId: number;
-    isRunning: boolean;
-    FPSString: string;
-    lastTime: number;
-    frameCount: number;
-    testFrameCount: number;
-  }
+<script setup lang="js">
 
-  const initialData: DataType = {
+  const initialData = {
     title: 'AnimationFrame',
     taskId: 0,
     isRunning: false,
@@ -30,9 +21,9 @@
     testFrameCount: 0
   }
 
-  const data = reactive<DataType>(initialData)
+  const data = reactive(initialData)
 
-  const updateFPS = (timestamp : number) => {
+  const updateFPS = (timestamp) => {
     data.frameCount++
     if (timestamp - data.lastTime >= 1000) {
       const timeOfFrame = (1000 / data.frameCount)
@@ -42,9 +33,8 @@
     }
   }
 
-  type RunAnimationFrameType = (timestamp : number) => void
-  let runAnimationFrame: RunAnimationFrameType = (timestamp : number) => {}
-  runAnimationFrame = (timestamp : number) => {
+  let runAnimationFrame = (timestamp) => {}
+  runAnimationFrame = (timestamp) => {
     if (!data.isRunning) {
       return
     }
@@ -53,8 +43,7 @@
     data.taskId = requestAnimationFrame(runAnimationFrame)
   }
 
-  type StartRequestAnimationFrameType = () => void
-  let startRequestAnimationFrame: StartRequestAnimationFrameType = () => {}
+  let startRequestAnimationFrame = () => {}
   startRequestAnimationFrame = () => {
     if (data.isRunning) {
       return

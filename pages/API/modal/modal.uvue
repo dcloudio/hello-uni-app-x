@@ -93,29 +93,8 @@
   <!-- #endif -->
 </template>
 
-<script setup lang="ts">
-  type ItemType = {
-    value : string,
-    name : string,
-  }
+<script setup lang="js">
 
-  type DataType = {
-    title : string;
-    showCancelSelect : boolean;
-    showLongContent : boolean;
-    emptyContent : boolean;
-    illegalColorSelect : boolean;
-    illegalButtonTextSelect : boolean;
-    cancelTextSelect : boolean;
-    confirmTextSelect : boolean;
-    editableSelect : boolean;
-    placeholderTextSelect : boolean;
-    exeRet : string;
-    lastModal : UniPage | null;
-    items : ItemType[];
-    current : number;
-    timesShowRet : Array<any>;
-  }
   // 使用reactive避免ref数据在自动化测试中无法访问
   const data = reactive({
     title: 'modal',
@@ -129,7 +108,7 @@
     editableSelect: false,
     placeholderTextSelect: false,
     exeRet: "",
-    lastModal: null as UniPage | null,
+    lastModal: null,
     items: [{
       value: '标题',
       name: '有标题'
@@ -142,49 +121,49 @@
       value: '超长标题测试内容，测试超过显示最大范围之后的样式-超长标题测试内容，测试超过显示最大范围之后的样式',
       name: '超长标题'
     }
-    ] as ItemType[],
+    ],
     current: 0,
-    timesShowRet: [] as Array<any>,
-  } as DataType)
+    timesShowRet: [],
+  })
 
-  const showLongContentChange = (e : UniSwitchChangeEvent) => {
+  const showLongContentChange = (e) => {
     data.showLongContent = e.detail.value
   }
 
-  const emptyContentChange = (e : UniSwitchChangeEvent) => {
+  const emptyContentChange = (e) => {
     data.emptyContent = e.detail.value
   }
 
-  const illegalColorChange = (e : UniSwitchChangeEvent) => {
+  const illegalColorChange = (e) => {
     data.illegalColorSelect = e.detail.value
   }
 
-  const illegalButtonTextChange = (e : UniSwitchChangeEvent) => {
+  const illegalButtonTextChange = (e) => {
     data.illegalButtonTextSelect = e.detail.value
   }
 
-  const showCancelChange = (e : UniSwitchChangeEvent) => {
+  const showCancelChange = (e) => {
     data.showCancelSelect = e.detail.value
   }
 
-  const cancelTextChange = (e : UniSwitchChangeEvent) => {
+  const cancelTextChange = (e) => {
     data.cancelTextSelect = e.detail.value
   }
 
-  const confirmTextChange = (e : UniSwitchChangeEvent) => {
+  const confirmTextChange = (e) => {
     data.confirmTextSelect = e.detail.value
   }
 
-  const editableChange = (e : UniSwitchChangeEvent) => {
+  const editableChange = (e) => {
     data.editableSelect = e.detail.value
   }
 
-  const placeholderTextChange = (e : UniSwitchChangeEvent) => {
+  const placeholderTextChange = (e) => {
     data.editableSelect = e.detail.value
     data.placeholderTextSelect = e.detail.value
   }
 
-  const radioChange = (e : UniRadioGroupChangeEvent) => {
+  const radioChange = (e) => {
     for (let i = 0; i < data.items.length; i++) {
       if (data.items[i].value === e.detail.value) {
         data.current = i;
@@ -246,7 +225,7 @@
     // 单次弹出前清空多次结果集合
     data.timesShowRet = []
 
-    let cancelTextVal : string | null = null
+    let cancelTextVal = null
     let cancelColorVal = ''
     if (data.cancelTextSelect) {
       cancelTextVal = "修改后的取消文本"
@@ -257,7 +236,7 @@
       //#endif
     }
 
-    let confirmTextVal : string | null = null
+    let confirmTextVal = null
     let confirmColorVal = ''
     if (data.confirmTextSelect) {
       confirmTextVal = "修改后的确定文本"
@@ -307,7 +286,7 @@
       complete: (res) => {
         data.timesShowRet.push(res)
       }
-    } as ShowModalOptions
+    }
     // console.log(op)
     data.lastModal = uni.showModal(op)
   }
@@ -322,13 +301,13 @@
     }, 200)
   }
 
-  onLoad((options : OnLoadOptions) => {
+  onLoad((options) => {
     if (options['onLoadShowModal'] == 'false') {
       return
     }
     uni.showModal({
       // #ifndef MP-ALIPAY
-      title: "onLoad 调用示例,请手动取消"
+      title: "onLoad 调用示例,请手动取消",
       // #endif
       // #ifdef MP-ALIPAY
       content: "onLoad 调用示例,请手动取消"

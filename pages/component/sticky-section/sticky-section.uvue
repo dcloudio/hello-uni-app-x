@@ -38,24 +38,7 @@
   </list-view>
 </template>
 
-<script setup lang="ts">
-  export type sectionData = {
-    name : string,
-    list : sectionListItem[]
-  }
-  export type sectionListItem = {
-    text : string
-  }
-  type DataType = {
-    data: string[];
-    sectionPadding: number[];
-    scrollIntoView: string;
-    scrolling: boolean;
-    sectionArray: sectionData[];
-    appendId: number;
-    refresherTriggered: boolean;
-    isReady: boolean;
-  }
+<script setup lang="js">
 
   const pageData = reactive({
     data: ['A', 'B', 'C', 'D', 'E', 'F', 'G', 'H', 'I', 'J', 'K', 'L', 'M', 'N'],
@@ -66,22 +49,22 @@
     appendId: 0,
     refresherTriggered: false,
     isReady: false//自动化测试使用
-  } as DataType)
+  })
 
-  const listViewRef = ref<UniElement | null>(null)
-  const sectionRefs = ref<UniElement[] | null>(null)
+  const listViewRef = ref(null)
+  const sectionRefs = ref(null)
 
   const initSectionArray = () => {
     pageData.sectionArray = []
     console.log("initSectionArray start", pageData.sectionArray.length)
     pageData.data.forEach((key, index) => {
-      const list = [] as sectionListItem[]
+      const list = []
       const count = index === pageData.data.length - 1 ? 30 : 11
       for (let i = 1; i < count; i++) {
-        const item = { text: key + "--item--content----" + i } as sectionListItem
+        const item = { text: key + "--item--content----" + i }
         list.push(item)
       }
-      const sectionDataItem = { name: key, list: list } as sectionData
+      const sectionDataItem = { name: key, list: list }
       pageData.sectionArray.push(sectionDataItem)
     }
     )
@@ -96,17 +79,17 @@
 
   const toTop = () => {
     pageData.scrollIntoView = ""
-    uni.getElementById("list-view")!.scrollTop = 0
+    uni.getElementById("list-view").scrollTop = 0
   }
 
   //用于自动化测试
-  const listViewScrollByY = (y : number) => {
-    const listview = listViewRef.value as UniElement
+  const listViewScrollByY = (y) => {
+    const listview = listViewRef.value
     // listview.scrollBy(0, y)
     listview.scrollTop = y
   }
 
-  const gotoStickyHeader = (id : string) => {
+  const gotoStickyHeader = (id) => {
     // #ifdef APP || WEB
     pageData.scrollIntoView = id
     // #endif
@@ -124,16 +107,16 @@
     }
   }
 
-  const appendSectionItem = (index : number) => {
+  const appendSectionItem = (index) => {
     const sectionDataItem = pageData.sectionArray[index]
     pageData.appendId++
     const list = [
-      { text: sectionDataItem.name + "--item--content----new1--" + pageData.appendId } as sectionListItem,
-      { text: sectionDataItem.name + "--item--content----new2--" + pageData.appendId } as sectionListItem,
-      { text: sectionDataItem.name + "--item--content----new3--" + pageData.appendId } as sectionListItem,
-      { text: sectionDataItem.name + "--item--content----new4--" + pageData.appendId } as sectionListItem,
-      { text: sectionDataItem.name + "--item--content----new5--" + pageData.appendId } as sectionListItem
-    ] as sectionListItem[]
+      { text: sectionDataItem.name + "--item--content----new1--" + pageData.appendId },
+      { text: sectionDataItem.name + "--item--content----new2--" + pageData.appendId },
+      { text: sectionDataItem.name + "--item--content----new3--" + pageData.appendId },
+      { text: sectionDataItem.name + "--item--content----new4--" + pageData.appendId },
+      { text: sectionDataItem.name + "--item--content----new5--" + pageData.appendId }
+    ]
     sectionDataItem.list.unshift(...list)
   }
 
@@ -141,7 +124,7 @@
     pageData.sectionArray.shift()
   }
 
-  const onRefresherrefresh = (_ : UniRefresherEvent) => {
+  const onRefresherrefresh = (_) => {
     pageData.refresherTriggered = true;
     setTimeout(() => {
       initSectionArray()

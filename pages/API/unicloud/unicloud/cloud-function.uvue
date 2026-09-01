@@ -21,27 +21,20 @@
   <!-- #endif -->
 </template>
 
-<script setup lang="ts">
+<script setup lang="js">
 
 
-type DataType = {
-  callFunctionResult: UTSJSONObject,
-  callFunctionResult_Detail_functionName: string,
-  callFunctionError: UTSJSONObject,
-  genericDemoShowMessage: string,
-  isUniTest: boolean,
-}
 
 const title = ref('请求云函数')
 const data = reactive({
-  callFunctionResult: {} as UTSJSONObject,
+  callFunctionResult: {},
   callFunctionResult_Detail_functionName: '',
-  callFunctionError: {} as UTSJSONObject,
+  callFunctionError: {},
   genericDemoShowMessage: '',
   isUniTest: false,
-} as DataType)
+})
 
-function notify(content : string, title : string) {
+function notify(content, title) {
   if (!data.isUniTest) {
     uni.showModal({
       title,
@@ -53,14 +46,11 @@ function notify(content : string, title : string) {
   }
 }
 
-async function callFunctionWithGeneric(): Promise<void> {
-  type EchoCfResult = {
-    showMessage : string
-  }
+async function callFunctionWithGeneric() {
   uni.showLoading({
     title: '加载中...'
   })
-  await uniCloud.callFunction<EchoCfResult>({
+  await uniCloud.callFunction({
     name: 'echo-cf',
     data: {
       num: 1,
@@ -71,18 +61,18 @@ async function callFunctionWithGeneric(): Promise<void> {
     uni.hideLoading()
     data.genericDemoShowMessage = result.showMessage
     notify(result.showMessage, '提示')
-  }).catch((err : any | null) => {
-    const error = err as UniCloudError
+  }).catch((err) => {
+    const error = err
     data.callFunctionError = {
       errCode: error.errCode,
       errMsg: error.errMsg
-    } as UTSJSONObject
+    }
     uni.hideLoading()
     notify(error.errMsg, '错误')
   })
 }
 
-async function callFunction(): Promise<void> {
+async function callFunction() {
   uni.showLoading({
     title: '加载中...'
   })
@@ -95,19 +85,19 @@ async function callFunction(): Promise<void> {
   }).then(res => {
     const result = res.result
     data.callFunctionResult = result
-    const detail = result.get('detail') as UTSJSONObject
-    data.callFunctionResult_Detail_functionName = detail.get('functionName') as string
+    const detail = result.get('detail')
+    data.callFunctionResult_Detail_functionName = detail.get('functionName')
     console.log('callFunctionResult_Detail_functionName: ' + data.callFunctionResult_Detail_functionName)
     uni.hideLoading()
-    notify(result['showMessage'] as string, '提示')
-  }).catch((err : any | null) => {
+    notify(result['showMessage'], '提示')
+  }).catch((err) => {
     uni.hideLoading()
     if(err instanceof UniCloudError) {
-      const error = err as UniCloudError
+      const error = err
       data.callFunctionError = {
         errCode: error.errCode,
         errMsg: error.errMsg
-      } as UTSJSONObject
+      }
       notify(error.errMsg, '错误')
     } else {
       console.error(err)
@@ -126,14 +116,14 @@ function callEncryptionFunction() {
   }).then(res => {
     uni.hideLoading()
     notify(JSON.stringify(res.result), '提示')
-  }).catch((err : any | null) => {
+  }).catch((err) => {
     uni.hideLoading()
     if(err instanceof UniCloudError) {
-      const error = err as UniCloudError
+      const error = err
       data.callFunctionError = {
         errCode: error.errCode,
         errMsg: error.errMsg
-      } as UTSJSONObject
+      }
       notify(error.errMsg, '错误')
     } else {
       console.error(err)
@@ -152,14 +142,14 @@ function callVerifyFunction() {
   }).then(res => {
     uni.hideLoading()
     notify(JSON.stringify(res.result), '提示')
-  }).catch((err : any | null) => {
+  }).catch((err) => {
     uni.hideLoading()
     if(err instanceof UniCloudError) {
-      const error = err as UniCloudError
+      const error = err
       data.callFunctionError = {
         errCode: error.errCode,
         errMsg: error.errMsg
-      } as UTSJSONObject
+      }
       notify(error.errMsg, '错误')
     } else {
       console.error(err)
@@ -171,7 +161,7 @@ function jest_UniCloudError() {
   return new Error() instanceof UniCloudError
 }
 
-onLoad((options : OnLoadOptions) => {
+onLoad((options) => {
 })
 
 onUnload(() => {

@@ -21,27 +21,23 @@
   <!-- #endif -->
 </template>
 
-<script setup lang="ts">
+<script setup lang="js">
   
 
-  type DataType = {
-    logAble: boolean,
-    isSuccess: boolean,
-  }
 
   const log = ref('')
   const staticPath = ref(`/static/filemanager/to.zip`)
   const data = reactive({
     logAble: true,
     isSuccess: false,
-  } as DataType)
+  })
 
-  function openFileSyncTest(param : string) : string {
+  function openFileSyncTest(param) {
     const fileManager = uni.getFileSystemManager()
     let fd = fileManager.openSync({
       filePath: staticPath.value,
       flag: param,
-    } as OpenFileSyncOptions)
+    })
     return fd
   }
 
@@ -50,14 +46,14 @@
     fileManager.readZipEntry({
       filePath: staticPath.value,
       encoding: 'utf-8',
-      success: (res : EntriesResult) => {
+      success: (res) => {
         if (data.logAble) {
           log.value += 'testReadZipEntry success' + '\n\n'
         }
         console.log("testReadZipEntry success", res)
         data.isSuccess = true
       },
-      fail: (res : IUniError) => {
+      fail: (res) => {
         if (data.logAble) {
           log.value += 'testReadZipEntry fail:' + JSON.stringify(res) + '\n\n'
         }
@@ -71,14 +67,14 @@
     const fileManager = uni.getFileSystemManager()
     fileManager.fstat({
       fd: openFileSyncTest('r'),
-      success: (res : FStatSuccessResult) => {
+      success: (res) => {
         if (data.logAble) {
           log.value += 'testFstatFile success:' + JSON.stringify(res) + '\n\n'
         }
         console.log("testFstatFile success", res)
         data.isSuccess = true
       },
-      fail: (res : IUniError) => {
+      fail: (res) => {
         if (data.logAble) {
           log.value += 'testFstatFile fail:' + JSON.stringify(res) + '\n\n'
         }
@@ -92,14 +88,14 @@
     const fileManager = uni.getFileSystemManager()
     fileManager.access({
       path: staticPath.value,
-      success: (res : FileManagerSuccessResult) => {
+      success: (res) => {
         if (data.logAble) {
           log.value += 'testAccessFile success:' + JSON.stringify(res) + '\n\n'
         }
         console.log('success', res)
         data.isSuccess = true
       },
-      fail: (res : IUniError) => {
+      fail: (res) => {
         if (data.logAble) {
           log.value += 'testAccessFile fail:' + JSON.stringify(res) + '\n\n'
         }
@@ -112,14 +108,14 @@
     const fileManager = uni.getFileSystemManager()
     fileManager.access({
       path: '/static/filemanager',
-      success: (res : FileManagerSuccessResult) => {
+      success: (res) => {
         if (data.logAble) {
           log.value += 'testAccessDir success:' + JSON.stringify(res) + '\n\n'
         }
         console.log('success', res)
         data.isSuccess = true
       },
-      fail: (res : IUniError) => {
+      fail: (res) => {
         if (data.logAble) {
           log.value += 'testAccessDir fail:' + JSON.stringify(res) + '\n\n'
         }
@@ -134,14 +130,14 @@
     fileManager.readFile({
       filePath: staticPath.value,
       encoding: "utf-8",
-      success: (res : ReadFileSuccessResult) => {
+      success: (res) => {
         if (data.logAble) {
           log.value += 'testReadFile success:' + JSON.stringify(res) + '\n\n'
         }
         console.log('testReadFile success', res)
         data.isSuccess = true
       },
-      fail: (res : IUniError) => {
+      fail: (res) => {
         if (data.logAble) {
           log.value += 'testReadFile fail:' + JSON.stringify(res) + '\n\n'
         }
@@ -156,14 +152,14 @@
 
     fileManager.readdir({
       dirPath: `/static/filemanager`,
-      success: (res : ReadDirSuccessResult) => {
+      success: (res) => {
         if (data.logAble) {
           log.value += 'testReadDir success:' + JSON.stringify(res) + '\n\n'
         }
         console.log('testReadDir success', res)
         data.isSuccess = true
       },
-      fail: (res : IUniError) => {
+      fail: (res) => {
         if (data.logAble) {
           log.value += 'testReadDir fail:' + JSON.stringify(res) + '\n\n'
         }
@@ -179,14 +175,14 @@
     fileManager.copyFile({
       srcPath: staticPath.value,
       destPath: `${uni.env.USER_DATA_PATH}/filemanager/to.zip`,
-      success: (res : FileManagerSuccessResult) => {
+      success: (res) => {
         if (data.logAble) {
           log.value += 'testCopyFile success:' + JSON.stringify(res) + '\n\n'
         }
         console.log('testCopyFile success', res)
         data.isSuccess = true
       },
-      fail: (res : IFileSystemManagerFail) => {
+      fail: (res) => {
         if (data.logAble) {
           log.value += 'testCopyFile fail:' + JSON.stringify(res) + '\n\n'
         }

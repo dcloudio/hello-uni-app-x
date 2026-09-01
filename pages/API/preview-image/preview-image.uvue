@@ -40,7 +40,7 @@
               @click="previewImage(index)">图片路径非法</text>
             <image class="preview-image" mode="aspectFit" :src="image.src"
               v-if="!image.error" @click="previewImage(index)"
-              @error="onImageLoadError(index,$event as ImageErrorEvent)">
+              @error="onImageLoadError(index,$event)">
             </image>
           </view>
           <image class="cell cell-choose-image" src="/static/plus.png" @click="chooseImage">
@@ -58,22 +58,9 @@
   <!-- #endif -->
 </template>
 
-<script setup lang="ts">
-  type Indicator = "number" | "default" | "none"
-  type ItemType = {
-    value : Indicator,
-    name : string
-  }
+<script setup lang="js">
 
-  type ImageType = {
-    src : string,
-    error : boolean
-  }
 
-  type LongPressType = {
-    value : string,
-    name : string
-  }
 
   const imageList = ref([
     { src: "https://qiniu-web-assets.dcloud.net.cn/unidoc/zh/uni@2x.png", error: false },
@@ -85,7 +72,7 @@
     // #ifdef APP
     { src: "/static/uni2.png", error: false },
     // #endif
-  ] as ImageType[])
+  ])
 
   const indicator = ref([{
     value: "default",
@@ -96,7 +83,7 @@
   }, {
     value: "none",
     name: "不显示"
-  }] as ItemType[])
+  }])
 
   const longPressAction = ref([{
     value: "0",
@@ -104,9 +91,9 @@
   }, {
     value: "1",
     name: "自定义长按行为"
-  }] as LongPressType[])
+  }])
 
-  const currentIndicator = ref("default"  as Indicator)
+  const currentIndicator = ref("default")
 
   // #ifdef WEB
   const isWeb = ref(true)
@@ -125,9 +112,9 @@
   const isLongPress = ref(true)
   const isLoop = ref(true)
 
-  const previewImage = (index : number) => {
-    let list = [] as Array<string>
-    imageList.value.forEach((item : ImageType) => {
+  const previewImage = (index) => {
+    let list = []
+    imageList.value.forEach((item) => {
       list.push(item.src)
     })
     uni.previewImage({
@@ -142,19 +129,19 @@
       longPressActions: (isLongPress.value ? ({
         itemList: ["按钮1", "按钮2", "按钮3"],
         itemColor: "#ccc",
-        success: (e : LongPressActionsSuccessResult) => {
+        success: (e) => {
           uni.showToast({
             title: "用户选中了第" + (e.index + 1) + "张图片，并选中了第" + (e.tapIndex + 1) + "个选项",
             position: "bottom"
           })
         },
-        fail: (e : LongPressActionsFailResult) => {
+        fail: (e) => {
           uni.showToast({
             title: "用户关闭了action sheet",
             position: "bottom"
           })
         }
-      } as LongPressActionsOptions) : null)
+      }) : null)
       // #endif
     })
   }
@@ -164,7 +151,7 @@
       sourceType: ['album'],
       count: 1,
       success: (e) => {
-        imageList.value = imageList.value.concat({ src: e.tempFilePaths[0], error: false } as ImageType)
+        imageList.value = imageList.value.concat({ src: e.tempFilePaths[0], error: false })
         // imageList.value = imageList.value.concat(e.tempFilePaths)
       },
       fail(_) {
@@ -172,19 +159,19 @@
     })
   }
 
-  const onIndicatorChanged = (e : UniRadioGroupChangeEvent) => {
-    currentIndicator.value = e.detail.value as Indicator
+  const onIndicatorChanged = (e) => {
+    currentIndicator.value = e.detail.value
   }
 
-  const onCheckboxChange = (_ : UniCheckboxGroupChangeEvent) => {
+  const onCheckboxChange = (_) => {
     isLoop.value = !isLoop.value
   }
 
-  const onLongPressCheckboxChange = (e: UniRadioGroupChangeEvent) => {
+  const onLongPressCheckboxChange = (e) => {
     isLongPress.value = (e.detail.value == "1")
   }
 
-  const onImageLoadError = (index : number, error : UniImageErrorEvent) => {
+  const onImageLoadError = (index, error) => {
     imageList.value[index].error = true
   }
 
@@ -193,8 +180,8 @@
     uni.hideActionSheet()
   }
 
-  const testSetCurrentIndicator = (value:string) =>{
-    currentIndicator.value = value as Indicator
+  const testSetCurrentIndicator = (value) =>{
+    currentIndicator.value = value
   }
 
   defineExpose({

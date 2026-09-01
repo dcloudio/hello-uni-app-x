@@ -8,15 +8,7 @@
   <!-- #endif -->
 </template>
 
-<script setup lang="ts">
-  type DataType = {
-    loadError: boolean,
-    loadFinish: boolean,
-    // 自动化测试
-    autoTest: boolean,
-    eventMessage: UTSJSONObject | null,
-    eventDownload: UTSJSONObject | null,
-  }
+<script setup lang="js">
 
   // 使用reactive避免ref数据在自动化测试中无法访问
   const data = reactive({
@@ -24,16 +16,16 @@
     loadFinish: false,
     // 自动化测试
     autoTest: false,
-    eventMessage: null as UTSJSONObject | null,
-    eventDownload: null as UTSJSONObject | null,
-  } as DataType)
+    eventMessage: null,
+    eventDownload: null,
+  })
 
   function evalJS() {
-    const webview = uni.getElementById('web-view') as UniWebViewElement
+    const webview = uni.getElementById('web-view')
     webview.evalJS('postMessage("evalJS")')
   }
 
-  function message(event : UniWebViewMessageEvent) {
+  function message(event) {
     console.log(JSON.stringify(event.detail));
     let contentStr = JSON.stringify(event.detail);
     // #ifdef APP-IOS
@@ -52,21 +44,21 @@
     }
   }
 
-  function error(event : UniWebViewErrorEvent) {
+  function error(event) {
     // loadError.value = true
     console.log(JSON.stringify(event.detail));
   }
 
-  function loading(event : UniWebViewLoadingEvent) {
+  function loading(event) {
     console.log(JSON.stringify(event.detail));
   }
 
-  function load(event : UniWebViewLoadEvent) {
+  function load(event) {
     data.loadFinish = true;
     console.log(JSON.stringify(event.detail));
   }
 
-  function download(event : UniWebViewDownloadEvent) {
+  function download(event) {
     console.log(JSON.stringify(event.detail));
     if (data.autoTest) {
       const arr = event.detail.userAgent.split(' ');

@@ -25,7 +25,7 @@
         <!-- TODO: 微信小程序不支持uni内置字体，还得再找一个图标-->
         <text style="font-family: uni-icon;" v-if="!item.isFile">{{uniIcon}}</text> <!-- TODO @颜伊林 必须写响应式变量，多端表现不一致-->
 				<!-- #endif -->
-				<text >{{(item.shotPath as string)}}</text>
+				<text >{{(item.shotPath)}}</text>
 			</view>
 			<text style="font-size: 12px;color: #ccc;" v-if="item.isFile" >{{item.size}}k</text>
 		</list-item>
@@ -46,23 +46,16 @@
 	</view>
 </template>
 
-<script setup lang="ts">
-	type fileListType = {
-		path : string,
-		shotPath : string,
-		size : number,
-		isFile : boolean,
-		modifyTime : string
-	}
-	let fileList = ref([] as fileListType[])
+<script setup lang="js">
+	let fileList = ref([])
 	let count = ref(0), size = ref(0)
 	let rootPath = ref("")
 	let dialogShow = ref(false)
 	const uniIcon = ref("\uE661")
-	let currentFile = ref({"path":"","shotPath":"","size":0,isFile:false,modifyTime:''} as fileListType)
+	let currentFile = ref({"path":"","shotPath":"","size":0,isFile:false,modifyTime:''})
   let cacheOrData = ref(uni.env.USER_DATA_PATH)
 
-  const switchCacheOrData = (e : UniRadioGroupChangeEvent) => {
+  const switchCacheOrData = (e) => {
 		cacheOrData.value = (e.detail.value=="cache") ? uni.env.CACHE_PATH : uni.env.USER_DATA_PATH
 	}
 
@@ -74,14 +67,14 @@
 	    // path: uni.env.USER_DATA_PATH, //沙盒根目录
       path: cacheOrData.value,
 	    recursive: true,
-	    success: (res : StatSuccessResult) => {
+	    success: (res) => {
 				// log.value += 'statFileInfoTest success:' + JSON.stringify(res) + '\n\n'
 	      console.log('statFileInfo success1')
 	      console.log('res.stats', res.stats)
 				console.log('uni.env.CACHE_PATH: ',uni.env.CACHE_PATH);
 				console.log('uni.env.USER_DATA_PATH: ',uni.env.USER_DATA_PATH);
 				console.log('uni.env.SANDBOX_PATH: ',uni.env.SANDBOX_PATH);
-				let tempFileList = [] as fileListType[]
+				let tempFileList = []
 				let tempSize = 0
 				for (let i=0;i<res.stats.length;i++) {
 					console.log("resitem",res.stats[i].path);
@@ -95,7 +88,7 @@
 						"size":0,
 						isFile:false,
 						modifyTime:''
-					} as fileListType
+					}
 
 					tempFileItem.shotPath = res.stats[i].path.replace(rootPath.value, "")
 					tempFileItem.path = res.stats[i].path
@@ -111,7 +104,7 @@
 				size.value = tempSize/1024/1024
 				count.value = tempFileList.length
 	    },
-	    fail: (res : IUniError) => {
+	    fail: (res) => {
         uni.showModal({
         	title: '获取文件状态失败',
         	content: res.errMsg,
@@ -119,13 +112,13 @@
         })
 	      console.error('statFileInfo fail', res)
 	    },
-	    complete: (res : any) => {
+	    complete: (res) => {
 	      console.log("statFileInfo complete", res)
 	    }
-	  } as StatOptions)
+	  })
 	}
 
-	const showDialog = (item: fileListType) => {
+	const showDialog = (item) => {
 		currentFile.value = item
 		dialogShow.value = true
 	}
@@ -133,7 +126,7 @@
 		dialogShow.value = false
 	}
 
-	const deleteFile = (fileItem: fileListType) => {
+	const deleteFile = (fileItem) => {
     const fileManager = uni.getFileSystemManager()
     let path = cacheOrData.value + fileItem.path
     if (fileItem.isFile) {
@@ -143,7 +136,7 @@
       		refreshFile()
       		closeDialog()
       	},
-      	fail: (err : IFileSystemManagerFail) => {
+        fail: (err) => {
       		uni.showModal({
       			title: '删除文件失败',
       			content: err.errMsg,
@@ -159,7 +152,7 @@
       		refreshFile()
       		closeDialog()
       	},
-      	fail: (err : IFileSystemManagerFail) => {
+        fail: (err) => {
       		uni.showModal({
       			title: '删除目录失败',
       			content: err.errMsg,
@@ -176,9 +169,9 @@
     fileManager.rmdir({
       "dirPath":uni.env.CACHE_PATH,
       "recursive":true,
-      success: (res : FileManagerSuccessResult) => {
+      success: (res) => {
         console.log("rmdir success", res)
-        fileList.value = [] as fileListType[]
+        fileList.value = []
         size.value = 0
         count.value = 0
         uni.showToast({
@@ -186,7 +179,7 @@
           icon:"success"
         })
       },
-      fail: (res : IFileSystemManagerFail) => {
+      fail: (res) => {
         console.error('清空缓存目录失败', res)
         uni.showModal({
         	title: '清空缓存目录失败',
@@ -194,13 +187,13 @@
         	showCancel: false
         })
       },
-      complete: (res : any) => {
+      complete: (res) => {
         console.log("rmdir complete", res)
       }
     })
   }
 
-  const openFile = (fileItem: fileListType) => {
+  const openFile = (fileItem) => {
 		let path = cacheOrData.value + fileItem.path
 		let suffix = path.split('.').pop()
 		switch(suffix) {
@@ -239,11 +232,11 @@
 		}
   }
 	const snapshot = () => {
-			uni.getElementById("rootview")!.takeSnapshot({})
+			uni.getElementById("rootview").takeSnapshot({})
 	}
 
 // 根据路径中/的数量计算缩进样式
-	const getIndentStyle = (path: string) => {
+	const getIndentStyle = (path) => {
 		const matches = path.match(/\//g)
 		// console.log("matches", matches)
 		let level = 0

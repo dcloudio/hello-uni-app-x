@@ -1,11 +1,11 @@
-<script setup lang="ts">
-  import { state, updateGlobalData, setLifeCycleNum } from '@/store/index.ts'
+<script setup lang="js">
+  import { state, updateGlobalData, setLifeCycleNum } from '@/store/index.js'
 
   // #ifdef APP-ANDROID || APP-HARMONY
   let firstBackTime = 0
   // #endif
 
-  onLaunch((res : OnLaunchOptions) => {
+  onLaunch((res) => {
     updateGlobalData('launchOptions', res)
 
     // 自动化测试
@@ -37,14 +37,14 @@
     // #endif
   })
 
-  const getRedirectUrl = (scheme : string | null, ulink : string | null) : string | null => {
+  const getRedirectUrl = (scheme, ulink) => {
     //解析scheme或universal link启动直达页面：
     //scheme格式：uniappx://redirect/pages/component/view/view?key=value  //其中redirect后为页面路径
     //universal link格式：https://uniappx.dcloud.net.cn/ulink/redirect.html?url=%2Fpages%2Fcomponent%2Fview%2Fview%3Fkey%3Dvalue  //通用链接路径需固定，?后面的url参数为直达页面路径，注意url字段值需做url编码（可使用encodeURIComponent方法）
-    let url : string | null = null;
+    let url = null;
     if (null != scheme && scheme.length > 0) {
       const PATHPRE = 'redirect';
-      let parts : string | null = null;
+      let parts = null;
       let pos = scheme.search('//');
       if (pos > 0) {
         parts = scheme.substring(pos + 2);
@@ -71,7 +71,7 @@
     return url;
   }
 
-  onAppShow((res : OnShowOptions) => {
+  onAppShow((res) => {
     updateGlobalData('showOptions', res)
 
     // 处理scheme或通用链接直达
@@ -138,7 +138,7 @@
     console.log('App Exit')
   })
   // #endif
-  onError((err : any) => {
+  onError((err) => {
     console.log('App Error', err)
     setLifeCycleNum(state.lifeCycleNum + 100)
     // 统计上报 - 应用发生错误

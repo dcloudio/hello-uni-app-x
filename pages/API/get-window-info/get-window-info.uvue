@@ -27,25 +27,17 @@
     </view>
   </view>
 </template>
-<script setup lang="ts">
-  import { setStatusBarHeight, setSafeArea } from '@/store/index.ts'
+<script setup lang="js">
+  import { setStatusBarHeight, setSafeArea } from '@/store/index.js'
   // #ifdef APP-ANDROID
-  import type { SafeArea } from '@/store/index.ts'
   // #endif
 
-  type Item = {
-    label : string,
-    value : string,
-  }
 
-  type DataType = {
-    items: Item[];
-  }
 
   const title = ref('getWindowInfo')
   const data = reactive({
-    items: [] as Item[],
-  } as DataType)
+    items: [],
+  })
 
   const getWindowInfo = () => {
     const res = uni.getWindowInfo();
@@ -60,7 +52,7 @@
       bottom: res.safeArea.bottom,
       width: res.safeArea.width,
       height: res.safeArea.height,
-    } as SafeArea);
+    });
     // #endif
     // #ifdef APP-IOS
     setSafeArea({
@@ -72,12 +64,12 @@
       height: res.safeArea.height,
     });
     // #endif
-    data.items = [] as Item[];
+    data.items = [];
 
     const res_str = JSON.stringify(res);
     const res_obj = JSON.parseObject(res_str);
-    const res_map = res_obj!.toMap();
-    let keys = [] as string[]
+    const res_map = res_obj.toMap();
+    let keys = []
     res_map.forEach((_, key) => {
       keys.push(key);
     });
@@ -87,7 +79,7 @@
         const item = {
           label: key,
           value: "" + ((typeof value == "object") ? JSON.stringify(value) : value)
-        } as Item;
+        };
         data.items.push(item);
       }
     });

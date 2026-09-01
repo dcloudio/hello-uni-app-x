@@ -1,6 +1,6 @@
-export const platform_iOS: string = 'iOS';
-export const platform_Android: string = 'Android';
-export const platform_Harmony: string = 'Harmony';
+export const platform_iOS = 'iOS';
+export const platform_Android = 'Android';
+export const platform_Harmony = 'Harmony';
 
 /**
  * 对比版本号，如需要，请自行修改判断规则
@@ -11,9 +11,9 @@ export const platform_Harmony: string = 'Harmony';
  * v1 < v2 return -1
  * v1 == v2 return 0
  */
-export function compare(v_1: string = '0', v_2: string = '0') {
-	const v1: string[] = String(v_1).split('.');
-	const v2: string[] = String(v_2).split('.');
+export function compare(v_1 = '0', v_2 = '0') {
+	const v1 = String(v_1).split('.');
+	const v2 = String(v_2).split('.');
 	const minVersionLens = Math.min(v1.length, v2.length);
 
 	let result = 0;

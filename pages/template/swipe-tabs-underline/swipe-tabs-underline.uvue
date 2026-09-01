@@ -20,7 +20,7 @@
   </view>
 </template>
 
-<script setup lang="ts">
+<script setup lang="js">
   /**
    * @description: 支持点击标签和左右滑动内容页切换的横向分页标签栏，并用下划线指示当前标签。
    * @logic: 页面顶部渲染可横向滚动的标签栏，底部使用 swiper 切换内容页；在切换过程中实时计算下划线位置和宽度。
@@ -29,14 +29,7 @@
   // TODO 目前仅支态绑定时 white-space: pre; 才生效
   const textSpace = ref('white-space: pre;')
 
-type SwiperTabsItem = {
-  x : number,
-  w : number
-}
 
-type SwiperViewItem = {
-  title : string,
-}
 
 /**
  * 根据权重在两个值之间执行线性插值.
@@ -46,25 +39,25 @@ type SwiperViewItem = {
  * @param {number} amount - 应介于 0 和 1 之间，指示内插的权重.
  * @returns {number} 内插值
  */
-function lerpNumber(value1 : number, value2 : number, amount : number) : number {
+function lerpNumber(value1, value2, amount) {
   return (value1 + (value2 - value1) * amount)
 }
 
-const swiperList = ref<SwiperViewItem[]>([])
+const swiperList = ref([])
 const swiperIndex = ref(0)
-const tabScroll = ref<UniScrollViewElement | null>(null)
-const indicator = ref<UniElement | null>(null)
-const swiper = ref<UniSwiperElement | null>(null)
-const swipertab = ref<UniTextElement[] | null>(null)
+const tabScroll = ref(null)
+const indicator = ref(null)
+const swiper = ref(null)
+const swipertab = ref(null)
 const animationFinishIndex = ref(0)
 // 记录当前切页目标，避免过期的 animationfinish 回写旧索引。
 const swiperTargetIndex = ref(-1)
 // 仅在测试辅助切页时启用旧 finish 事件保护，避免影响真实手势滑动。
 const isTestFinishGuardEnabled = ref(false)
 const swiperWidth = ref(0)
-const swiperTabsRect = ref<SwiperTabsItem[]>([])
+const swiperTabsRect = ref([])
 
-function updateTabIndicator(current_index : number, move_to_index : number, percentage : number) {
+function updateTabIndicator(current_index, move_to_index, percentage) {
   const current_size = swiperTabsRect.value[current_index]
   const move_to_size = swiperTabsRect.value[move_to_index]
   const indicator_line_x = lerpNumber(current_size.x, move_to_size.x, percentage)
@@ -82,16 +75,16 @@ function updateTabIndicator(current_index : number, move_to_index : number, perc
   const scroll_x = x - swiperWidth.value / 2
   // app 平台后续支持 scrollTo()
   // #ifndef MP-WEIXIN
-  tabScroll.value!.scrollLeft = scroll_x > 0 ? scroll_x : 0
+  tabScroll.value.scrollLeft = scroll_x > 0 ? scroll_x : 0
   // #endif
   // #ifdef MP-WEIXIN
-  tabScroll.value!.scrollTo({
+  tabScroll.value.scrollTo({
     left: scroll_x
   })
   // #endif
 }
 
-function setSwiperIndex(index : number, updateIndicator : boolean) {
+function setSwiperIndex(index, updateIndicator) {
   if (swiperIndex.value === index) {
     return
   }
@@ -101,20 +94,20 @@ function setSwiperIndex(index : number, updateIndicator : boolean) {
   }
 }
 // 自动化测试
-function jest_setSwiperCurrent(index : number) {
+function jest_setSwiperCurrent(index) {
   isTestFinishGuardEnabled.value = true
   swiperTargetIndex.value = index
   setSwiperIndex(index, true)
   animationFinishIndex.value = index
 }
 
-function onTabClick(index : number) {
+function onTabClick(index) {
   // 点击标签后，以最后一次明确的切页目标为准。
   swiperTargetIndex.value = index
   setSwiperIndex(index, false)
 }
 
-function onSwiperTransition(e : SwiperTransitionEvent) {
+function onSwiperTransition(e) {
   const offset_x = e.detail.dx
   const current_offset_x = offset_x % swiperWidth.value
   const current_offset_i = offset_x / swiperWidth.value
@@ -133,7 +126,7 @@ function onSwiperTransition(e : SwiperTransitionEvent) {
   }
 }
 
-function onSwiperAnimationfinish(e : SwiperAnimationFinishEvent) {
+function onSwiperAnimationfinish(e) {
   // 忽略晚到的旧完成事件，防止把当前页回写成上一次目标页。
   if (isTestFinishGuardEnabled.value && swiperTargetIndex.value >= 0 && e.detail.current != swiperTargetIndex.value) {
     return
@@ -146,11 +139,11 @@ function onSwiperAnimationfinish(e : SwiperAnimationFinishEvent) {
 
 async function cacheTabItemsSize() {
   swiperTabsRect.value.length = 0;
-  const tabs = swipertab.value as UniElement[]
+  const tabs = swipertab.value
   for (let i = 0; i < tabs.length; i++) {
     const element = tabs[i];
     // #ifdef MP
-    const rect = await element.getBoundingClientRectAsync()!
+    const rect = await element.getBoundingClientRectAsync()
     const x = rect.left
     const w = rect.width
     // #endif
@@ -161,7 +154,7 @@ async function cacheTabItemsSize() {
     swiperTabsRect.value.push({
       x,
       w
-    } as SwiperTabsItem)
+    })
   }
 }
 
@@ -170,12 +163,12 @@ onLoad(() => {
     const space = " ".repeat(i)
     swiperList.value.push({
       title: "Tab " + space + i
-    } as SwiperViewItem)
+    })
   }
 })
 
 onReady(() => {
-  (swiper.value as UniSwiperElement).getBoundingClientRectAsync()!.then((res : DOMRect) : Promise<void> => {
+  (swiper.value).getBoundingClientRectAsync().then((res) => {
     swiperWidth.value = res.width
     return cacheTabItemsSize()
   }).then(() => {

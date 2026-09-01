@@ -16,29 +16,24 @@
   </view>
 </template>
 
-<script setup lang="ts">
+<script setup lang="js">
   /**
    * @description: 支持把超长列表数据拆分成多个批次创建，降低首屏一次性创建过多列表项的卡顿。
    * @logic: 页面先准备完整大数据源，再把数据拆成批次任务；滚动和下拉刷新时控制批次任务的暂停与恢复，逐步把数据插入列表。
    * @optimization: 通过任务队列和闲时分批插入机制延后列表项创建，避免 2000 条数据一次性进入渲染层影响滚动流畅度。
    */
-  type Item = {
-    id : number;
-    name : string;
-    info : string;
-  };
 
   class Jobs {
-    private jobs : (() => Promise<void>)[] = [];
-    paused : boolean = true;
+    jobs = [];
+    paused = true;
     constructor() { }
-    add(job : () => Promise<void>) {
+    add(job) {
       this.jobs.push(job);
     }
     pause() {
       this.paused = true;
     }
-    private execute() {
+    execute() {
       if (this.paused) {
         return;
       }
@@ -66,12 +61,12 @@
       this.jobs = [];
       this.paused = true;
     }
-    get done() : boolean {
+    get done() {
       return this.jobs.length == 0;
     }
   }
 
-  function delay(time : number) : Promise<void> {
+  function delay(time) {
     return new Promise(resolve => {
       setTimeout(() => {
         resolve()
@@ -79,16 +74,16 @@
     })
   }
 
-  const bigList = ref<Item[]>([]);
-  const list = ref<Item[]>([]);
-  const jobs = ref<Jobs>(new Jobs());
-  const batchSize = ref<number>(100);
+  const bigList = ref([]);
+  const list = ref([]);
+  const jobs = ref(new Jobs());
+  const batchSize = ref(100);
   let scrolling = false;
-  const refresherTriggered = ref<boolean>(false);
+  const refresherTriggered = ref(false);
   let scrollendTimeout = -1;
   let pulling = false;
 
-  function init(autoResumeJobs: boolean = true) {
+  function init(autoResumeJobs = true) {
     // 将数据分批放入任务队列
     const batchCount = Math.ceil(bigList.value.length / batchSize.value);
     for (let i = 0; i < batchCount; i++) {
@@ -171,7 +166,7 @@
       name: `Wifi_` + i,
       info: `信号强度: -${Math.floor(Math.random() * 60) + 40
         } db, 安全性: WPA/WPA2/WPA3-Personal`,
-    } as Item);
+    });
   }
 
   onReady(() => {

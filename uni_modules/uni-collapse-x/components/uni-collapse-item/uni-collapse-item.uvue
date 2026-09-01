@@ -20,7 +20,7 @@
   </view>
 </template>
 
-<script lang="ts" setup>
+<script lang="js" setup>
   /**
    * 折叠面板子项
    * @description 折叠面板子项组件
@@ -54,12 +54,11 @@
    *   }
    * }
    */
-  import type { ItemChildType } from '../type.ts'
   import {
     UNI_COLLAPSE_REGISTER_CHILD,
     UNI_COLLAPSE_UNREGISTER_CHILD,
     UNI_COLLAPSE_CHILD_TOGGLE
-  } from '../common.ts'
+  } from '../common.js'
 
   defineOptions({
     name: 'UniCollapseItem',
@@ -67,411 +66,428 @@
     externalClasses: ['title-wrap-class', 'title-class', 'title-open-class', 'title-disabled-class', 'content-wrap-class', 'arrow-class', 'arrow-open-class', 'arrow-disabled-class']
   })
 
-  type Props = {
-    /**
-     * @description 折叠项标题文字
-     * @default ""
-     * @uniPlatform {
-     *   "app": {
-     *     "android": {
-     *       "uniVer": "x",
-     *       "unixVer": "5.07",
-     *       "unixVaporVer": "5.21"
-     *     },
-     *     "ios": {
-     *       "uniVer": "x",
-     *       "unixVer": "5.07",
-     *       "unixVaporVer": "5.11"
-     *     },
-     *     "harmony": {
-     *       "uniVer": "x",
-     *       "unixVer": "5.07",
-     *       "unixVaporVer": "5.07"
-     *     }
-     *   },
-     *   "mp": {
-     *     "weixin": {
-     *       "uniVer": "x",
-     *       "unixVer": "5.07"
-     *     }
-     *   },
-     *   "web": {
-     *     "uniVer": "x",
-     *     "unixVer": "5.07"
-     *   }
-     * }
-     */
-    title? : string,
-    /**
-     * @description 是否默认展开
-     * @default false
-     * @uniPlatform {
-     *   "app": {
-     *     "android": {
-     *       "uniVer": "x",
-     *       "unixVer": "5.07",
-     *       "unixVaporVer": "5.21"
-     *     },
-     *     "ios": {
-     *       "uniVer": "x",
-     *       "unixVer": "5.07",
-     *       "unixVaporVer": "5.11"
-     *     },
-     *     "harmony": {
-     *       "uniVer": "x",
-     *       "unixVer": "5.07",
-     *       "unixVaporVer": "5.07"
-     *     }
-     *   },
-     *   "mp": {
-     *     "weixin": {
-     *       "uniVer": "x",
-     *       "unixVer": "5.07"
-     *     }
-     *   },
-     *   "web": {
-     *     "uniVer": "x",
-     *     "unixVer": "5.07"
-     *   }
-     * }
-     */
-    open? : boolean,
-    /**
-     * @description 是否禁用，禁用后点击标题不会展开或收起
-     * @default false
-     * @uniPlatform {
-     *   "app": {
-     *     "android": {
-     *       "uniVer": "x",
-     *       "unixVer": "5.07",
-     *       "unixVaporVer": "5.21"
-     *     },
-     *     "ios": {
-     *       "uniVer": "x",
-     *       "unixVer": "5.07",
-     *       "unixVaporVer": "5.11"
-     *     },
-     *     "harmony": {
-     *       "uniVer": "x",
-     *       "unixVer": "5.07",
-     *       "unixVaporVer": "5.07"
-     *     }
-     *   },
-     *   "mp": {
-     *     "weixin": {
-     *       "uniVer": "x",
-     *       "unixVer": "5.07"
-     *     }
-     *   },
-     *   "web": {
-     *     "uniVer": "x",
-     *     "unixVer": "5.07"
-     *   }
-     * }
-     */
-    disabled? : boolean,
-    /**
-     * @description 标题行（整行容器）的样式类
-     * @default ""
-     * @uniPlatform {
-     *   "app": {
-     *     "android": {
-     *       "uniVer": "x",
-     *       "unixVer": "5.07",
-     *       "unixVaporVer": "5.21"
-     *     },
-     *     "ios": {
-     *       "uniVer": "x",
-     *       "unixVer": "5.07",
-     *       "unixVaporVer": "5.11"
-     *     },
-     *     "harmony": {
-     *       "uniVer": "x",
-     *       "unixVer": "5.07",
-     *       "unixVaporVer": "5.07"
-     *     }
-     *   },
-     *   "mp": {
-     *     "weixin": {
-     *       "uniVer": "x",
-     *       "unixVer": "5.07"
-     *     }
-     *   },
-     *   "web": {
-     *     "uniVer": "x",
-     *     "unixVer": "5.07"
-     *   }
-     * }
-     */
-    titleWrapClass? : string.ClassString,
-    /**
-     * @description 标题文字的基础样式类
-     * @default ""
-     * @uniPlatform {
-     *   "app": {
-     *     "android": {
-     *       "uniVer": "x",
-     *       "unixVer": "5.07",
-     *       "unixVaporVer": "5.21"
-     *     },
-     *     "ios": {
-     *       "uniVer": "x",
-     *       "unixVer": "5.07",
-     *       "unixVaporVer": "5.11"
-     *     },
-     *     "harmony": {
-     *       "uniVer": "x",
-     *       "unixVer": "5.07",
-     *       "unixVaporVer": "5.07"
-     *     }
-     *   },
-     *   "mp": {
-     *     "weixin": {
-     *       "uniVer": "x",
-     *       "unixVer": "5.07"
-     *     }
-     *   },
-     *   "web": {
-     *     "uniVer": "x",
-     *     "unixVer": "5.07"
-     *   }
-     * }
-     */
-    titleClass? : string.ClassString,
-    /**
-     * @description 展开状态下叠加到标题文字的样式类
-     * @default ""
-     * @uniPlatform {
-     *   "app": {
-     *     "android": {
-     *       "uniVer": "x",
-     *       "unixVer": "5.07",
-     *       "unixVaporVer": "5.21"
-     *     },
-     *     "ios": {
-     *       "uniVer": "x",
-     *       "unixVer": "5.07",
-     *       "unixVaporVer": "5.11"
-     *     },
-     *     "harmony": {
-     *       "uniVer": "x",
-     *       "unixVer": "5.07",
-     *       "unixVaporVer": "5.07"
-     *     }
-     *   },
-     *   "mp": {
-     *     "weixin": {
-     *       "uniVer": "x",
-     *       "unixVer": "5.07"
-     *     }
-     *   },
-     *   "web": {
-     *     "uniVer": "x",
-     *     "unixVer": "5.07"
-     *   }
-     * }
-     */
-    titleOpenClass? : string.ClassString,
-    /**
-     * @description 禁用状态下叠加到标题文字的样式类
-     * @default ""
-     * @uniPlatform {
-     *   "app": {
-     *     "android": {
-     *       "uniVer": "x",
-     *       "unixVer": "5.07",
-     *       "unixVaporVer": "5.21"
-     *     },
-     *     "ios": {
-     *       "uniVer": "x",
-     *       "unixVer": "5.07",
-     *       "unixVaporVer": "5.11"
-     *     },
-     *     "harmony": {
-     *       "uniVer": "x",
-     *       "unixVer": "5.07",
-     *       "unixVaporVer": "5.07"
-     *     }
-     *   },
-     *   "mp": {
-     *     "weixin": {
-     *       "uniVer": "x",
-     *       "unixVer": "5.07"
-     *     }
-     *   },
-     *   "web": {
-     *     "uniVer": "x",
-     *     "unixVer": "5.07"
-     *   }
-     * }
-     */
-    titleDisabledClass? : string.ClassString,
-    /**
-     * @description 内容外层容器的样式类
-     * @default ""
-     * @uniPlatform {
-     *   "app": {
-     *     "android": {
-     *       "uniVer": "x",
-     *       "unixVer": "5.07",
-     *       "unixVaporVer": "5.21"
-     *     },
-     *     "ios": {
-     *       "uniVer": "x",
-     *       "unixVer": "5.07",
-     *       "unixVaporVer": "5.11"
-     *     },
-     *     "harmony": {
-     *       "uniVer": "x",
-     *       "unixVer": "5.07",
-     *       "unixVaporVer": "5.07"
-     *     }
-     *   },
-     *   "mp": {
-     *     "weixin": {
-     *       "uniVer": "x",
-     *       "unixVer": "5.07"
-     *     }
-     *   },
-     *   "web": {
-     *     "uniVer": "x",
-     *     "unixVer": "5.07"
-     *   }
-     * }
-     */
-    contentWrapClass? : string.ClassString,
-    /**
-     * @description 箭头图标的基础样式类
-     * @default ""
-     * @uniPlatform {
-     *   "app": {
-     *     "android": {
-     *       "uniVer": "x",
-     *       "unixVer": "5.07",
-     *       "unixVaporVer": "5.21"
-     *     },
-     *     "ios": {
-     *       "uniVer": "x",
-     *       "unixVer": "5.07",
-     *       "unixVaporVer": "5.11"
-     *     },
-     *     "harmony": {
-     *       "uniVer": "x",
-     *       "unixVer": "5.07",
-     *       "unixVaporVer": "5.07"
-     *     }
-     *   },
-     *   "mp": {
-     *     "weixin": {
-     *       "uniVer": "x",
-     *       "unixVer": "5.07"
-     *     }
-     *   },
-     *   "web": {
-     *     "uniVer": "x",
-     *     "unixVer": "5.07"
-     *   }
-     * }
-     */
-    arrowClass? : string.ClassString,
-    /**
-     * @description 展开状态下叠加到箭头图标的样式类
-     * @default ""
-     * @uniPlatform {
-     *   "app": {
-     *     "android": {
-     *       "uniVer": "x",
-     *       "unixVer": "5.07",
-     *       "unixVaporVer": "5.21"
-     *     },
-     *     "ios": {
-     *       "uniVer": "x",
-     *       "unixVer": "5.07",
-     *       "unixVaporVer": "5.11"
-     *     },
-     *     "harmony": {
-     *       "uniVer": "x",
-     *       "unixVer": "5.07",
-     *       "unixVaporVer": "5.07"
-     *     }
-     *   },
-     *   "mp": {
-     *     "weixin": {
-     *       "uniVer": "x",
-     *       "unixVer": "5.07"
-     *     }
-     *   },
-     *   "web": {
-     *     "uniVer": "x",
-     *     "unixVer": "5.07"
-     *   }
-     * }
-     */
-    arrowOpenClass? : string.ClassString,
-    /**
-     * @description 禁用状态下叠加到箭头图标的样式类
-     * @default ""
-     * @uniPlatform {
-     *   "app": {
-     *     "android": {
-     *       "uniVer": "x",
-     *       "unixVer": "5.07",
-     *       "unixVaporVer": "5.21"
-     *     },
-     *     "ios": {
-     *       "uniVer": "x",
-     *       "unixVer": "5.07",
-     *       "unixVaporVer": "5.11"
-     *     },
-     *     "harmony": {
-     *       "uniVer": "x",
-     *       "unixVer": "5.07",
-     *       "unixVaporVer": "5.07"
-     *     }
-     *   },
-     *   "mp": {
-     *     "weixin": {
-     *       "uniVer": "x",
-     *       "unixVer": "5.07"
-     *     }
-     *   },
-     *   "web": {
-     *     "uniVer": "x",
-     *     "unixVer": "5.07"
-     *   }
-     * }
-     */
-    arrowDisabledClass? : string.ClassString
-  }
 
-  const props = withDefaults(defineProps<Props>(), {
-    title: '',
-    open: false,
-    disabled: false,
-    titleWrapClass: '',
-    titleClass: '',
-    titleOpenClass: '',
-    titleDisabledClass: '',
-    contentWrapClass: '',
-    arrowClass: '',
-    arrowOpenClass: '',
-    arrowDisabledClass: ''
+  const props = defineProps({
+    /**
+    * @description 折叠项标题文字
+    * @default ""
+    * @uniPlatform {
+    *   "app": {
+    *     "android": {
+    *       "uniVer": "x",
+    *       "unixVer": "5.07",
+    *       "unixVaporVer": "5.21"
+    *     },
+    *     "ios": {
+    *       "uniVer": "x",
+    *       "unixVer": "5.07",
+    *       "unixVaporVer": "5.11"
+    *     },
+    *     "harmony": {
+    *       "uniVer": "x",
+    *       "unixVer": "5.07",
+    *       "unixVaporVer": "5.07"
+    *     }
+    *   },
+    *   "mp": {
+    *     "weixin": {
+    *       "uniVer": "x",
+    *       "unixVer": "5.07"
+    *     }
+    *   },
+    *   "web": {
+    *     "uniVer": "x",
+    *     "unixVer": "5.07"
+    *   }
+    * }
+    */
+    title: {
+      type: String,
+      default: ''
+    },
+    /**
+    * @description 是否默认展开
+    * @default false
+    * @uniPlatform {
+    *   "app": {
+    *     "android": {
+    *       "uniVer": "x",
+    *       "unixVer": "5.07",
+    *       "unixVaporVer": "5.21"
+    *     },
+    *     "ios": {
+    *       "uniVer": "x",
+    *       "unixVer": "5.07",
+    *       "unixVaporVer": "5.11"
+    *     },
+    *     "harmony": {
+    *       "uniVer": "x",
+    *       "unixVer": "5.07",
+    *       "unixVaporVer": "5.07"
+    *     }
+    *   },
+    *   "mp": {
+    *     "weixin": {
+    *       "uniVer": "x",
+    *       "unixVer": "5.07"
+    *     }
+    *   },
+    *   "web": {
+    *     "uniVer": "x",
+    *     "unixVer": "5.07"
+    *   }
+    * }
+    */
+    open: {
+      type: Boolean,
+      default: false
+    },
+    /**
+    * @description 是否禁用，禁用后点击标题不会展开或收起
+    * @default false
+    * @uniPlatform {
+    *   "app": {
+    *     "android": {
+    *       "uniVer": "x",
+    *       "unixVer": "5.07",
+    *       "unixVaporVer": "5.21"
+    *     },
+    *     "ios": {
+    *       "uniVer": "x",
+    *       "unixVer": "5.07",
+    *       "unixVaporVer": "5.11"
+    *     },
+    *     "harmony": {
+    *       "uniVer": "x",
+    *       "unixVer": "5.07",
+    *       "unixVaporVer": "5.07"
+    *     }
+    *   },
+    *   "mp": {
+    *     "weixin": {
+    *       "uniVer": "x",
+    *       "unixVer": "5.07"
+    *     }
+    *   },
+    *   "web": {
+    *     "uniVer": "x",
+    *     "unixVer": "5.07"
+    *   }
+    * }
+    */
+    disabled: {
+      type: Boolean,
+      default: false
+    },
+    /**
+    * @description 标题行（整行容器）的样式类
+    * @default ""
+    * @uniPlatform {
+    *   "app": {
+    *     "android": {
+    *       "uniVer": "x",
+    *       "unixVer": "5.07",
+    *       "unixVaporVer": "5.21"
+    *     },
+    *     "ios": {
+    *       "uniVer": "x",
+    *       "unixVer": "5.07",
+    *       "unixVaporVer": "5.11"
+    *     },
+    *     "harmony": {
+    *       "uniVer": "x",
+    *       "unixVer": "5.07",
+    *       "unixVaporVer": "5.07"
+    *     }
+    *   },
+    *   "mp": {
+    *     "weixin": {
+    *       "uniVer": "x",
+    *       "unixVer": "5.07"
+    *     }
+    *   },
+    *   "web": {
+    *     "uniVer": "x",
+    *     "unixVer": "5.07"
+    *   }
+    * }
+    */
+    titleWrapClass: {
+      type: String,
+      default: ''
+    },
+    /**
+    * @description 标题文字的基础样式类
+    * @default ""
+    * @uniPlatform {
+    *   "app": {
+    *     "android": {
+    *       "uniVer": "x",
+    *       "unixVer": "5.07",
+    *       "unixVaporVer": "5.21"
+    *     },
+    *     "ios": {
+    *       "uniVer": "x",
+    *       "unixVer": "5.07",
+    *       "unixVaporVer": "5.11"
+    *     },
+    *     "harmony": {
+    *       "uniVer": "x",
+    *       "unixVer": "5.07",
+    *       "unixVaporVer": "5.07"
+    *     }
+    *   },
+    *   "mp": {
+    *     "weixin": {
+    *       "uniVer": "x",
+    *       "unixVer": "5.07"
+    *     }
+    *   },
+    *   "web": {
+    *     "uniVer": "x",
+    *     "unixVer": "5.07"
+    *   }
+    * }
+    */
+    titleClass: {
+      type: String,
+      default: ''
+    },
+    /**
+    * @description 展开状态下叠加到标题文字的样式类
+    * @default ""
+    * @uniPlatform {
+    *   "app": {
+    *     "android": {
+    *       "uniVer": "x",
+    *       "unixVer": "5.07",
+    *       "unixVaporVer": "5.21"
+    *     },
+    *     "ios": {
+    *       "uniVer": "x",
+    *       "unixVer": "5.07",
+    *       "unixVaporVer": "5.11"
+    *     },
+    *     "harmony": {
+    *       "uniVer": "x",
+    *       "unixVer": "5.07",
+    *       "unixVaporVer": "5.07"
+    *     }
+    *   },
+    *   "mp": {
+    *     "weixin": {
+    *       "uniVer": "x",
+    *       "unixVer": "5.07"
+    *     }
+    *   },
+    *   "web": {
+    *     "uniVer": "x",
+    *     "unixVer": "5.07"
+    *   }
+    * }
+    */
+    titleOpenClass: {
+      type: String,
+      default: ''
+    },
+    /**
+    * @description 禁用状态下叠加到标题文字的样式类
+    * @default ""
+    * @uniPlatform {
+    *   "app": {
+    *     "android": {
+    *       "uniVer": "x",
+    *       "unixVer": "5.07",
+    *       "unixVaporVer": "5.21"
+    *     },
+    *     "ios": {
+    *       "uniVer": "x",
+    *       "unixVer": "5.07",
+    *       "unixVaporVer": "5.11"
+    *     },
+    *     "harmony": {
+    *       "uniVer": "x",
+    *       "unixVer": "5.07",
+    *       "unixVaporVer": "5.07"
+    *     }
+    *   },
+    *   "mp": {
+    *     "weixin": {
+    *       "uniVer": "x",
+    *       "unixVer": "5.07"
+    *     }
+    *   },
+    *   "web": {
+    *     "uniVer": "x",
+    *     "unixVer": "5.07"
+    *   }
+    * }
+    */
+    titleDisabledClass: {
+      type: String,
+      default: ''
+    },
+    /**
+    * @description 内容外层容器的样式类
+    * @default ""
+    * @uniPlatform {
+    *   "app": {
+    *     "android": {
+    *       "uniVer": "x",
+    *       "unixVer": "5.07",
+    *       "unixVaporVer": "5.21"
+    *     },
+    *     "ios": {
+    *       "uniVer": "x",
+    *       "unixVer": "5.07",
+    *       "unixVaporVer": "5.11"
+    *     },
+    *     "harmony": {
+    *       "uniVer": "x",
+    *       "unixVer": "5.07",
+    *       "unixVaporVer": "5.07"
+    *     }
+    *   },
+    *   "mp": {
+    *     "weixin": {
+    *       "uniVer": "x",
+    *       "unixVer": "5.07"
+    *     }
+    *   },
+    *   "web": {
+    *     "uniVer": "x",
+    *     "unixVer": "5.07"
+    *   }
+    * }
+    */
+    contentWrapClass: {
+      type: String,
+      default: ''
+    },
+    /**
+    * @description 箭头图标的基础样式类
+    * @default ""
+    * @uniPlatform {
+    *   "app": {
+    *     "android": {
+    *       "uniVer": "x",
+    *       "unixVer": "5.07",
+    *       "unixVaporVer": "5.21"
+    *     },
+    *     "ios": {
+    *       "uniVer": "x",
+    *       "unixVer": "5.07",
+    *       "unixVaporVer": "5.11"
+    *     },
+    *     "harmony": {
+    *       "uniVer": "x",
+    *       "unixVer": "5.07",
+    *       "unixVaporVer": "5.07"
+    *     }
+    *   },
+    *   "mp": {
+    *     "weixin": {
+    *       "uniVer": "x",
+    *       "unixVer": "5.07"
+    *     }
+    *   },
+    *   "web": {
+    *     "uniVer": "x",
+    *     "unixVer": "5.07"
+    *   }
+    * }
+    */
+    arrowClass: {
+      type: String,
+      default: ''
+    },
+    /**
+    * @description 展开状态下叠加到箭头图标的样式类
+    * @default ""
+    * @uniPlatform {
+    *   "app": {
+    *     "android": {
+    *       "uniVer": "x",
+    *       "unixVer": "5.07",
+    *       "unixVaporVer": "5.21"
+    *     },
+    *     "ios": {
+    *       "uniVer": "x",
+    *       "unixVer": "5.07",
+    *       "unixVaporVer": "5.11"
+    *     },
+    *     "harmony": {
+    *       "uniVer": "x",
+    *       "unixVer": "5.07",
+    *       "unixVaporVer": "5.07"
+    *     }
+    *   },
+    *   "mp": {
+    *     "weixin": {
+    *       "uniVer": "x",
+    *       "unixVer": "5.07"
+    *     }
+    *   },
+    *   "web": {
+    *     "uniVer": "x",
+    *     "unixVer": "5.07"
+    *   }
+    * }
+    */
+    arrowOpenClass: {
+      type: String,
+      default: ''
+    },
+    /**
+    * @description 禁用状态下叠加到箭头图标的样式类
+    * @default ""
+    * @uniPlatform {
+    *   "app": {
+    *     "android": {
+    *       "uniVer": "x",
+    *       "unixVer": "5.07",
+    *       "unixVaporVer": "5.21"
+    *     },
+    *     "ios": {
+    *       "uniVer": "x",
+    *       "unixVer": "5.07",
+    *       "unixVaporVer": "5.11"
+    *     },
+    *     "harmony": {
+    *       "uniVer": "x",
+    *       "unixVer": "5.07",
+    *       "unixVaporVer": "5.07"
+    *     }
+    *   },
+    *   "mp": {
+    *     "weixin": {
+    *       "uniVer": "x",
+    *       "unixVer": "5.07"
+    *     }
+    *   },
+    *   "web": {
+    *     "uniVer": "x",
+    *     "unixVer": "5.07"
+    *   }
+    * }
+    */
+    arrowDisabledClass: {
+      type: String,
+      default: ''
+    },
   })
 
-  const emit = defineEmits<{
-    change: [open: boolean]
-  }>()
+  const emit = defineEmits([
+    "change",
+  ])
 
-  defineSlots<{
-    default(props : {}) : any,
-    title(props : { open : boolean, disabled : boolean }) : any
-  }>()
+  defineSlots()
 
-  let is_open = ref<boolean>(props.open)
-  let box_is_open = ref<boolean>(props.open)
-  let transition_enabled = ref<boolean>(false)
-  let contentWrapRef = ref<UniViewElement | null>(null)
-  let contentRef = ref<UniViewElement | null>(null)
+  let is_open = ref(props.open)
+  let box_is_open = ref(props.open)
+  let transition_enabled = ref(false)
+  let contentWrapRef = ref(null)
+  let contentRef = ref(null)
 
   const elId = ref(`uni_collapse_item_${Math.ceil(Math.random() * 10e5).toString(36)}`)
   const contentTransitionDelay = 16
@@ -486,22 +502,22 @@
   isAndroidArrowRenderFix = true
   // #endif
 
-  const registerChild = inject<((child : ItemChildType) => void) | null>(UNI_COLLAPSE_REGISTER_CHILD, null)
-  const unregisterChild = inject<((elId : string) => void) | null>(UNI_COLLAPSE_UNREGISTER_CHILD, null)
-  const collapseToggle = inject<((elId : string) => void) | null>(UNI_COLLAPSE_CHILD_TOGGLE, null)
+  const registerChild = inject(UNI_COLLAPSE_REGISTER_CHILD, null)
+  const unregisterChild = inject(UNI_COLLAPSE_UNREGISTER_CHILD, null)
+  const collapseToggle = inject(UNI_COLLAPSE_CHILD_TOGGLE, null)
 
-  const arrowPlatformClass = computed(() : string => {
+  const arrowPlatformClass = computed(() => {
     return isAndroidArrowRenderFix ? 'down_arrow--android-fix' : ''
   })
 
-  const arrowStateClass = computed(() : string => {
+  const arrowStateClass = computed(() => {
     if (!is_open.value) {
       return ''
     }
     return isAndroidArrowRenderFix ? 'down_arrow--android-active' : 'down_arrow--active'
   })
 
-  const arrowDisabledClass = computed(() : string => {
+  const arrowDisabledClass = computed(() => {
     return props.disabled ? 'down_arrow--disabled' : ''
   })
 
@@ -512,11 +528,11 @@
     }
   }
 
-  function openOrClose(open : boolean) {
+  function openOrClose(open) {
     box_is_open.value = open
   }
 
-  function applyOpenState(open : boolean, syncSiblings : boolean, triggerEmit : boolean) {
+  function applyOpenState(open, syncSiblings, triggerEmit) {
     if (is_open.value == open && box_is_open.value == open) {
       return
     }
@@ -533,7 +549,7 @@
     }
   }
 
-  function openCollapse(open : boolean) {
+  function openCollapse(open) {
     if (props.disabled) {
       return
     }
@@ -542,7 +558,7 @@
 
   onMounted(() => {
     if (registerChild != null) {
-      const child : ItemChildType = {
+      const child = {
         is_open,
         elId: elId.value,
         openOrClose
@@ -569,7 +585,7 @@
     }
   })
 
-  watch(() : boolean => props.open, (value : boolean) => {
+  watch(() => props.open, (value) => {
     applyOpenState(value, false, false)
   })
 

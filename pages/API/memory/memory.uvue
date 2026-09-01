@@ -20,34 +20,28 @@
 	<!-- #endif -->
 </template>
 
-<script setup lang="ts">
-  type PageState = {
-    status: string
-    records: string[]
-    listening: boolean
-    reservedMB: number
-  }
+<script setup lang="js">
 
   const state = reactive({
     status: '未开始监听',
     records: ['等待系统触发内存告警'],
     listening: false,
     reservedMB: 0
-  } as PageState)
+  })
 
-  let memoryWarningNativeCallback: OnMemoryWarningCallback | null = null
-  let memoryPressureBuffers: ArrayBuffer[] = []
+  let memoryWarningNativeCallback = null
+  let memoryPressureBuffers = []
 
   const memoryBlockSizeMB = 32
 
-  function appendRecord(message: string): void {
+  function appendRecord(message) {
     state.records.unshift(message)
     if (state.records.length > 8) {
       state.records.splice(8)
     }
   }
 
-  function formatLevel(level: number | null): string {
+  function formatLevel(level) {
     if (level == null) {
       return '当前平台未返回等级'
     }
@@ -63,7 +57,7 @@
     return 'LEVEL(' + level + ')'
   }
 
-  function reserveMemoryChunk(sizeMB: number): void {
+  function reserveMemoryChunk(sizeMB) {
     const buffer = new ArrayBuffer(sizeMB * 1024 * 1024)
     const bytes = new Uint8Array(buffer)
     let index = 0
@@ -75,12 +69,12 @@
     state.reservedMB += sizeMB
   }
 
-  function startListen(): void {
+  function startListen() {
     if (state.listening == true) {
       appendRecord('监听已开启，无需重复注册')
       return
     }
-    const callback: OnMemoryWarningCallback = function (res: MemoryWarningCallbackResult): void {
+    const callback = function (res) {
       let levelText = '当前平台未返回等级'
       const level = res.level ?? null
       if (level != null) {
@@ -98,7 +92,7 @@
     appendRecord('已注册 uni.onMemoryWarning')
   }
 
-  function stopListen(): void {
+  function stopListen() {
     if (memoryWarningNativeCallback == null) {
       uni.offMemoryWarning(null)
       state.listening = false
@@ -106,7 +100,7 @@
       appendRecord('已清空所有监听器')
       return
     }
-    const nativeCallback = memoryWarningNativeCallback!
+    const nativeCallback = memoryWarningNativeCallback
     uni.offMemoryWarning(nativeCallback)
     memoryWarningNativeCallback = null
     state.listening = false
@@ -114,7 +108,7 @@
     appendRecord('已移除当前页面监听器')
   }
 
-  function addMemoryPressure(): void {
+  function addMemoryPressure() {
     try {
       reserveMemoryChunk(memoryBlockSizeMB)
       const message = '手动加压成功，当前约占用 ' + state.reservedMB + 'MB'
@@ -128,7 +122,7 @@
     }
   }
 
-  function releaseMemory(): void {
+  function releaseMemory() {
     memoryPressureBuffers = []
     state.reservedMB = 0
     state.status = '已释放示例页主动占用的内存'
@@ -145,7 +139,7 @@
 
   onUnload(() => {
     if (memoryWarningNativeCallback != null) {
-      const nativeCallback = memoryWarningNativeCallback!
+      const nativeCallback = memoryWarningNativeCallback
       uni.offMemoryWarning(nativeCallback)
       memoryWarningNativeCallback = null
     }

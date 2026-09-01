@@ -34,23 +34,9 @@
   <!-- #endif -->
 </template>
 
-<script setup lang="ts">
+<script setup lang="js">
 
 
-  type DataType = {
-    todoTitle: string,
-    todoContent: string,
-    returnTodoTitle: string,
-    returnTodoContent: string,
-    genericDemoReturnTodoTitle: string,
-    genericDemoReturnTodoContent: string,
-    failErrCode: string,
-    failErrSubject: string,
-    failErrDetailTips: string,
-    failNumberErrCode: number,
-    successErrCode: number,
-    isUniTest: boolean,
-  }
 
   // Data
   const title = ref('请求云对象')
@@ -67,10 +53,10 @@
     failNumberErrCode: 0,
     successErrCode: -1,
     isUniTest: false,
-  } as DataType)
+  })
 
   // Functions
-  function notify(content : string, title : string) {
+  function notify(content, title) {
     if (!data.isUniTest) {
       uni.showModal({
         title,
@@ -82,101 +68,96 @@
     }
   }
 
-  async function addTodo() : Promise<void> {
+  async function addTodo() {
     const todo = uniCloud.importObject('todo', {
       customUI: data.isUniTest
     })
     const title = data.todoTitle
     const content = data.todoContent
-    await todo.add<UTSJSONObject>(title, content).then((res : UTSJSONObject) => {
-      data.returnTodoTitle = res['title'] as string
-      data.returnTodoContent = res['content'] as string
-      notify(res['showMessage'] as string, '提示')
-    }).catch((err : any | null) => {
+    await todo.add(title, content).then((res) => {
+      data.returnTodoTitle = res['title']
+      data.returnTodoContent = res['content']
+      notify(res['showMessage'], '提示')
+    }).catch((err) => {
       console.log(err)
-      const error = err as UniCloudError
+      const error = err
       console.error(error)
     })
   }
 
-  async function addTodoWithGeneric() : Promise<void> {
-    type AddTodoResult = {
-      title : string,
-      content : string,
-      showMessage : string
-    }
+  async function addTodoWithGeneric() {
     const todo = uniCloud.importObject('todo', {
       customUI: data.isUniTest
     })
     const title = data.todoTitle
     const content = data.todoContent
-    await todo.add<AddTodoResult>(title, content).then((res : AddTodoResult) => {
+    await todo.add(title, content).then((res) => {
       data.genericDemoReturnTodoTitle = res.title
       data.genericDemoReturnTodoContent = res.content
       notify(res.showMessage, '提示')
-    }).catch((err : any | null) => {
+    }).catch((err) => {
       console.log(err)
-      const error = err as UniCloudError
+      const error = err
       console.error(error)
     })
   }
 
-  async function randomFail() : Promise<void> {
+  async function randomFail() {
     const todoObj = uniCloud.importObject('todo', {
       errorOptions: {
         retry: true
       }
     })
-    await todoObj.randomFail().then((res : UTSJSONObject) => {
-      notify(res['showMessage'] as string, '提示')
-    }).catch((err : any | null) => {
-      const error = err as UniCloudError
+    await todoObj.randomFail().then((res) => {
+      notify(res['showMessage'], '提示')
+    }).catch((err) => {
+      const error = err
       console.log(error)
     })
   }
 
-  async function fail() : Promise<void> {
+  async function fail() {
     const todo = uniCloud.importObject('todo', {
       customUI: data.isUniTest
     })
-    await todo.fail().then((res : UTSJSONObject) => {
+    await todo.fail().then((res) => {
       notify('todo.fail应调用失败，此处错误的触发了成功回调', '错误')
       console.log('todo.fail: ', res);
-    }).catch((err : any | null) => {
-      const error = err as UniCloudError
-      data.failErrCode = error.errCode as string
-      data.failErrSubject = error.errSubject as string
+    }).catch((err) => {
+      const error = err
+      data.failErrCode = error.errCode
+      data.failErrSubject = error.errSubject
       const detail = error.detail
       if (detail != null && detail['tips'] != null) {
-        data.failErrDetailTips = detail['tips'] as string
+        data.failErrDetailTips = detail['tips']
       }
       console.log(error)
     })
   }
 
-  async function failWithNumberErrCode() : Promise<void> {
+  async function failWithNumberErrCode() {
     const todo = uniCloud.importObject('todo', {
       customUI: data.isUniTest
     })
-    await todo.failWithNumberErrCode().then((res : UTSJSONObject) => {
+    await todo.failWithNumberErrCode().then((res) => {
       notify('todo.fail应调用失败，此处错误的触发了成功回调', '错误')
       console.log('todo.fail: ', res);
-    }).catch((err : any | null) => {
-      const error = err as UniCloudError
-      data.failNumberErrCode = error.errCode as number
+    }).catch((err) => {
+      const error = err
+      data.failNumberErrCode = error.errCode
       console.log(error)
     })
   }
 
-  async function success() : Promise<void> {
+  async function success() {
     const todo = uniCloud.importObject('todo', {
       customUI: data.isUniTest
     })
-    await todo.success().then((res : UTSJSONObject) => {
-      data.successErrCode = res['errCode'] as number
-      notify(res['showMessage'] as string, '提示')
-    }).catch((err : any | null) => {
-      const error = err as UniCloudError
+    await todo.success().then((res) => {
+      data.successErrCode = res['errCode']
+      notify(res['showMessage'], '提示')
+    }).catch((err) => {
+      const error = err
       console.error(error)
     })
   }

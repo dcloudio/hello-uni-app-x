@@ -55,7 +55,7 @@
   </view>
 </template>
 
-<script setup lang="ts">
+<script setup lang="js">
   /**
    * @description: 支持新闻列表与详情联动展示，宽屏下左右分栏，窄屏下点击列表项跳转详情页。
    * @logic: 页面顶部展示 Banner，列表区提供排序筛选表头；点击列表项时，窄屏进入详情页，宽屏直接在右侧详情面板展示内容。
@@ -64,30 +64,12 @@
   // 导入详情组件，宽屏时，右侧直接展示详情内容
   import detail from './detail/detail.uvue'
 
-  type Item = {
-    author_name : string,
-    cover : string,
-    id : number,
-    post_id : string,
-    published_at : string,
-    title : string
-  }
 
-  type JestNewsFeedState = {
-    bannerTitle : string,
-    listCount : number,
-    currentIndex : number,
-    postId : string,
-    title : string,
-    cover : string,
-    isWideScreen : boolean,
-    currentDetailContentLength : number,
-  }
 
   const th_item = ref(["排序", "筛选"])
   const refresherTriggered = ref(false)
-  let banner = ref({} as UTSJSONObject)
-  const listData = ref([] as Item[])
+  let banner = ref({})
+  const listData = ref([])
   let last_id = ''
   const isWideScreen = ref(false) // 是否为宽屏模式
   const currentIndex = ref(0) // 当前选中的列表项索引
@@ -123,7 +105,7 @@
           return
         }
         if (data.statusCode == 200) {
-          banner.value = data.data as UTSJSONObject
+          banner.value = data.data
           // banner = data.data as UTSJSONObject
           // console.log(banner.title)
         }
@@ -134,7 +116,7 @@
     });
   }
 
-  function goDetail(e: Item, key: number) {
+  function goDetail(e, key) {
     currentIndex.value = key
     const detail = e;
     post_id.value = detail.post_id;
@@ -158,7 +140,7 @@
       const pageSize = 10;
       url = url + "&minId=" + minId + "&time=" + time + "&pageSize=" + pageSize;
     } */
-    uni.request<Item[]>({
+    uni.request({
       url: url,
       method: "GET",
       success: (res) => {
@@ -182,8 +164,8 @@
                 url: 'https://unidemo.dcloud.net.cn/api/news/36kr/' + first.post_id,
                 success: (res) => {
                   if (res.statusCode == 200) {
-                    const result = res.data as UTSJSONObject;
-                    firstDetailContent.value = result["content"] as string
+                    const result = res.data;
+                    firstDetailContent.value = result["content"]
                   }
                 }
               })
@@ -199,17 +181,17 @@
     });
   }
 
-  function bannerClick(e:UTSJSONObject) {
+  function bannerClick(e) {
     // const detail = e;
-    const post_id_val = e.post_id as string;
-    const cover_val = e.cover as string;
-    const title_val = e.title as string;
+    const post_id_val = e.post_id;
+    const cover_val = e.cover;
+    const title_val = e.title;
     uni.navigateTo({
       url: '/pages/template/news-feed-list/detail/detail?post_id=' + encodeURIComponent(post_id_val) + "&cover=" + encodeURIComponent(cover_val) + "&title=" + encodeURIComponent(title_val)
     });
   }
 
-  function clickTH(index: number) {
+  function clickTH(index) {
     uni.showModal({
       content: "点击表头项：" + index,
       showCancel: false
@@ -227,7 +209,7 @@
     if (
       isWideScreen.value &&
       listData.value.length > 0 &&
-      post_id.value === (listData.value[0].post_id as string) &&
+      post_id.value === (listData.value[0].post_id) &&
       firstDetailContent.value !== ''
     ) {
       return firstDetailContent.value
@@ -247,7 +229,7 @@
       post_id: 'banner-post-1',
       title: '焦点新闻',
       cover: '/static/logo.png'
-    } as UTSJSONObject
+    }
     listData.value = [
       {
         author_name: 'uni-agent',
@@ -268,11 +250,11 @@
     ]
   }
 
-  function jest_setWideScreen(value : boolean) {
+  function jest_setWideScreen(value) {
     isWideScreen.value = value
   }
 
-  function jest_openDetail(index : number) : boolean {
+  function jest_openDetail(index) {
     if (index < 0 || index >= listData.value.length) {
       return false
     }
@@ -280,8 +262,8 @@
     return true
   }
 
-  function jest_getState() : JestNewsFeedState {
-    const bannerTitle = banner.value['title'] as string | null
+  function jest_getState() {
+    const bannerTitle = banner.value['title']
     return {
       bannerTitle: bannerTitle != null ? bannerTitle : '',
       listCount: listData.value.length,
@@ -291,7 +273,7 @@
       cover: cover.value,
       isWideScreen: isWideScreen.value,
       currentDetailContentLength: currentDetailContent.value.length,
-    } as JestNewsFeedState
+    }
   }
 
   onLoad(() => {

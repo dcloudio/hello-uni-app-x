@@ -10,22 +10,20 @@
 	</scroll-view>
 </template>
 
-<script setup lang="ts">
-	const emit = defineEmits<{
-		contentscroll: [scrollTop: number]
-	}>()
+<script setup lang="js">
+	const emit = defineEmits(['contentscroll'])
 
 	// 从父组件注入当前激活的索引
-	const activeIndex = inject<Ref<number>>('uniTabBarCurrentIndex', ref(0))
-	const currentScrollTop = ref<number>(0)
-	const targetScrollTop = ref<number>(0)
+	const activeIndex = inject('uniTabBarCurrentIndex', ref(0))
+	const currentScrollTop = ref(0)
+	const targetScrollTop = ref(0)
 
-	function handleScroll(event : UniScrollEvent) : void {
+	function handleScroll(event) {
 		currentScrollTop.value = event.detail.scrollTop
 		emit("contentscroll", currentScrollTop.value)
 	}
 
-	function scrollToTop() : void {
+	function scrollToTop() {
 		targetScrollTop.value = currentScrollTop.value
 		nextTick(() => {
 			targetScrollTop.value = 0 //TODO 鸿蒙上这个动画太慢太慢了，比其他平台慢很多

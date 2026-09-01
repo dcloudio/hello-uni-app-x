@@ -1,32 +1,11 @@
-<script setup lang="ts">
-  import { state, setEventCallbackNum } from '@/store/index.ts'
-  import { ItemType } from '@/components/enum-data/enum-data-types'
+<script setup lang="js">
+  import { state, setEventCallbackNum } from '@/store/index.js'
 
-  type DataType = {
-    title: string;
-    pgList: number[];
-    curPercent: number;
-    showInfo: boolean;
-    borderRadius: number;
-    fontSize: number;
-    strokeWidth: number;
-    backgroundColor: string;
-    // 组件属性 autotest
-    active_boolean: boolean;
-    show_info_boolean: boolean;
-    duration_input: number;
-    percent_input: number;
-    stroke_width_input: number;
-    activeColor_input: string;
-    backgroundColor_input: string;
-    active_mode_enum: ItemType[];
-    active_mode_enum_current: number;
-  }
 
   // 使用reactive包装数据，避免ref数据在自动化测试中无法获取的问题
   const data = reactive({
     title: 'progress',
-    pgList: [0, 0, 0, 0] as number[],
+    pgList: [0, 0, 0, 0],
     curPercent: 0,
     showInfo: true,
     borderRadius: 0,
@@ -41,26 +20,26 @@
     stroke_width_input: 6,
     activeColor_input: "#09BB07",
     backgroundColor_input: "#EBEBEB",
-    active_mode_enum: [{ "value": 0, "name": "backwards" }, { "value": 1, "name": "forwards" }] as ItemType[],
+    active_mode_enum: [{ "value": 0, "name": "backwards" }, { "value": 1, "name": "forwards" }],
     active_mode_enum_current: 0
-  } as DataType)
+  })
 
   // 自动化测试
-  const getEventCallbackNum = () : number => {
+  const getEventCallbackNum = () => {
     return state.eventCallbackNum
   }
   // 自动化测试
-  const setEventCallbackNumTest = (num : number) => {
+  const setEventCallbackNumTest = (num) => {
     setEventCallbackNum(num)
   }
 
   const setProgress = () => {
-    data.pgList = [20, 40, 60, 80] as number[]
+    data.pgList = [20, 40, 60, 80]
   }
   const clearProgress = () => {
-    data.pgList = [0, 0, 0, 0] as number[]
+    data.pgList = [0, 0, 0, 0]
   }
-  const activeend = (e : UniProgressActiveendEvent) => {
+  const activeend = (e) => {
     // 自动化测试
     if ((e.target?.tagName ?? '').includes('PROGRESS')) {
       setEventCallbackNumTest(state.eventCallbackNum + 1)
@@ -75,14 +54,14 @@
   const progress_touchcancel = () => { console.log("手指触摸动作被打断，如来电提醒，弹窗") }
   const progress_touchend = () => { console.log("手指触摸动作结束") }
   const progress_tap = () => { console.log("手指触摸后马上离开") }
-  const change_active_boolean = (checked : boolean) => { data.active_boolean = checked }
-  const change_show_info_boolean = (checked : boolean) => { data.show_info_boolean = checked }
-  const confirm_duration_input = (value : number) => { data.duration_input = value }
-  const confirm_percent_input = (value : number) => { data.percent_input = value }
-  const confirm_stroke_width_input = (value : number) => { data.stroke_width_input = value }
-  const confirm_activeColor_input = (value : string) => { data.activeColor_input = value }
-  const confirm_backgroundColor_input = (value : string) => { data.backgroundColor_input = value }
-  const radio_change_active_mode_enum = (checked : number) => { data.active_mode_enum_current = checked }
+  const change_active_boolean = (checked) => { data.active_boolean = checked }
+  const change_show_info_boolean = (checked) => { data.show_info_boolean = checked }
+  const confirm_duration_input = (value) => { data.duration_input = value }
+  const confirm_percent_input = (value) => { data.percent_input = value }
+  const confirm_stroke_width_input = (value) => { data.stroke_width_input = value }
+  const confirm_activeColor_input = (value) => { data.activeColor_input = value }
+  const confirm_backgroundColor_input = (value) => { data.backgroundColor_input = value }
+  const radio_change_active_mode_enum = (checked) => { data.active_mode_enum_current = checked }
 
   defineExpose({
     data,

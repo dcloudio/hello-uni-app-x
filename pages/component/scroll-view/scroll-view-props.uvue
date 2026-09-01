@@ -92,34 +92,14 @@
   <!-- </view> -->
 </template>
 
-<script setup lang="ts">
+<script setup lang="js">
 
 
-type Item = {
-  id : string,
-  label : string,
-}
 
-type DataType = {
-  items: Item[],
-  scrollX: boolean,
-  scrollY: boolean,
-  bounces: boolean,
-  androidOverscroll: boolean,
-  scrollTop: number,
-  scrollLeft: number,
-  scrollChangeTop: number,
-  scrollIntoView: string,
-  enableBackToTop: boolean,
-  scrollWithAnimation: boolean,
-  showScrollbar: boolean,
-  upperThreshold: number,
-  lowerThreshold: number,
-}
 
 // 使用reactive包装数据，便于自动化测试获取
 const data = reactive({
-  items: [] as Item[],
+  items: [],
   scrollX: false,
   scrollY: true,
   bounces: false,
@@ -133,16 +113,16 @@ const data = reactive({
   showScrollbar: true,
   upperThreshold: 50,
   lowerThreshold: 50,
-} as DataType)
+})
 
-const scrollViewXRef = ref<UniScrollViewElement | null>(null)
-const scrollViewYRef = ref<UniScrollViewElement | null>(null)
+const scrollViewXRef = ref(null)
+const scrollViewYRef = ref(null)
 // Methods
-function handleChangeScrollLeft(e : UniSliderChangeEvent) {
+function handleChangeScrollLeft(e) {
   data.scrollLeft = e.detail.value
 }
 
-function handleChangeScrollTop(e : UniSliderChangeEvent) {
+function handleChangeScrollTop(e) {
   data.scrollTop = e.detail.value
 }
 
@@ -171,7 +151,7 @@ function handleScrollIntoView() {
   }, 0)
 }
 
-function handleUpperThresholdInput(e : InputEvent) {
+function handleUpperThresholdInput(e) {
   const value = e.detail.value
   if (value == "") {
     data.upperThreshold = 50
@@ -180,7 +160,7 @@ function handleUpperThresholdInput(e : InputEvent) {
   }
 }
 
-function handleLowerThresholdInput(e : InputEvent) {
+function handleLowerThresholdInput(e) {
   const value = e.detail.value
   if (value == "") {
     data.lowerThreshold = 50
@@ -208,7 +188,7 @@ function scrolltolower() {
   console.log("滚动到底部")
 }
 
-function scroll(e : ScrollEvent) {
+function scroll(e) {
   data.scrollChangeTop = e.detail.scrollTop
   console.log("scroll-top : " + e.detail.scrollTop + " scroll-left : " + e.detail.scrollLeft)
 }
@@ -221,7 +201,7 @@ function onTouchMove() {
   console.log("TouchMove")
 }
 
-function checkScrollHeight() : Boolean {
+function checkScrollHeight() {
   var element = scrollViewYRef.value
   if (element != null) {
     var scrollHeight = element.scrollHeight
@@ -233,7 +213,7 @@ function checkScrollHeight() : Boolean {
   return false
 }
 
-function checkScrollWidth() : Boolean {
+function checkScrollWidth() {
   var element = scrollViewXRef.value
   if (element != null) {
     var scrollWidth = element.scrollWidth
@@ -246,12 +226,12 @@ function checkScrollWidth() : Boolean {
 }
 
 // Lifecycle
-onLoad((options : OnLoadOptions) => {
+onLoad((options) => {
   for (let i = 0; i < 10; i++) {
     const item = {
       id: "item" + i,
       label: "item" + i,
-    } as Item
+    }
     data.items.push(item)
   }
 })

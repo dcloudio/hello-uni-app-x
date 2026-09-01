@@ -275,12 +275,12 @@
   </view>
 </template>
 
-<script setup lang="ts">
-  import { generateMockList, type ListItemData } from './mock-data.ts'
+<script setup lang="js">
+  import { generateMockList } from './mock-data.js'
 
   // 使用预生成的数据
-  const listData = ref<ListItemData[]>([])
-  const listViewRef = ref<UniListViewElement | null>(null)
+  const listData = ref([])
+  const listViewRef = ref(null)
 
   onMounted(() => {
     // console.log('加载预生成的4000条数据')
@@ -288,14 +288,14 @@
     // console.log('数据加载完成')
   })
 
-  function onTitleClick(index : number) {
+  function onTitleClick(index) {
     uni.showToast({
       title: `序号: ${index}`,
       icon: 'none'
     })
   }
 
-  function onImageClick(urls : string[], current : number) {
+  function onImageClick(urls, current) {
     uni.previewImage({
       urls: urls,
       current: current
@@ -303,16 +303,11 @@
   }
 
   let startFpsCounter = false
-  type FpsMonitorResult = {
-    frameCount: number
-    duration: number
-    fpsArr: number[]
-  }
-  function startFpsMonitor(startTime: number, callback: (result: FpsMonitorResult) => void) {
+  function startFpsMonitor(startTime, callback) {
     let lastTime = startTime
     let frameCount = 0
-    const fpsArr: number[] = []
-    function updateFPS(currentTime: number) {
+    const fpsArr = []
+    function updateFPS(currentTime) {
       frameCount++
       const delta = currentTime - lastTime
       lastTime = currentTime
@@ -346,10 +341,10 @@
             const minFps = Math.min(...result.fpsArr)
             console.log(`平均FPS: ${avgFps.toFixed(2)}, 最高FPS: ${maxFps}, 最低FPS: ${minFps}`)
           })
-          listViewRef.value!.scrollTop = 0
+          listViewRef.value.scrollTop = 0
         })
       } else {
-        listViewRef.value!.scrollTop = 0
+        listViewRef.value.scrollTop = 0
       }
     }
   }

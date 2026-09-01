@@ -23,44 +23,32 @@
   <!-- #endif -->
 </template>
 
-<script setup lang="ts">
+<script setup lang="js">
 
 
-  type DataType = {
-    addId: string,
-    batchAddIds: Array<string>,
-    batchAddinserted: number,
-    updateUpdated: number,
-    getData: Array<UTSJSONObject>,
-    getWithCommandData: Array<UTSJSONObject>,
-    removeDeleted: number,
-    lookupData: Array<UTSJSONObject>,
-    multiSendSuccessCount: number,
-    isUniTest: boolean,
-  }
 
   // Data
   const title = ref('ClientDB')
   const data = reactive({
     addId: '',
-    batchAddIds: [] as Array<string>,
+    batchAddIds: [],
     batchAddinserted: 0,
     updateUpdated: 0,
-    getData: [] as Array<UTSJSONObject>,
-    getWithCommandData: [] as Array<UTSJSONObject>,
+    getData: [],
+    getWithCommandData: [],
     removeDeleted: 0,
-    lookupData: [] as Array<UTSJSONObject>,
+    lookupData: [],
     multiSendSuccessCount: 0,
     isUniTest: false,
-  } as DataType)
+  })
 
   // Computed
-  const dataTag = computed<string>(() => {
+  const dataTag = computed(() => {
     return data.isUniTest ? 'default-tag' + Date.now() : 'default-tag'
   })
 
   // Functions
-  function notify(content : string, title : string) {
+  function notify(content, title) {
     if (!data.isUniTest) {
       uni.showModal({
         title,
@@ -72,7 +60,7 @@
     }
   }
 
-  async function dbAdd() : Promise<void> {
+  async function dbAdd() {
     uni.showLoading({
       title: '加载中...'
     })
@@ -88,14 +76,14 @@
         data.addId = res.id
         notify(`新增成功，id: ${res.id}`, '提示')
       })
-      .catch((err : any | null) => {
+      .catch((err) => {
         uni.hideLoading()
-        const error = err as UniCloudError
+        const error = err
         notify(error.errMsg, '错误')
       })
   }
 
-  async function dbBatchAdd() : Promise<void> {
+  async function dbBatchAdd() {
     uni.showLoading({
       title: '加载中...'
     })
@@ -114,14 +102,14 @@
         data.batchAddinserted = res.inserted
         notify(`新增成功条数${res.inserted}, id列表: ${res.ids.join(',')}`, '提示')
       })
-      .catch((err : any | null) => {
+      .catch((err) => {
         uni.hideLoading()
-        const error = err as UniCloudError
+        const error = err
         notify(error.errMsg, '错误')
       })
   }
 
-  async function dbGet() : Promise<void> {
+  async function dbGet() {
     uni.showLoading({
       title: '加载中...'
     })
@@ -140,14 +128,14 @@
         data.getData = res.data
         notify(`获取成功，取到了${res.data.length}条数据`, '提示')
       })
-      .catch((err : any | null) => {
+      .catch((err) => {
         uni.hideLoading()
-        const error = err as UniCloudError
+        const error = err
         notify(error.errMsg, '错误')
       })
   }
 
-  async function dbGetWithCommand() : Promise<void> {
+  async function dbGetWithCommand() {
     uni.showLoading({
       title: '加载中...'
     })
@@ -167,14 +155,14 @@
         data.getWithCommandData = res.data
         notify(`获取成功，取到了${res.data.length}条数据`, '提示')
       })
-      .catch((err : any | null) => {
+      .catch((err) => {
         uni.hideLoading()
-        const error = err as UniCloudError
+        const error = err
         notify(error.errMsg, '错误')
       })
   }
 
-  async function dbUpdate() : Promise<void> {
+  async function dbUpdate() {
     uni.showLoading({
       title: '加载中...'
     })
@@ -191,14 +179,14 @@
         data.updateUpdated = res.updated
         notify(`更新成功，更新了${res.updated}条数据`, '提示')
       })
-      .catch((err : any | null) => {
+      .catch((err) => {
         uni.hideLoading()
-        const error = err as UniCloudError
+        const error = err
         notify(error.errMsg, '错误')
       })
   }
 
-  async function dbRemove() : Promise<void> {
+  async function dbRemove() {
     uni.showLoading({
       title: '加载中...'
     })
@@ -213,14 +201,14 @@
         data.removeDeleted = res.deleted
         notify(`删除成功，删掉了${res.deleted}条数据`, '提示')
       })
-      .catch((err : any | null) => {
+      .catch((err) => {
         uni.hideLoading()
-        const error = err as UniCloudError
+        const error = err
         notify(error.errMsg, '错误')
       })
   }
 
-  async function dbLookupInit() : Promise<void> {
+  async function dbLookupInit() {
     uni.showLoading({
       title: '加载中...'
     })
@@ -228,12 +216,12 @@
     await db.collection('local')
       .where(`tag == "${dataTag.value}"`)
       .remove()
-      .then(() : Promise<UniCloudDBRemoveResult> => {
+      .then(() => {
         return db.collection('foreign')
           .where(`tag == "${dataTag.value}"`)
           .remove()
       })
-      .then(() : Promise<UniCloudDBBatchAddResult> => {
+      .then(() => {
         return db.collection('local')
           .add([{
             id: "local_1",
@@ -247,7 +235,7 @@
             foreign_id: "foreign_2"
           }])
       })
-      .then(() : Promise<UniCloudDBBatchAddResult> => {
+      .then(() => {
         return db.collection('foreign')
           .add([{
             id: "foreign_1",
@@ -259,19 +247,19 @@
             tag: dataTag.value
           }])
       })
-      .then((_) : void => {
+      .then((_) => {
         uni.hideLoading()
         notify('数据初始化成功', '提示')
       })
-      .catch((err : any | null) => {
+      .catch((err) => {
         uni.hideLoading()
         console.error(err)
-        const error = err as UniCloudError
+        const error = err
         notify(error.errMsg, '错误')
       })
   }
 
-  async function dbLookup() : Promise<void> {
+  async function dbLookup() {
     uni.showLoading({
       title: '加载中...'
     })
@@ -289,14 +277,14 @@
         data.lookupData = res.data
         notify(`联表查询成功，取到了${res.data.length}条数据`, '提示')
       })
-      .catch((err : any | null) => {
+      .catch((err) => {
         uni.hideLoading()
-        const error = err as UniCloudError
+        const error = err
         notify(error.errMsg, '错误')
       })
   }
 
-  async function dbMultiSend() : Promise<void> {
+  async function dbMultiSend() {
     const db = uniCloud.databaseForJQL()
     const temp1 = db.collection('type')
       .where(
@@ -307,24 +295,24 @@
         'tag == "default-tag"'
       ).getTemp()
     await db.multiSend(temp1, temp2)
-      .then<void>(res => {
+      .then(res => {
         uni.hideLoading()
         let successCount = 0
         for (let i = 0; i < res.dataList.length; i++) {
           const item = res.dataList[i]
           if (item.errCode == 0) {
-            console.log(`第${i}个请求查询到${item.data!.length}条数据`)
+            console.log(`第${i}个请求查询到${item.data.length}条数据`)
             successCount++
           } else {
-            console.error(`第${i}个请求查询失败，错误信息：${item.data!.length}`)
+            console.error(`第${i}个请求查询失败，错误信息：${item.data.length}`)
           }
         }
         data.multiSendSuccessCount = successCount
         notify(`合并查询成功，成功查询的语句条数为：${successCount}`, '提示')
       })
-      .catch<void>((err : any | null) => {
+      .catch((err) => {
         uni.hideLoading()
-        const error = err as UniCloudError
+        const error = err
         console.error(err)
         notify(error.errMsg, '错误')
       })

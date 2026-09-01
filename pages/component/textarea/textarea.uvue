@@ -1,39 +1,5 @@
-<script setup lang="ts">
-  import { ItemType } from '@/components/enum-data/enum-data-types'
+<script setup lang="js">
 
-  type DataType = {
-    value2: string;
-    adjust_position_boolean: boolean;
-    show_confirm_bar_boolean: boolean;
-    fixed_boolean: boolean;
-    auto_height_boolean: boolean;
-    confirm_hold_boolean: boolean;
-    focus_boolean: boolean;
-    auto_focus_boolean: boolean;
-    default_value: string;
-    inputmode_enum: ItemType[];
-    confirm_type_list: ItemType[];
-    cursor_color: string;
-    cursor: number;
-    inputmode_enum_current: number;
-    confirm_type_current: number;
-    placeholder_value: string;
-    defaultModel: string;
-    textareaMaxLengthValue: string;
-    textareaPlaceholderClass: string.ClassString;
-    isSelectionFocus: boolean;
-    selectionStart: number;
-    selectionEnd: number;
-    hold_keyboard: boolean;
-    adjust_position: boolean;
-    disabled: boolean;
-    jest_result: boolean;
-    inputEventTriggered: boolean;
-    isAutoTest: boolean;
-    changeValue: string;
-    textareaRect: DOMRect | null;
-    customFontValue: string;
-  }
   // 使用reactive避免ref数据在自动化测试中无法访问
   const data = reactive({
     value2: '第一行\n第二行\n第三行\n第四行\n第五行\n第六行\n第七行\n第八行\n第九行\n第十行\n十一行',
@@ -67,14 +33,14 @@
     changeValue: "",
     textareaRect: null,
     customFontValue: "Textarea Font"
-  } as DataType)
+  })
 
   // #ifdef APP
   onReady(() => {
     const textarea = uni.getElementById("uni-textarea")
     data.textareaRect = textarea?.getBoundingClientRect()
     // 加上导航栏及状态栏高度
-    data.textareaRect!.y += uni.getSystemInfoSync().safeArea.top + 44
+    data.textareaRect.y += uni.getSystemInfoSync().safeArea.top + 44
   })
   // #endif
 
@@ -91,7 +57,7 @@
   const textarea_longpress = () => { console.log("如果一个组件被绑定了 longpress 事件，那么当用户长按这个组件时，该事件将会被触发。") }
   const textarea_confirm = () => { console.log("点击完成时， 触发 confirm 事件，event.detail = {value: value}") }
 
-  const textarea_input = (_e: UniInputEvent) => {
+  const textarea_input = (_e) => {
     console.log("当键盘输入时，触发 input 事件，event.detail = {value, cursor}， @input 处理函数的返回值并不会反映到 textarea 上")
     data.inputEventTriggered = true
   }
@@ -100,24 +66,24 @@
   const textarea_blur = () => { console.log("输入框失去焦点时触发，event.detail = {value, cursor}") }
   const textarea_keyboardheightchange = () => { console.log("键盘高度发生变化的时候触发此事件，event.detail = {height: height, duration: duration}") }
 
-  const textarea_focus = (event: UniTextareaFocusEvent) => {
+  const textarea_focus = (event) => {
     data.jest_result = event.detail.height >= 0
   }
 
-  const textarea_change = (event: UniInputChangeEvent) => {
+  const textarea_change = (event) => {
     console.log("textarea_change", event.detail.value);
     data.changeValue = event.detail.value
   }
 
-  const change_adjust_position_boolean = (checked: boolean) => { data.adjust_position_boolean = checked }
-  const change_show_confirm_bar_boolean = (checked: boolean) => { data.show_confirm_bar_boolean = checked }
-  const change_fixed_boolean = (checked: boolean) => { data.fixed_boolean = checked }
-  const change_auto_height_boolean = (checked: boolean) => { data.auto_height_boolean = checked }
-  const change_confirm_hold_boolean = (checked: boolean) => { data.confirm_hold_boolean = checked }
-  const change_focus_boolean = (checked: boolean) => { data.focus_boolean = checked }
-  const change_auto_focus_boolean = (checked: boolean) => { data.auto_focus_boolean = checked }
+  const change_adjust_position_boolean = (checked) => { data.adjust_position_boolean = checked }
+  const change_show_confirm_bar_boolean = (checked) => { data.show_confirm_bar_boolean = checked }
+  const change_fixed_boolean = (checked) => { data.fixed_boolean = checked }
+  const change_auto_height_boolean = (checked) => { data.auto_height_boolean = checked }
+  const change_confirm_hold_boolean = (checked) => { data.confirm_hold_boolean = checked }
+  const change_focus_boolean = (checked) => { data.focus_boolean = checked }
+  const change_auto_focus_boolean = (checked) => { data.auto_focus_boolean = checked }
 
-  const change_cursor_color_boolean = (checked: boolean) => {
+  const change_cursor_color_boolean = (checked) => {
     if (checked) {
       data.cursor_color = "transparent"
     } else {
@@ -125,10 +91,10 @@
     }
   }
 
-  const radio_change_inputmode_enum = (checked: number) => { data.inputmode_enum_current = checked }
-  const radio_change_confirm_type = (checked: number) => { data.confirm_type_current = checked }
+  const radio_change_inputmode_enum = (checked) => { data.inputmode_enum_current = checked }
+  const radio_change_confirm_type = (checked) => { data.confirm_type_current = checked }
 
-  const setSelection = (selectionStart: number, selectionEnd: number) => {
+  const setSelection = (selectionStart, selectionEnd) => {
     data.isSelectionFocus = true;
     data.selectionStart = selectionStart;
     data.selectionEnd = selectionEnd;
@@ -139,21 +105,21 @@
     data.selectionEnd = 0;
   }
 
-  const changeHoldKeyboard = (event: UniSwitchChangeEvent) => {
+  const changeHoldKeyboard = (event) => {
     const checked = event.detail.value;
     data.hold_keyboard = checked;
   }
 
-  const changeAdjustPosition = (event: UniSwitchChangeEvent) => {
+  const changeAdjustPosition = (event) => {
     const checked = event.detail.value;
     data.adjust_position = checked;
   }
 
-  const change_disabled_boolean = (checked: boolean) => {
+  const change_disabled_boolean = (checked) => {
     data.disabled = checked
   }
 
-  const getBoundingClientRectForTest = (): DOMRect | null => {
+  const getBoundingClientRectForTest = () => {
     return uni.getElementById('test-width')?.getBoundingClientRect();
   }
 

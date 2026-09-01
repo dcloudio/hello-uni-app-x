@@ -43,10 +43,9 @@
   </view>
 </template>
 
-<script setup lang="ts">
-  import { ItemType } from '@/components/enum-data/enum-data-types';
+<script setup lang="js">
 
-  const context = ref(null as LivePlayerContext | null);
+  const context = ref(null);
   const src = ref("");
   const autoplay = ref(false);
   const muted = ref(false);
@@ -59,10 +58,10 @@
   const stopState = ref(false);
 
   onReady(() => {
-    context.value = uni.createLivePlayerContext("live-player", getCurrentInstance()!.proxy);
+    context.value = uni.createLivePlayerContext("live-player", getCurrentInstance().proxy);
   });
 
-  const statechange = (e : UniLivePlayerStatechangeEvent) => {
+  const statechange = (e) => {
     console.log("statechange", e);
     switch (e.detail.code) {
       case 10004:
@@ -80,13 +79,13 @@
         break;
     }
   };
-  const fullscreenchange = (e : UniLivePlayerFullscreenchangeEvent) => {
+  const fullscreenchange = (e) => {
     console.log("fullscreenchange", e);
   };
-  const error = (e : UniLivePlayerErrorEvent) => {
+  const error = (e) => {
     console.log("error", e);
   };
-  const isSrcValid = () : boolean => {
+  const isSrcValid = () => {
     const length = src.value.length;
     if (length <= 0) {
       uni.showToast({
@@ -195,44 +194,44 @@
     });
   };
 
-  const objectFitItemTypes = [{ "value": 0, "name": "contain" }, { "value": 1, "name": "fillCrop" }] as ItemType[];
+  const objectFitItemTypes = [{ "value": 0, "name": "contain" }, { "value": 1, "name": "fillCrop" }];
   const objectFitItems = ["contain", "fillCrop"];
-  const soundModeItemTypes = [{ "value": 0, "name": "speaker" }, { "value": 1, "name": "ear" }] as ItemType[];
+  const soundModeItemTypes = [{ "value": 0, "name": "speaker" }, { "value": 1, "name": "ear" }];
   const soundModeItems = ["speaker", "ear"];
-  const orientationItemTypes = [{ "value": 0, "name": "vertical" }, { "value": 1, "name": "horizontal" }] as ItemType[];
+  const orientationItemTypes = [{ "value": 0, "name": "vertical" }, { "value": 1, "name": "horizontal" }];
   const orientationItems = ["vertical", "horizontal"];
-  const onSrcComfirm = (event : UniInputConfirmEvent) => {
+  const onSrcComfirm = (event) => {
     let value = event.detail.value;
     if (value == '') return;
     src.value = value;
     console.log("src ->", value);
   };
-  const onAutoplayChange = (value : boolean) => {
+  const onAutoplayChange = (value) => {
     autoplay.value = value;
     console.log("autoplay ->", autoplay.value);
   };
-  const onMutedChange = (value : boolean) => {
+  const onMutedChange = (value) => {
     muted.value = value;
     console.log("muted ->", muted.value);
   };
-  const onBackgroundMuteChange = (value : boolean) => {
+  const onBackgroundMuteChange = (value) => {
     backgroundMute.value = value;
     console.log("background-mute ->", backgroundMute.value);
   };
-  const onObjectFitChange = (value : number) => {
+  const onObjectFitChange = (value) => {
     objectFit.value = objectFitItems[value];
     console.log("object-fit ->", objectFit.value);
   };
-  const onSoundModeChange = (value : number) => {
+  const onSoundModeChange = (value) => {
     soundMode.value = soundModeItems[value];
     console.log("sound-mode ->", soundMode.value);
   };
-  const onOrientationChange = (value : number) => {
+  const onOrientationChange = (value) => {
     orientation.value = orientationItems[value];
     console.log("orientation ->", orientation.value);
   };
 
-  const getScrollViewRectForTest = () : DOMRect | null => {
+  const getScrollViewRectForTest = () => {
     return uni.getElementById('live-player-scroll-view')?.getBoundingClientRect() ?? null;
   };
 

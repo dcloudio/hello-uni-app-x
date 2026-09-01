@@ -88,46 +88,29 @@
   <!-- #endif -->
 </template>
 
-<script setup lang="ts">
+<script setup lang="js">
 
 
-  type Item = {
-    id : string,
-    label : string,
-  }
 
-  type RefresherBackgroundOption = {
-    label : string,
-    value : string,
-  }
 
-  type RefresherStyleOption = {
-    label : string,
-    value : string,
-  }
 
   // #ifdef APP-ANDROID && VUE3-VAPOR
-  type AndroidRefresherColorOption = {
-    key : string,
-    label : string,
-    value : string | null,
-  }
   // #endif
 
-  const items = ref<Item[]>([])
+  const items = ref([])
   const bounces = ref(true)
   const refresherEnabled = ref(true)
   const refresherTriggered = ref(false)
   // #ifdef APP-ANDROID && VUE3-VAPOR
   const androidOverscroll = ref(false)
-  const androidRefresherColor = ref("#000000" as string | null)
+  const androidRefresherColor = ref("#000000")
   // #endif
   const refresherRefreshCount = ref(0)
   const refresherThreshold = ref(45)
   const refresherDefaultStyle = ref("black")
   const refresherBackground = ref("transparent")
   // #ifdef APP-ANDROID && VUE3-VAPOR
-  const androidRefresherColorOptions : AndroidRefresherColorOption[] = [
+  const androidRefresherColorOptions = [
     {
       key: "unset",
       label: "不设置",
@@ -155,7 +138,7 @@
     }
   ]
   // #endif
-  const refresherBackgroundOptions : RefresherBackgroundOption[] = [
+  const refresherBackgroundOptions = [
     {
       label: "透明",
       value: "transparent"
@@ -173,7 +156,7 @@
       value: "#0000ff"
     }
   ]
-  const refresherStyleOptions : RefresherStyleOption[] = [
+  const refresherStyleOptions = [
     {
       label: "none",
       value: "none"
@@ -190,7 +173,7 @@
 
   onLoad(() => {
     for (let i = 0; i < 10; i++) {
-      const item : Item = {
+      const item = {
         id: "item" + i,
         label: "item" + i,
       }
@@ -206,7 +189,7 @@
     }, 0)
   }
 
-  function handleRefresherThresholdInput(e : InputEvent) {
+  function handleRefresherThresholdInput(e) {
     const value = e.detail.value;
     if (value == "") {
       refresherThreshold.value = 45;
@@ -220,7 +203,7 @@
     androidOverscroll.value = !androidOverscroll.value;
   }
 
-  function handleAndroidRefresherColorChange(event : UniRadioGroupChangeEvent) {
+  function handleAndroidRefresherColorChange(event) {
     const selectedKey = event.detail.value
     const option = androidRefresherColorOptions.find(item => item.key == selectedKey)
     if (option != null) {
@@ -228,7 +211,7 @@
     }
   }
 
-  function getAndroidRefresherColorBinding() : any {
+  function getAndroidRefresherColorBinding() {
     return androidRefresherColor.value
   }
   // #endif
@@ -237,11 +220,11 @@
     bounces.value = !bounces.value
   }
 
-  function handleRefresherBackgroundChange(event : UniRadioGroupChangeEvent) {
+  function handleRefresherBackgroundChange(event) {
     refresherBackground.value = event.detail.value;
   }
 
-  function handleRefresherDefaultStyleChange(event : UniRadioGroupChangeEvent) {
+  function handleRefresherDefaultStyleChange(event) {
     refresherDefaultStyle.value = event.detail.value;
   }
 
@@ -275,42 +258,42 @@
   }
 
   // 自动化测试专用
-  function setAndroidOverscrollForTest(value : boolean) {
+  function setAndroidOverscrollForTest(value) {
     androidOverscroll.value = value
   }
 
   // 自动化测试专用
-  function setAndroidRefresherColorForTest(value : string | null) {
+  function setAndroidRefresherColorForTest(value) {
     androidRefresherColor.value = value
   }
   // #endif
 
   // 自动化测试专用
-  function setRefresherEnabledForTest(value : boolean) {
+  function setRefresherEnabledForTest(value) {
     refresherTriggered.value = false
     refresherEnabled.value = value
   }
 
   // 自动化测试专用
   // #ifdef APP-ANDROID && VUE3-VAPOR
-  function getAndroidOverscrollForTest() : boolean {
+  function getAndroidOverscrollForTest() {
     return androidOverscroll.value
   }
 
   // 自动化测试专用
-  function getAndroidRefresherColorForTest() : string | null {
+  function getAndroidRefresherColorForTest() {
     return androidRefresherColor.value
   }
   // #endif
 
   // 自动化测试专用
-  function getRefresherRefreshCountForTest() : number {
+  function getRefresherRefreshCountForTest() {
     return refresherRefreshCount.value
   }
 
   // 自动化测试专用
-  function getBoundingClientRectForTest() : DOMRect {
-    return uni.getElementById('refresher-scroll-view')?.getBoundingClientRect()!
+  function getBoundingClientRectForTest() {
+    return uni.getElementById('refresher-scroll-view')?.getBoundingClientRect()
   }
 
   // 自动化测试专用

@@ -3,7 +3,7 @@
     <slot></slot>
   </text>
 </template>
-<script lang="ts" setup>
+<script lang="js" setup>
   /**
    * 链接
    * @description 链接组件
@@ -46,136 +46,132 @@
     styleIsolation: 'app'
   })
 
-  type Props = {
-    /**
-     * @description 链接地址，点击组件时要打开的 URL
-     * @default ""
-     * @uniPlatform {
-     *   "app": {
-     *     "android": {
-     *       "uniVer": "x",
-     *       "unixVer": "5.07",
-     *       "unixVaporVer": "5.21"
-     *     },
-     *     "ios": {
-     *       "uniVer": "x",
-     *       "unixVer": "5.07",
-     *       "unixVaporVer": "5.11"
-     *     },
-     *     "harmony": {
-     *       "uniVer": "x",
-     *       "unixVer": "5.07",
-     *       "unixVaporVer": "5.07"
-     *     }
-     *   },
-     *   "mp": {
-     *     "weixin": {
-     *       "uniVer": "x",
-     *       "unixVer": "5.07"
-     *     }
-     *   },
-     *   "web": {
-     *     "uniVer": "x",
-     *     "unixVer": "5.07"
-     *   }
-     * }
-     */
-    href?: string
-    /**
-     * @description 打开方式。"_self" 在当前应用内置 webview 中打开；"_blank" 在外部浏览器中打开（小程序端会复制链接提示用户外部打开）
-     * @default "_self"
-     * @uniPlatform {
-     *   "app": {
-     *     "android": {
-     *       "uniVer": "x",
-     *       "unixVer": "5.07",
-     *       "unixVaporVer": "5.21"
-     *     },
-     *     "ios": {
-     *       "uniVer": "x",
-     *       "unixVer": "5.07",
-     *       "unixVaporVer": "5.11"
-     *     },
-     *     "harmony": {
-     *       "uniVer": "x",
-     *       "unixVer": "5.07",
-     *       "unixVaporVer": "5.07"
-     *     }
-     *   },
-     *   "mp": {
-     *     "weixin": {
-     *       "uniVer": "x",
-     *       "unixVer": "5.07"
-     *     }
-     *   },
-     *   "web": {
-     *     "uniVer": "x",
-     *     "unixVer": "5.07"
-     *   }
-     * }
-     */
-    target?: '_blank' | '_self'
-    /**
-     * @description `target="_blank"`失败时，可以通过本属性控制失败回退策略。"turn-self"使用_self方式打开；"copy-link-modal"复制链接并弹框提醒；"none"不回退，触发失败回调
-     * @default "turn-self"
-     * @uniPlatform {
-     *   "app": {
-     *     "android": {
-     *       "uniVer": "x",
-     *       "unixVer": "5.07",
-     *       "unixVaporVer": "5.21"
-     *     },
-     *     "ios": {
-     *       "uniVer": "x",
-     *       "unixVer": "5.07",
-     *       "unixVaporVer": "5.11"
-     *     },
-     *     "harmony": {
-     *       "uniVer": "x",
-     *       "unixVer": "5.07",
-     *       "unixVaporVer": "5.07"
-     *     }
-     *   },
-     *   "mp": {
-     *     "weixin": {
-     *       "uniVer": "x",
-     *       "unixVer": "5.07"
-     *     }
-     *   },
-     *   "web": {
-     *     "uniVer": "x",
-     *     "unixVer": "5.07"
-     *   }
-     * }
-     */
-    blankFallback: 'turn-self' | 'copy-link-modal' | 'none'
-  }
 
-  type LocaleType = 'zh-Hans' | 'zh-Hant' | 'en' | 'fr' | 'la'
 
-  type LocaleMessages = {
-    emptyHref: string
-    popupBlocked: string
-    internalOpenFailed: string
-    copiedOpenInBrowserPrefix: string
-    copyFailedOpenInBrowser: string
-  }
 
   const LINK_WEBVIEW_PAGE_PATH = '/uni_modules/uni-link-x/pages/link-webview'
 
-  const props = withDefaults(defineProps<Props>(), {
-    href: '',
-    target: '_self',
-		blankFallback: 'turn-self'
+  const props = defineProps({
+    /**
+    * @description 链接地址，点击组件时要打开的 URL
+    * @default ""
+    * @uniPlatform {
+    *   "app": {
+    *     "android": {
+    *       "uniVer": "x",
+    *       "unixVer": "5.07",
+    *       "unixVaporVer": "5.21"
+    *     },
+    *     "ios": {
+    *       "uniVer": "x",
+    *       "unixVer": "5.07",
+    *       "unixVaporVer": "5.11"
+    *     },
+    *     "harmony": {
+    *       "uniVer": "x",
+    *       "unixVer": "5.07",
+    *       "unixVaporVer": "5.07"
+    *     }
+    *   },
+    *   "mp": {
+    *     "weixin": {
+    *       "uniVer": "x",
+    *       "unixVer": "5.07"
+    *     }
+    *   },
+    *   "web": {
+    *     "uniVer": "x",
+    *     "unixVer": "5.07"
+    *   }
+    * }
+    */
+    href: {
+      type: String,
+      default: ''
+    },
+    /**
+    * @description 打开方式。"_self" 在当前应用内置 webview 中打开；"_blank" 在外部浏览器中打开（小程序端会复制链接提示用户外部打开）
+    * @default "_self"
+    * @uniPlatform {
+    *   "app": {
+    *     "android": {
+    *       "uniVer": "x",
+    *       "unixVer": "5.07",
+    *       "unixVaporVer": "5.21"
+    *     },
+    *     "ios": {
+    *       "uniVer": "x",
+    *       "unixVer": "5.07",
+    *       "unixVaporVer": "5.11"
+    *     },
+    *     "harmony": {
+    *       "uniVer": "x",
+    *       "unixVer": "5.07",
+    *       "unixVaporVer": "5.07"
+    *     }
+    *   },
+    *   "mp": {
+    *     "weixin": {
+    *       "uniVer": "x",
+    *       "unixVer": "5.07"
+    *     }
+    *   },
+    *   "web": {
+    *     "uniVer": "x",
+    *     "unixVer": "5.07"
+    *   }
+    * }
+    */
+    target: {
+      type: String,
+      default: '_self'
+    },
+    /**
+    * @description `target="_blank"`失败时，可以通过本属性控制失败回退策略。"turn-self"使用_self方式打开；"copy-link-modal"复制链接并弹框提醒；"none"不回退，触发失败回调
+    * @default "turn-self"
+    * @uniPlatform {
+    *   "app": {
+    *     "android": {
+    *       "uniVer": "x",
+    *       "unixVer": "5.07",
+    *       "unixVaporVer": "5.21"
+    *     },
+    *     "ios": {
+    *       "uniVer": "x",
+    *       "unixVer": "5.07",
+    *       "unixVaporVer": "5.11"
+    *     },
+    *     "harmony": {
+    *       "uniVer": "x",
+    *       "unixVer": "5.07",
+    *       "unixVaporVer": "5.07"
+    *     }
+    *   },
+    *   "mp": {
+    *     "weixin": {
+    *       "uniVer": "x",
+    *       "unixVer": "5.07"
+    *     }
+    *   },
+    *   "web": {
+    *     "uniVer": "x",
+    *     "unixVer": "5.07"
+    *   }
+    * }
+    */
+    blankFallback: {
+      type: String,
+      default: 'turn-self'
+    },
   })
 
-  const emit = defineEmits<{
-    error: [message: string]
-  }>()
+  const emit = defineEmits([
+    "error",
+  ])
 
   const appLanguage = (uni.getAppBaseInfo().appLanguage ?? 'en').toLowerCase()
 
-  function resolveLocaleType() : LocaleType {
+  function resolveLocaleType() {
     if (
       appLanguage.indexOf('zh-hant') == 0 ||
       appLanguage.indexOf('zh-tw') == 0 ||
@@ -196,7 +192,7 @@
     return 'en'
   }
 
-  function getLocaleMessages() : LocaleMessages {
+  function getLocaleMessages() {
     const localeType = resolveLocaleType()
 
     if (localeType == 'zh-Hans') {
@@ -248,14 +244,14 @@
     }
   }
 
-  function showPrompt(content : string) {
+  function showPrompt(content) {
     uni.showModal({
       content,
       showCancel: false
     })
   }
 
-  function copyLinkAndPrompt(url : string) {
+  function copyLinkAndPrompt(url) {
     const messages = getLocaleMessages()
     uni.setClipboardData({
       data: url,
@@ -269,11 +265,11 @@
     })
   }
 
-  function reportOpenError(message : string) {
+  function reportOpenError(message) {
     emit('error', message)
   }
 
-  function openInBuiltInWebview(url : string) {
+  function openInBuiltInWebview(url) {
     uni.navigateTo({
       url: `${LINK_WEBVIEW_PAGE_PATH}?url=${encodeURIComponent(url)}`,
       success: () => {},
@@ -334,7 +330,7 @@
             copyLinkAndPrompt(url)
           }
           else{
-            reportOpenError((error as Error).message) // 报错后发送错误事件，这里的错误原因未知，无法自行提前国际化
+            reportOpenError((error).message) // 报错后发送错误事件，这里的错误原因未知，无法自行提前国际化
           }
       }
       // #endif

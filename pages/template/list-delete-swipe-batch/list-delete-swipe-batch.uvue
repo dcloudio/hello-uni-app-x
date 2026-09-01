@@ -3,7 +3,7 @@
     <list-view ref="listRef" class="list" @scroll="onListScroll" @scrollend="onScrollEnd" :scroll-with-animation="true">
       <list-item v-for="(item, index) in items" :key="item.id" class="item-wrapper"
         :style="{ backgroundColor: item.bgColor, transform: 'translateY(' + itemMetas[index].translateY + 'px)', transition: itemMetas[index].wrapperTransition, zIndex: itemMetas[index].zIndex }"
-        @touchstart="(e: TouchEvent) => onTouchStart(e, index)" @touchmove="onTouchMove" @touchend="onTouchEnd"
+        @touchstart="(e) => onTouchStart(e, index)" @touchmove="onTouchMove" @touchend="onTouchEnd"
         @touchcancel="onTouchEnd" @longpress="onLongPress">
         <!-- 多选模式下显示 checkbox -->
         <checkbox v-if="isMultiSelectMode" style="margin-left: 10px;" :checked="selectedIds.includes(item.id)"
@@ -41,34 +41,17 @@
   </view>
 </template>
 
-<script setup lang="ts">
+<script setup lang="js">
   /**
    * @description: 支持“左滑删除”与“多选批量删除”的列表。侧滑和删除都支持动画
    * @logic: 用不等高、背景色不同的列表项，可以看到侧滑菜单和删除动画覆盖在不同列表项上的效果。长按进入多选模式，支持全选和批量删除。
    * @optimization: 全局只有一个侧滑菜单，在拖动列表项时动态改变侧滑菜单的translateY和Height以覆盖在列表项上。这样避免每个列表项一个侧滑菜单，减少大量的view创建
    */
   // 定义列表项数据类型
-  type SubItemData = {
-    index : number,
-    bgColor : string
-  }
-  type ListItemData = {
-    id : number,
-    height : number,
-    bgColor : string,
-    subItems : SubItemData[]
-  }
 
-  type ListItemMeta = {
-    translateX : number,
-    translateY : number,
-    zIndex : number,
-    wrapperTransition : string,
-    contentTransition : string
-  }
 
-  const createListItemMeta = () : ListItemMeta => {
-    const meta : ListItemMeta = {
+  const createListItemMeta = () => {
+    const meta = {
       translateX: 0,
       translateY: 0,
       zIndex: 0,
@@ -80,7 +63,7 @@
 
   // 10个主色的基础RGB值（深色版本）
   // 红、橙、黄、绿、青、蓝、紫、粉、棕、灰
-  const baseColors : number[][] = [
+  const baseColors = [
     [180, 40, 40],    // 红色
     [200, 120, 40],   // 橙色
     [180, 160, 40],   // 黄色
@@ -95,7 +78,7 @@
 
   // 生成颜色：根据主色组和组内索引生成从深到浅的颜色
   // 通过与白色混合实现深浅变化
-  const generateColor = (groupIndex : number, itemInGroup : number) : string => {
+  const generateColor = (groupIndex, itemInGroup) => {
     const base = baseColors[groupIndex]
     // 混合因子从 0（最深）到 0.6（较浅），每个增加 0.067
     const factor = itemInGroup * 0.067
@@ -107,21 +90,21 @@
   }
 
   // 生成 100 个列表项数据
-  const generateItems = () : ListItemData[] => {
-    const result : ListItemData[] = []
+  const generateItems = () => {
+    const result = []
     for (let i = 0; i < 100; i++) {
       const groupIndex = Math.floor(i / 10) // 0-9，共10组
       const itemInGroup = i % 10 // 0-9，组内索引
       const height = 60 + i * 2 // 第一个 60px，依次增加 2px
       const bgColor = generateColor(groupIndex, itemInGroup)
-      const subItems : SubItemData[] = []
+      const subItems = []
       for (let j = 0; j < itemInGroup; j++) {
         subItems.push({
           index: j,
           bgColor: generateColor(groupIndex, j)
         })
       }
-      const item : ListItemData = {
+      const item = {
         id: i,
         height: height,
         bgColor: bgColor,
@@ -132,9 +115,9 @@
     return result
   }
 
-  const items = ref<ListItemData[]>(generateItems())
-  const itemMetas = ref<ListItemMeta[]>(items.value.map((item) : ListItemMeta => createListItemMeta()))
-  const listRef = ref<UniElement | null>(null)
+  const items = ref(generateItems())
+  const itemMetas = ref(items.value.map((item) => createListItemMeta()))
+  const listRef = ref(null)
 
   // 侧滑相关状态
   const MENU_WIDTH = 80 // 菜单宽度
@@ -152,7 +135,7 @@
   // 滚动状态
   let isScrolling = false
   let isDeleteScrolling = false
-  let scrollEndTimer : number | null = null
+  let scrollEndTimer = null
   const SCROLL_END_DELAY = 150 // 滚动结束判定延迟(ms)
 
   // 触摸状态
@@ -161,7 +144,7 @@
   let currentIndex = -1
   let isSwiping = false
   let swipeStarted = false
-  let currentListItemElement : UniElement | null = null
+  let currentListItemElement = null
 
   // 菜单状态
   const menuTop = ref(0)
@@ -178,10 +161,10 @@
 
   // 多选模式状态
   const isMultiSelectMode = ref(false)
-  const selectedIds = ref<number[]>([])
+  const selectedIds = ref([])
 
   // 计算是否全选
-  const isAllSelected = computed(() : boolean => {
+  const isAllSelected = computed(() => {
     return items.value.length > 0 && selectedIds.value.length == items.value.length
   })
 
@@ -189,7 +172,7 @@
   let visibleEndIndex = -1
   const VISIBLE_RANGE_BUFFER = 2
 
-  function resetItemMeta(index : number) {
+  function resetItemMeta(index) {
     if (index < 0 || index >= itemMetas.value.length) return
     const meta = itemMetas.value[index]
     meta.translateX = 0
@@ -225,7 +208,7 @@
     // hack写法，临时方案避免闪烁
     requestAnimationFrame(() => {
       requestAnimationFrame(() => {
-        const listItems = Array.from(listRef.value!.querySelectorAll('.item-wrapper'))
+        const listItems = Array.from(listRef.value.querySelectorAll('.item-wrapper'))
         for (let i = 0; i < listItems.length; i++) {
           const element = listItems[i]
           if (tempCurrentListItemElement === element) {
@@ -263,10 +246,10 @@
     }
     if (deleteAnimationTargetAbove > 0) {
       isDeleteScrolling = true;
-      listRef.value!.scrollTop = deleteAnimationInitialScrollTop - deleteAnimationTargetAbove
+      listRef.value.scrollTop = deleteAnimationInitialScrollTop - deleteAnimationTargetAbove
     } else {
       // #ifdef VUE3-VAPOR && APP-ANDROID
-      const sortedListItems = Array.from(listRef.value!.querySelectorAll('.item-wrapper'))
+      const sortedListItems = Array.from(listRef.value.querySelectorAll('.item-wrapper'))
       sortedListItems.sort((a, b) => {
         return a.getBoundingClientRect().top - b.getBoundingClientRect().top
       })
@@ -301,7 +284,7 @@
   // #endif
 
   // 计算菜单的 transform
-  const menuTransform = computed(() : string => {
+  const menuTransform = computed(() => {
     return `translateY(${menuTop.value}px) translateX(${-menuShowWidth.value}px)`
   })
 
@@ -325,7 +308,7 @@
     if (!menuVisible.value) {
       // 获取列表项的位置，如下值在一次menu显示期间仅需更新一次
       menuVisible.value = true
-      const rect = currentListItemElement!.getBoundingClientRect()
+      const rect = currentListItemElement.getBoundingClientRect()
       const item = items.value[currentIndex]
       menuTop.value = rect.top - containerTop
       menuHeight.value = item.height
@@ -351,7 +334,7 @@
   }
 
   // 切换选中状态
-  const toggleSelect = (id : number) => {
+  const toggleSelect = (id) => {
     const index = selectedIds.value.indexOf(id)
     if (index == -1) {
       selectedIds.value.push(id)
@@ -367,7 +350,7 @@
       selectedIds.value = []
     } else {
       // 全选
-      selectedIds.value = items.value.map((item) : number => item.id)
+      selectedIds.value = items.value.map((item) => item.id)
     }
   }
 
@@ -377,8 +360,8 @@
 
     // 从后往前删除，避免索引错位
     const idsToDelete = [...selectedIds.value]
-    items.value = items.value.filter((item) : boolean => !idsToDelete.includes(item.id))
-    itemMetas.value = items.value.map((item) : ListItemMeta => createListItemMeta())
+    items.value = items.value.filter((item) => !idsToDelete.includes(item.id))
+    itemMetas.value = items.value.map((item) => createListItemMeta())
 
     // 清空选中列表
     selectedIds.value = []
@@ -390,7 +373,7 @@
   }
 
   // 触摸开始
-  const onTouchStart = (e : TouchEvent, index : number) => {
+  const onTouchStart = (e, index) => {
     // 如果正在滚动或正在删除，不响应触摸
     if (isScrolling || isDeleting) return
 
@@ -411,8 +394,8 @@
     }
 
     // 保存当前列表项元素引用
-    const target = e.currentTarget as UniElement | null
-    currentListItemElement = target!
+    const target = e.currentTarget
+    currentListItemElement = target
 
     // 如果当前项已展开，从展开位置开始
     if (activeIndex.value == index) {
@@ -423,7 +406,7 @@
   }
 
   // 触摸移动
-  const onTouchMove = (e : TouchEvent) => {
+  const onTouchMove = (e) => {
     // 如果正在滚动或正在删除，不响应触摸
     if (isScrolling || isDeleting) return
     if (currentIndex == -1) return
@@ -458,7 +441,7 @@
     }
 
     // 计算偏移量
-    let offsetX : number
+    let offsetX
     if (activeIndex.value == currentIndex) {
       // 当前项已展开，从展开位置开始计算
       offsetX = -MENU_WIDTH + deltaX
@@ -483,7 +466,7 @@
   }
 
   // 触摸结束
-  const onTouchEnd = (_ : TouchEvent) => {
+  const onTouchEnd = (_) => {
     // 如果正在滚动或正在删除，不响应触摸
     if (isScrolling || isDeleting) return
     if (currentIndex == -1) return
@@ -522,12 +505,12 @@
   }
 
   // 列表滚动事件
-  const onListScroll = (e : UniScrollEvent) => {
+  const onListScroll = (e) => {
     // 标记正在滚动
     isScrolling = true
     // 清除之前的定时器
     if (scrollEndTimer != null) {
-      clearTimeout(scrollEndTimer!)
+      clearTimeout(scrollEndTimer)
       scrollEndTimer = null
     }
 
@@ -535,7 +518,7 @@
     scrollEndTimer = setTimeout(() => {
       scrollEndTimer = null
       realScrollEnd()
-    }, SCROLL_END_DELAY) as number
+    }, SCROLL_END_DELAY)
 
     // 滚动时关闭菜单
     if (menuVisible.value) {
@@ -544,7 +527,7 @@
     if (isDeleteScrolling) {
       const scrollTop = e.detail.scrollTop
       const delta = deleteAnimationInitialScrollTop - scrollTop
-      const sortedListItems = Array.from(listRef.value!.querySelectorAll('.item-wrapper'))
+      const sortedListItems = Array.from(listRef.value.querySelectorAll('.item-wrapper'))
       // #ifdef VUE3-VAPOR
       sortedListItems.sort((a, b) => {
         return a.getBoundingClientRect().top - b.getBoundingClientRect().top
@@ -565,10 +548,10 @@
   }
 
   // 滚动结束事件
-  const onScrollEnd = (_ : ScrollEvent) => {
+  const onScrollEnd = (_) => {
     // 清除定时器
     if (scrollEndTimer != null) {
-      clearTimeout(scrollEndTimer!)
+      clearTimeout(scrollEndTimer)
       scrollEndTimer = null
     }
     realScrollEnd()
@@ -582,13 +565,13 @@
 
     // 保存删除项信息用于动画
     deletingIndex = indexToDelete
-    const currentListItemRect = currentListItemElement!.getBoundingClientRect()
+    const currentListItemRect = currentListItemElement.getBoundingClientRect()
     deletedItemHeight = currentListItemRect.height
     isDeleting = true
     menuVisible.value = false
     activeIndex.value = -1
 
-    const listElement = listRef.value!
+    const listElement = listRef.value
     const listRect = listElement.getBoundingClientRect()
     const scrollTop = listElement.scrollTop
     const scrollOffsetBottom = Math.max(0, listElement.scrollHeight - scrollTop - listRect.height)
@@ -617,32 +600,28 @@
     applyDeleteAnimationMetas()
   }
 
-  type DataType = {
-    listTop : number
-    listWidth : number
-  }
   const data = reactive({
     listTop: 0,
     listWidth: 0
   })
   function jest_getListRect() {
-    const listRect = listRef.value!.getBoundingClientRect()
+    const listRect = listRef.value.getBoundingClientRect()
     data.listTop = listRect.top
     data.listWidth = listRect.width
   }
   async function jest_batchDeleteItem() {
-    listRef.value!.scrollTop = 1000000
+    listRef.value.scrollTop = 1000000
     await new Promise((resolve) => {
       setTimeout(() => {
         resolve(true)
       }, 1000)
     })
     const itemsToDelete = items.value.slice(0, items.value.length - 1)
-    const idsToDelete = itemsToDelete.map((item) : number => item.id)
-    items.value = items.value.filter((item) : boolean => {
+    const idsToDelete = itemsToDelete.map((item) => item.id)
+    items.value = items.value.filter((item) => {
       return !idsToDelete.includes(item.id)
     })
-    itemMetas.value = items.value.map((item) : ListItemMeta => createListItemMeta())
+    itemMetas.value = items.value.map((item) => createListItemMeta())
   }
   defineExpose({
     jest_getListRect,

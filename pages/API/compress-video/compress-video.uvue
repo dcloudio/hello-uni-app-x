@@ -33,19 +33,8 @@
   <!-- #endif -->
 </template>
 
-<script setup lang="ts">
-  import { ItemType } from '@/components/enum-data/enum-data-types';
-  type VideoInfoForTest = {
-    width: number;
-    height: number;
-    isSizeReduce: boolean;
-  }
+<script setup lang="js">
 
-  type TestStateType = {
-    videoInfoForTest: VideoInfoForTest | null,
-    videoSrcForTestWidth: number,
-    videoSrcForTestHeight: number
-  }
 
   const title = ref("compressVideo")
   const beforeCompressVideoInfo = ref("")
@@ -54,19 +43,19 @@
   const afterCompressPath = ref("")
   const beforeCoverImagePath = ref("")
   const afterCoverImagePath = ref("")
-  const qualityItemTypes = ref([{ "value": 0, "name": "low(低)" }, { "value": 1, "name": "medium(中)" }, { "value": 2, "name": "high(高)" }] as ItemType[])
+  const qualityItemTypes = ref([{ "value": 0, "name": "low(低)" }, { "value": 1, "name": "medium(中)" }, { "value": 2, "name": "high(高)" }])
   const qualityItems = ref(["low", "medium", "high"])
-  const quality = ref(null as string | null)
-  const bitrate = ref(null as number | null)
-  const fps = ref(null as number | null)
-  const resolution = ref(null as number | null)
+  const quality = ref(null)
+  const bitrate = ref(null)
+  const fps = ref(null)
+  const resolution = ref(null)
   const videoSrcForTest = ref('/static/test-video/10second-demo.mp4')
   // 自动化测试
   const testState = reactive({
-    videoInfoForTest: null as VideoInfoForTest | null,
+    videoInfoForTest: null,
     videoSrcForTestWidth: 0,
     videoSrcForTestHeight: 0
-  } as TestStateType)
+  })
 
   const compressVideo = () => {
     if (beforeCompressPath.value == "") {
@@ -97,7 +86,7 @@
             // #ifdef APP-ANDROID || APP-IOS
             afterCompressVideoInfo.value = afterCompressVideoInfo.value + `\n视频字节大小: ${_res.byteSize}B\n视频首帧图片路径: ${_res.thumbTempFilePath}`
             if(_res.thumbTempFilePath != null) {
-            afterCoverImagePath.value = _res.thumbTempFilePath!
+            afterCoverImagePath.value = _res.thumbTempFilePath
             }
             // #endif
           }
@@ -129,7 +118,7 @@
             // #ifdef APP-ANDROID || APP-IOS
             beforeCompressVideoInfo.value = beforeCompressVideoInfo.value + `\n视频字节大小: ${_res.byteSize}B\n视频首帧图片路径: ${_res.thumbTempFilePath}`
             if(_res.thumbTempFilePath != null) {
-            beforeCoverImagePath.value = _res.thumbTempFilePath!
+            beforeCoverImagePath.value = _res.thumbTempFilePath
             }
             // #endif
           }
@@ -138,16 +127,16 @@
     });
   }
 
-  const onQualityChange = (value: number) => {
+  const onQualityChange = (value) => {
     quality.value = qualityItems.value[value];
   }
 
-  const onResolutionChange = (event: UniSliderChangeEvent) => {
+  const onResolutionChange = (event) => {
     resolution.value = event.detail.value;
   }
 
   const testCompressVideo = () => {
-    let beforeCompressSize: number, afterComoressSize: number;
+    let beforeCompressSize, afterComoressSize;
     uni.compressVideo({
       src: videoSrcForTest.value,
       quality: 'medium',
@@ -166,7 +155,7 @@
                   "width": __res.width,
                   "height": __res.height,
                   "isSizeReduce": afterComoressSize < beforeCompressSize
-                } as VideoInfoForTest;
+                };
               },
               fail(err) {
                 console.log('>>>>>> 压缩失败', err.errMsg)

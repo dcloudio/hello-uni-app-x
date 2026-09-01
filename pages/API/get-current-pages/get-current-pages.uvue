@@ -62,15 +62,15 @@
           </view>
           <view class="set-value" v-if="item.type == 'boolean'">
             <switch :checked="data.currentPageStyle.getBoolean(item.key)"
-              @change="switchChange(item.key, $event as UniSwitchChangeEvent)">
+              @change="switchChange(item.key, $event)">
             </switch>
           </view>
           <view class="set-value" v-else-if="item.type == 'number'">
             <slider :value="data.currentPageStyle.getNumber(item.key)" :show-value="true"
-              @change="sliderChange(item.key, $event as UniSliderChangeEvent)" />
+              @change="sliderChange(item.key, $event)" />
           </view>
           <view class="set-value" v-else-if="item.type == 'string'">
-            <radio-group class="radio-set-value" @change="radioChange(item.key, $event as RadioGroupChangeEvent)">
+            <radio-group class="radio-set-value" @change="radioChange(item.key, $event)">
               <view class="radio-value" v-for="(item2, index2) in item.value" :key="index2">
                 <radio :value="item2" />
                 <text>{{ item2 }}</text>
@@ -92,45 +92,37 @@
   <!-- #endif -->
 </template>
 
-<script setup lang="ts">
+<script setup lang="js">
   import ComponentCheckPage from './component-check-page.uvue'
-  import { PageStyleItem, PageStyleArray } from './page-style.ts';
+  import { PageStyleArray } from './page-style.js';
 
   const currentInstance = getCurrentInstance()
 
-  const componentCheckPage = ref<ComponentPublicInstance | null>(null)
+  const componentCheckPage = ref(null)
 
-  type DataType = {
-    checked: boolean;
-    pages: string[];
-    PageStyleArray: PageStyleItem[];
-    currentPageStyle: UTSJSONObject;
-    testing: boolean;
-    checkSnapshotResult: boolean;
-  }
 
   const data = reactive({
     checked: false,
-    pages: [] as string[],
+    pages: [],
     PageStyleArray: PageStyleArray,
     currentPageStyle: {},
     testing: false,
     checkSnapshotResult: false
-  } as DataType)
+  })
 
-  const pageStyleText = computed(() : string => {
+  const pageStyleText = computed(() => {
     return JSON.stringify(data.currentPageStyle)
   })
 
-  const getPageStyle = () : UTSJSONObject => {
-    const pages: UniPage[] = getCurrentPages();
+  const getPageStyle = () => {
+    const pages = getCurrentPages();
     const currentPage = pages[pages.length - 1];
     data.currentPageStyle = currentPage.getPageStyle()
     console.log(data.currentPageStyle)
     return data.currentPageStyle;
   }
 
-  const setPageStyle = (style : UTSJSONObject) => {
+  const setPageStyle = (style) => {
     console.log('setPageStyle:', style);
     const pages = getCurrentPages();
     const currentPage = pages[pages.length - 1];
@@ -176,7 +168,7 @@
     }
   }
 
-  const setStyleValue = (key : string, value : any) => {
+  const setStyleValue = (key, value) => {
     const style = {}
     style[key] = value
     setPageStyle(style)
@@ -184,13 +176,13 @@
   }
 
   /// get-set-page-style
-  const radioChange = (key : string, e : RadioGroupChangeEvent) => {
+  const radioChange = (key, e) => {
     setStyleValue(key, e.detail.value);
   }
-  const sliderChange = (key : string, e : UniSliderChangeEvent) => {
+  const sliderChange = (key, e) => {
     setStyleValue(key, e.detail.value);
   }
-  const switchChange = (key : string, e : UniSwitchChangeEvent) => {
+  const switchChange = (key, e) => {
     setStyleValue(key, e.detail.value);
   }
 
@@ -199,11 +191,11 @@
       url: '/pages/API/get-current-pages/set-page-style-disable-pull-down-refresh'
     });
   }
-  const getCurrentPage = () : UniPage => {
+  const getCurrentPage = () => {
     const pages = getCurrentPages()
     return pages[pages.length - 1]
   }
-  const check$page = () : boolean => {
+  const check$page = () => {
     const page = getCurrentPage()
     const $page = currentInstance?.proxy?.$page
     let res = $page === page
@@ -217,12 +209,12 @@
     uni.showToast(res ? { title: 'check success' } : { title: 'check fail', icon: 'error' })
     return res
   }
-  const componentCheck$page = () : boolean => {
-    const res = componentCheckPage.value?.$callMethod('check$page') as boolean
+  const componentCheck$page = () => {
+    const res = componentCheckPage.value?.$callMethod('check$page')
     console.log('component check $page', res)
     return res
   }
-  const checkGetParentPage = () : boolean => {
+  const checkGetParentPage = () => {
     const page = getCurrentPage()
     const parentPage = page.getParentPage()
     const res = parentPage == null
@@ -230,7 +222,7 @@
     uni.showToast(res ? { title: 'check success' } : { title: 'check fail', icon: 'error' })
     return res
   }
-  const checkGetDialogPages = () : boolean => {
+  const checkGetDialogPages = () => {
     const page = getCurrentPage()
     const dialogPages = page.getDialogPages()
     const res = Array.isArray(dialogPages) && dialogPages.length == 0
@@ -238,13 +230,13 @@
     console.log('check getDialogPages', res)
     return res
   }
-  const checkGetElementById = () : boolean => {
+  const checkGetElementById = () => {
     const page = getCurrentPage()
     const element = page.getElementById('check-get-element-by-id-btn')
     let res = element != null
     // #ifndef APP-ANDROID
     if (res) {
-      const elPage = element!.getPage()
+      const elPage = element.getPage()
       console.log('elPage', elPage)
       res = elPage === page
     }
@@ -253,7 +245,7 @@
     uni.showToast(res ? { title: 'check success' } : { title: 'check fail', icon: 'error' })
     return res
   }
-  const checkGetAndroidView = () : boolean => {
+  const checkGetAndroidView = () => {
     const page = getCurrentPage()
     const androidView = page.getAndroidView()
     const res = androidView != null
@@ -267,7 +259,7 @@
     uni.showToast(res ? { title: 'check success' } : { title: failTitle, icon: 'error' })
     return res
   }
-  const checkGetIOSView = () : boolean => {
+  const checkGetIOSView = () => {
     const page = getCurrentPage()
     const IOSView = page.getIOSView()
     const res = IOSView != null
@@ -275,7 +267,7 @@
     uni.showToast(res ? { title: 'check success' } : { title: '仅 IOS uts 插件环境支持', icon: 'error' })
     return res
   }
-  const checkGetHTMLElement = () : boolean => {
+  const checkGetHTMLElement = () => {
     const page = getCurrentPage()
     const HTMLView = page.getHTMLElement()
     const res = HTMLView != null
@@ -283,7 +275,7 @@
     uni.showToast(res ? { title: 'check success' } : { title: 'check fail', icon: 'error' })
     return res
   }
-  const checkGetAndroidActivity = () : boolean => {
+  const checkGetAndroidActivity = () => {
     const page = getCurrentPage()
     const activity = page.getAndroidActivity()
     const res = activity != null
@@ -298,7 +290,7 @@
     return res
   }
 
-  const checkQuerySelector = () : boolean => {
+  const checkQuerySelector = () => {
     const page = getCurrentPage()
     const container = page.querySelector('#container')
     const doesNotExist = page.querySelector('#does-not-exist')
@@ -307,7 +299,7 @@
     uni.showToast(res ? { title: 'check success' } : { title: 'check fail', icon: 'error' })
     return res
   }
-  const checkQuerySelectorAll = () : boolean => {
+  const checkQuerySelectorAll = () => {
     const page = getCurrentPage()
     const btnList = page.querySelectorAll('.uni-common-mt')
     const doesNotExistList = page.querySelectorAll('.does-not-exist')

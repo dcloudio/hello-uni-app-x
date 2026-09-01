@@ -31,7 +31,7 @@
   </scroll-view>
 </template>
 
-<script setup lang="ts">
+<script setup lang="js">
   /**
    * @description: 支持顶部 Banner、横滑分页标签栏和长列表内容联动的嵌套滚动页面。
    * @logic: 页面顶部先展示 Banner 轮播图，再通过横向标签切换不同信息流列表；父级 scroll-view 与子级长列表通过嵌套滚动衔接滚动手势。
@@ -39,27 +39,8 @@
    */
   import longPage from '../search-header-long-list/long-list-page.uvue';
 
-  type SwiperTabsItem = {
-    x : number,
-    w : number
-  }
 
-  type SwiperViewItem = {
-    type : string,
-    name : string,
-    id: string,
-    preload : boolean,
-  }
 
-  type JestTabsPageState = {
-    swiperIndex : number,
-    animationFinishIndex : number,
-    tabCount : number,
-    currentType : string,
-    currentName : string,
-    currentPreload : boolean,
-    nestedScrollChildId : string,
-  }
 
   /**
    * 根据权重在两个值之间执行线性插值.
@@ -69,11 +50,11 @@
    * @param {number} amount - 应介于 0 和 1 之间，指示内插的权重.
    * @returns {number} 内插值
    */
-  function lerpNumber(value1 : number, value2 : number, amount : number) : number {
+  function lerpNumber(value1, value2, amount) {
     return (value1 + (value2 - value1) * amount)
   }
 
-  const swiperList = ref<SwiperViewItem[]>([
+  const swiperList = ref([
     {
       type: 'UpdatedDate',
       name: '最新上架',
@@ -101,55 +82,55 @@
   ])
 
   const swiperIndex = ref(0)
-  const pageScrollView = ref<UniScrollViewElement|null>(null)
-  const header = ref<UniElement|null>(null)
+  const pageScrollView = ref(null)
+  const header = ref(null)
   let headerHeight = 0
   let animationFinishIndex = 0
-  const tabScroll = ref<UniScrollViewElement|null>(null)
-  const indicator = ref<UniElement|null>(null)
-  const swiper = ref<UniSwiperElement|null>(null)
+  const tabScroll = ref(null)
+  const indicator = ref(null)
+  const swiper = ref(null)
   let swiperWidth = 0
-  let swiperTabsRect: SwiperTabsItem[] = []
+  let swiperTabsRect = []
   const nestedScrollChildId = ref("")
-  const longPageRef = ref<ComponentPublicInstance[]|null>(null)
-  const swipertab = ref<UniTextElement[]|null>(null)
+  const longPageRef = ref(null)
+  const swipertab = ref(null)
   // 仅在自动化测试程序化切页时启用，避免晚到的旧 animationfinish 把目标索引回写成旧值。
   let isTestFinishGuardEnabled = false
 
-  function onStartNestedScroll() : boolean {
+  function onStartNestedScroll() {
     return true
   }
 
-  function onNestedPreScroll(event : NestedPreScrollEvent) {
+  function onNestedPreScroll(event) {
     const deltaY = event.deltaY
-    const scrollTop = pageScrollView.value!.scrollTop
+    const scrollTop = pageScrollView.value.scrollTop
 
     if (deltaY > 0) {
       // 向上滚动，如果父容器 header scrollTop < offsetHeight，先滚动父容器
       if (scrollTop < headerHeight) {
         const difference = headerHeight - scrollTop - deltaY
         if (difference > 0) {
-          pageScrollView.value!.scrollBy(event.deltaX, deltaY)
+          pageScrollView.value.scrollBy(event.deltaX, deltaY)
           event.consumed(event.deltaX, deltaY)
         } else {
-          const top : number = deltaY + difference
+          const top = deltaY + difference
           event.consumed(event.deltaX, top.toFloat())
-          pageScrollView.value!.scrollBy(event.deltaX, top.toFloat())
+          pageScrollView.value.scrollBy(event.deltaX, top.toFloat())
         }
       }
     }
   }
 
-  function initSwiperItemData(index : number) {
+  function initSwiperItemData(index) {
     if (!swiperList.value[index].preload) {
       swiperList.value[index].preload = true;
-      (longPageRef.value! as ComponentPublicInstance[])[index].$callMethod('loadData', null)
+      (longPageRef.value)[index].$callMethod('loadData', null)
     }
     //swiper页面切换需要重新赋值嵌套滚动子元素的id
     nestedScrollChildId.value = swiperList.value[index].id
   }
 
-  function updateTabIndicator(current_index : number, move_to_index : number, percentage : number) {
+  function updateTabIndicator(current_index, move_to_index, percentage) {
     const current_size = swiperTabsRect[current_index]
     const move_to_size = swiperTabsRect[move_to_index]
 
@@ -173,16 +154,16 @@
     const scroll_x = x - swiperWidth / 2
     // app 平台后续支持 scrollTo()
     // #ifndef MP-WEIXIN
-    tabScroll.value!.scrollLeft = scroll_x
+    tabScroll.value.scrollLeft = scroll_x
     // #endif
     // #ifdef MP-WEIXIN
-    tabScroll.value!.scrollTo({
+    tabScroll.value.scrollTo({
       left: scroll_x
     })
     // #endif
   }
 
-  function setSwiperIndex(index : number, updateIndicator : boolean) {
+  function setSwiperIndex(index, updateIndicator) {
     if (swiperIndex.value === index) {
       return
     }
@@ -196,12 +177,12 @@
     }
   }
 
-  function onTabClick(index : number) {
+  function onTabClick(index) {
     isTestFinishGuardEnabled = false
     setSwiperIndex(index, false)
   }
 
-  function onSwiperTransition(e : SwiperTransitionEvent) {
+  function onSwiperTransition(e) {
     // 微信 skyline 每项完成触发 Animationfinish，偏移值重置
     // 微信 webview 全部完成触发 Animationfinish，偏移值累加
     // 在滑动到下一个项的过程中，再次反向滑动，偏移值递减
@@ -233,7 +214,7 @@
     }
   }
 
-  function onSwiperAnimationfinish(e : SwiperAnimationFinishEvent) {
+  function onSwiperAnimationfinish(e) {
     // 程序化切页时忽略晚到的旧完成事件。
     if (isTestFinishGuardEnabled && e.detail.current != swiperIndex.value) {
       return
@@ -245,11 +226,11 @@
 
   async function cacheTabItemsSize() {
     swiperTabsRect.length = 0;
-    const tabs = swipertab.value as UniElement[]
+    const tabs = swipertab.value
     for (let i = 0; i < tabs.length; i++) {
       const element = tabs[i];
       // #ifdef MP
-      const rect = await element.getBoundingClientRectAsync()!
+      const rect = await element.getBoundingClientRectAsync()
       const x = rect.left
       const w = rect.width
       // #endif
@@ -260,21 +241,21 @@
       swiperTabsRect.push({
         x,
         w
-      } as SwiperTabsItem)
+      })
     }
   }
 
   const refresherTriggered = ref(false);
-  function onRefresherrefresh(e : UniRefresherEvent) {
+  function onRefresherrefresh(e) {
     refresherTriggered.value = true;
-    (longPageRef.value! as ComponentPublicInstance[])[swiperIndex.value].$callMethod('refreshData', () => {
+    (longPageRef.value)[swiperIndex.value].$callMethod('refreshData', () => {
       refresherTriggered.value = false;
     })
   }
 
   onReady(() => {
-    headerHeight = (header.value as UniElement).offsetHeight
-    swiper.value?.getBoundingClientRectAsync()!.then((res : DOMRect) : Promise<void> => {
+    headerHeight = (header.value).offsetHeight
+    swiper.value?.getBoundingClientRectAsync().then((res) => {
       swiperWidth = res.width
       return cacheTabItemsSize()
     }).then(() => {
@@ -283,7 +264,7 @@
   })
 
   // 自动化测试辅助
-  function jest_prepareMockData() : boolean {
+  function jest_prepareMockData() {
     const pageRefs = longPageRef.value
     if (pageRefs == null || pageRefs.length == 0) {
       return false
@@ -297,7 +278,7 @@
     return true
   }
 
-  function jest_setSwiperCurrent(index : number) : boolean {
+  function jest_setSwiperCurrent(index) {
     if (index < 0 || index >= swiperList.value.length) {
       return false
     }
@@ -310,7 +291,7 @@
     return true
   }
 
-  function jest_getState() : JestTabsPageState {
+  function jest_getState() {
     const currentItem = swiperList.value[swiperIndex.value]
     return {
       swiperIndex: swiperIndex.value,
@@ -320,14 +301,14 @@
       currentName: currentItem.name,
       currentPreload: currentItem.preload,
       nestedScrollChildId: currentItem.id,
-    } as JestTabsPageState
+    }
   }
 
-  function jest_getListState(index : number) : UTSJSONObject | null {
+  function jest_getListState(index) {
     if (index < 0 || index >= swiperList.value.length || longPageRef.value == null) {
       return null
     }
-    return longPageRef.value[index].$callMethod('jest_getState', null) as UTSJSONObject | null
+    return longPageRef.value[index].$callMethod('jest_getState', null)
   }
 
   defineExpose({

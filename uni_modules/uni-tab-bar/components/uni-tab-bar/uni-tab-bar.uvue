@@ -4,7 +4,7 @@
 	</view>
 </template>
 
-<script setup lang="ts">
+<script setup lang="js">
   /**
    * 底部选项卡栏
    * @description 底部选项卡栏组件
@@ -38,16 +38,15 @@
    *   }
    * }
    */
-import { UniTabBarLayout } from '../types.ts'
 
-const tabBarLayout = inject<Ref<UniTabBarLayout>>('uniTabBarLayout', ref({
+const tabBarLayout = inject('uniTabBarLayout', ref({
 	tabListBaseHeight: 50,
 	tabContentHeightFull: false
-} as UniTabBarLayout))
-const changeTab = inject<(index: number) => void>('uniTabBarChangeTab', (index: number) => {})
+}))
+const changeTab = inject('uniTabBarChangeTab', (index) => {})
 
-const itemCount = ref<number>(0)
-const hasMidButtonItem = ref<boolean>(false)
+const itemCount = ref(0)
+const hasMidButtonItem = ref(false)
 
 const tabBarStyle = computed(() => {
 	return {
@@ -55,22 +54,22 @@ const tabBarStyle = computed(() => {
 	}
 })
 
-const tabBarRootClass = computed(() : string => {
+const tabBarRootClass = computed(() => {
 	return tabBarLayout.value.tabContentHeightFull ? 'uni-tab-list-root-full' : 'uni-tab-list-root-normal'
 })
 
-const validMidButtonLayout = computed(() : boolean => {
+const validMidButtonLayout = computed(() => {
 	return hasMidButtonItem.value == false || (itemCount.value > 0 && itemCount.value % 2 == 0)
 })
 
-function registerItem() : number {
+function registerItem() {
 	const index = itemCount.value
 	itemCount.value++
 	return index
 }
 
 
-function registerMidButton(width : number, height : number) : void {
+function registerMidButton(width, height) {
 	hasMidButtonItem.value = true
 	if (width <= 0) {
 		console.warn('uni-tab-midbutton: width 必须大于 0')
@@ -80,7 +79,7 @@ function registerMidButton(width : number, height : number) : void {
 	}
 }
 
-function syncOccupiedHeight() : void {
+function syncOccupiedHeight() {
 	if (hasMidButtonItem.value && validMidButtonLayout.value == false) {
 		console.warn('uni-tab-bar: mid-button 需要偶数个普通 uni-tab-item，才能保持居中均分布局')
 	}
@@ -90,11 +89,11 @@ onMounted(() => {
 	syncOccupiedHeight()
 })
 
-watch(() : number => itemCount.value, () => {
+watch(() => itemCount.value, () => {
 	syncOccupiedHeight()
 })
 
-watch(() : boolean => hasMidButtonItem.value, () => {
+watch(() => hasMidButtonItem.value, () => {
 	syncOccupiedHeight()
 })
 

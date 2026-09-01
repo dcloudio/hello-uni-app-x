@@ -128,56 +128,55 @@
 	<!-- #endif -->
 </template>
 
-<script setup lang="ts">
-	type RepeatOptionValue = 'none' | CalendarRepeatInterval
+<script setup lang="js">
 
-	const lastAction = ref<string>('等待调用')
-	const lastStatus = ref<string>('未执行')
-	const lastPayload = ref<string>('点击下方按钮开始体验')
-	const logItems = ref<Array<string>>([])
+	const lastAction = ref('等待调用')
+	const lastStatus = ref('未执行')
+	const lastPayload = ref('点击下方按钮开始体验')
+	const logItems = ref([])
 
-	const title = ref<string>('uni-calendar 表单示例')
-	const allDay = ref<boolean>(false)
-	const notesText = ref<string>('通过单个表单覆盖日历 API 全量可填参数。')
-	const location = ref<string>('会议室 A')
-	const alarm = ref<boolean>(true)
-	const alarmOffsetSeconds = ref<string>('900')
+	const title = ref('uni-calendar 表单示例')
+	const allDay = ref(false)
+	const notesText = ref('通过单个表单覆盖日历 API 全量可填参数。')
+	const location = ref('会议室 A')
+	const alarm = ref(true)
+	const alarmOffsetSeconds = ref('900')
 	// #ifndef MP-WEIXIN
-	const path = ref<string>('https://uniappx.dcloud.net.cn/ulink')
+	const path = ref('https://uniappx.dcloud.net.cn/ulink')
 	// #endif
 	// #ifdef MP-WEIXIN
-	const path = ref<string>('') //微信小程序填path必须签名，默认不填
+	const path = ref('') //微信小程序填path必须签名，默认不填
 	// #endif
-	const signature = ref<string>('')
+	const signature = ref('')
 
-	const repeatIntervalLabels : Array<string> = ['不重复', '每天', '每周', '每月', '每年']
-	const repeatIntervalValues : Array<RepeatOptionValue> = ['none', 'day', 'week', 'month', 'year']
-	const repeatIntervalIndex = ref<number>(0)
+	const repeatIntervalLabels = ['不重复', '每天', '每周', '每月', '每年']
+	const repeatIntervalValues = ['none', 'day', 'week', 'month', 'year']
+	const repeatIntervalIndex = ref(0)
 
-	const dateRangeStart = ref<string>('')
-	const dateRangeEnd = ref<string>('')
-	const startDate = ref<string>('')
-	const startClock = ref<string>('')
-	const endDate = ref<string>('')
-	const endClock = ref<string>('')
-	const repeatEndDate = ref<string>('')
-	const repeatEndClock = ref<string>('')
+	const dateRangeStart = ref('')
+	const dateRangeEnd = ref('')
+	const startDate = ref('')
+	const startClock = ref('')
+	const endDate = ref('')
+	const endClock = ref('')
+	const repeatEndDate = ref('')
+	const repeatEndClock = ref('')
 
-	function pad2(value : number) : string {
+	function pad2(value) {
 		return value > 9 ? value.toString() : `0${value}`
 	}
 
-	function formatDateValue(timestamp : number) : string {
+	function formatDateValue(timestamp) {
 		const date = new Date(timestamp)
 		return `${date.getFullYear()}-${pad2(date.getMonth() + 1)}-${pad2(date.getDate())}`
 	}
 
-	function formatTimeValue(timestamp : number) : string {
+	function formatTimeValue(timestamp) {
 		const date = new Date(timestamp)
 		return `${pad2(date.getHours())}:${pad2(date.getMinutes())}`
 	}
 
-	function createNextHourTimestamp() : number {
+	function createNextHourTimestamp() {
 		const date = new Date()
 		date.setMinutes(0)
 		date.setSeconds(0)
@@ -186,13 +185,13 @@
 		return date.getTime()
 	}
 
-	function createTimestampAfterDays(baseTimestamp : number, dayOffset : number) : number {
+	function createTimestampAfterDays(baseTimestamp, dayOffset) {
 		const date = new Date(baseTimestamp)
 		date.setDate(date.getDate() + dayOffset)
 		return date.getTime()
 	}
 
-	function buildTimestamp(dateValue : string, timeValue : string) : number {
+	function buildTimestamp(dateValue, timeValue) {
 		const dateParts = dateValue.split('-')
 		const timeParts = timeValue.split(':')
 		if (dateParts.length != 3 || timeParts.length != 2) {
@@ -214,7 +213,7 @@
 		return date.getTime()
 	}
 
-	function buildDateTimestamp(dateValue : string) : number {
+	function buildDateTimestamp(dateValue) {
 		const dateParts = dateValue.split('-')
 		if (dateParts.length != 3) {
 			return 0
@@ -233,7 +232,7 @@
 		return date.getTime()
 	}
 
-	function parseOffsetSeconds(value : string) : number | null {
+	function parseOffsetSeconds(value) {
 		if (value.length == 0) {
 			return null
 		}
@@ -244,7 +243,7 @@
 		return seconds
 	}
 
-	function describeCalendarError(errCode : number) : string {
+	function describeCalendarError(errCode) {
 		switch (errCode) {
 			case 601:
 				return '标题不能为空'
@@ -267,49 +266,49 @@
 		}
 	}
   
-	function pushLog(line : string) : void {
+	function pushLog(line) {
 		logItems.value.unshift(line)
 		if (logItems.value.length > 8) {
 			logItems.value.splice(8)
 		}
 	}
 
-	function updateResult(action : string, status : string, payload : string) : void {
+	function updateResult(action, status, payload) {
 		lastAction.value = action
 		lastStatus.value = status
 		lastPayload.value = payload
 		pushLog(`${action} -> ${status}`)
 	}
 
-	function handleCalendarSuccessResult(action : string, errMsg : string | null) : void {
+	function handleCalendarSuccessResult(action, errMsg) {
 		const resultMessage = errMsg != null ? errMsg : `${action}:ok`
 		updateResult(action, '成功', resultMessage)
 	}
 
-	function handleAddPhoneCalendarSuccess(action : string, res : AddPhoneCalendarSuccess) : void {
+	function handleAddPhoneCalendarSuccess(action, res) {
 		handleCalendarSuccessResult(action, res.errMsg)
 	}
 
-	function handleAddPhoneRepeatCalendarSuccess(action : string, res : AddPhoneRepeatCalendarSuccess) : void {
+	function handleAddPhoneRepeatCalendarSuccess(action, res) {
 		handleCalendarSuccessResult(action, res.errMsg)
 	}
 
-	function handleCalendarFailResult(action : string, errSubject : string | null, errCode : number, errMsg : string | null) : void {
+	function handleCalendarFailResult(action, errSubject, errCode, errMsg) {
 		const subject = errSubject != null ? errSubject : 'uni-calendar'
 		const message = errMsg != null ? errMsg : ''
 		const errorDescription = describeCalendarError(errCode)
 		updateResult(action, `失败 (${errCode})`, `${errorDescription}; errSubject=${subject}; errCode=${errCode}; errMsg=${message}`)
 	}
 
-	function handleAddPhoneCalendarFail(action : string, error : AddPhoneCalendarFail) : void {
+	function handleAddPhoneCalendarFail(action, error) {
 		handleCalendarFailResult(action, error.errSubject, error.errCode, error.errMsg)
 	}
 
-	function handleAddPhoneRepeatCalendarFail(action : string, error : AddPhoneRepeatCalendarFail) : void {
+	function handleAddPhoneRepeatCalendarFail(action, error) {
 		handleCalendarFailResult(action, error.errSubject, error.errCode, error.errMsg)
 	}
 
-	function fillDefaultForm() : void {
+	function fillDefaultForm() {
 		const startTimestamp = createNextHourTimestamp()
 		const endTimestamp = startTimestamp + 60 * 60 * 1000
 		const repeatEndTimestamp = createTimestampAfterDays(startTimestamp, 30)
@@ -326,58 +325,58 @@
 		repeatEndClock.value = formatTimeValue(startTimestamp)
 	}
 
-	function handleStartDateChange(event : UniPickerChangeEvent) : void {
-		startDate.value = event.detail.value as string
+	function handleStartDateChange(event) {
+		startDate.value = event.detail.value
 	}
 
-	function handleStartClockChange(event : UniPickerChangeEvent) : void {
-		startClock.value = event.detail.value as string
+	function handleStartClockChange(event) {
+		startClock.value = event.detail.value
 	}
 
-	function handleEndDateChange(event : UniPickerChangeEvent) : void {
-		endDate.value = event.detail.value as string
+	function handleEndDateChange(event) {
+		endDate.value = event.detail.value
 	}
 
-	function handleEndClockChange(event : UniPickerChangeEvent) : void {
-		endClock.value = event.detail.value as string
+	function handleEndClockChange(event) {
+		endClock.value = event.detail.value
 	}
 
-	function handleRepeatEndDateChange(event : UniPickerChangeEvent) : void {
-		repeatEndDate.value = event.detail.value as string
+	function handleRepeatEndDateChange(event) {
+		repeatEndDate.value = event.detail.value
 	}
 
-	function handleRepeatEndClockChange(event : UniPickerChangeEvent) : void {
-		repeatEndClock.value = event.detail.value as string
+	function handleRepeatEndClockChange(event) {
+		repeatEndClock.value = event.detail.value
 	}
 
-	function handleRepeatIntervalChange(event : UniPickerChangeEvent) : void {
-		repeatIntervalIndex.value = event.detail.value as number
+	function handleRepeatIntervalChange(event) {
+		repeatIntervalIndex.value = event.detail.value
 	}
 
-	function handleAllDayChange(event : UniSwitchChangeEvent) : void {
+	function handleAllDayChange(event) {
 		allDay.value = event.detail.value
 	}
 
-	function handleAlarmChange(event : UniSwitchChangeEvent) : void {
+	function handleAlarmChange(event) {
 		alarm.value = event.detail.value
 	}
 
-	const repeatIntervalText = computed(() : string => {
+	const repeatIntervalText = computed(() => {
 		return repeatIntervalLabels[repeatIntervalIndex.value]
 	})
 
-	const isRepeatEndDisabled = computed(() : boolean => {
+	const isRepeatEndDisabled = computed(() => {
 		return repeatIntervalValues[repeatIntervalIndex.value] == 'none'
 	})
 
-	function buildStartTimeForSubmit() : number {
+	function buildStartTimeForSubmit() {
 		if (allDay.value) {
 			return buildDateTimestamp(startDate.value)
 		}
 		return buildTimestamp(startDate.value, startClock.value)
 	}
 
-	function buildEndTimeForSubmit() : number {
+	function buildEndTimeForSubmit() {
 		if (allDay.value) {
 			const endDateTimestamp = buildDateTimestamp(endDate.value)
 			if (endDateTimestamp <= 0) {
@@ -388,7 +387,7 @@
 		return buildTimestamp(endDate.value, endClock.value)
 	}
 
-	function buildRepeatEndTimeForSubmit() : number {
+	function buildRepeatEndTimeForSubmit() {
 		if (allDay.value) {
 			const repeatEndDateTimestamp = buildDateTimestamp(repeatEndDate.value)
 			if (repeatEndDateTimestamp <= 0) {
@@ -399,13 +398,13 @@
 		return buildTimestamp(repeatEndDate.value, repeatEndClock.value)
 	}
 
-	function submitCalendar() : void {
+	function submitCalendar() {
 		const startTime = buildStartTimeForSubmit()
 		const endTime = buildEndTimeForSubmit()
 		const alarmOffset = parseOffsetSeconds(alarmOffsetSeconds.value)
 		const repeatValue = repeatIntervalValues[repeatIntervalIndex.value]
 
-		const baseOptions : AddPhoneCalendarOptions = {
+		const baseOptions = {
 			title: title.value,
 			startTime: startTime,
 			allDay: allDay.value,
@@ -429,10 +428,10 @@
 			return
 		}
 
-		const repeatCalendarValue = repeatValue as CalendarRepeatInterval
+		const repeatCalendarValue = repeatValue
 		const repeatEndTime = buildRepeatEndTimeForSubmit()
 
-		const repeatOptions : AddPhoneRepeatCalendarOptions = {
+		const repeatOptions = {
 			title: baseOptions.title,
 			startTime: baseOptions.startTime,
 			allDay: baseOptions.allDay,

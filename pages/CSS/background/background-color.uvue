@@ -244,8 +244,7 @@
   <!-- #endif -->
 </template>
 
-<script setup lang="ts">
-  import { ItemType } from '@/components/enum-data/enum-data-types'
+<script setup lang="js">
   // 使用reactive避免ref数据在自动化测试中无法访问
   const data = reactive({
     backgroundColor: 'cyan',
@@ -256,14 +255,14 @@
     backgroundColorActualTextFlat: '',
     backgroundColorActualImageFlat: ''
   })
-  const viewRef = ref(null as UniElement | null)
-  const textRef = ref(null as UniTextElement | null)
-  const imageRef = ref(null as UniImageElement | null)
-  const viewRefFlat = ref(null as UniElement | null)
-  const textRefFlat = ref(null as UniTextElement | null)
-  const imageRefFlat = ref(null as UniImageElement | null)
+  const viewRef = ref(null)
+  const textRef = ref(null)
+  const imageRef = ref(null)
+  const viewRefFlat = ref(null)
+  const textRefFlat = ref(null)
+  const imageRefFlat = ref(null)
 
-  const backgroundColorEnum: ItemType[] = [
+  const backgroundColorEnum = [
     { value: 0, name: '' },
     { value: 1, name: 'green' },
     { value: 2, name: '#88abf0' },
@@ -283,7 +282,7 @@
     data.backgroundColorActualImageFlat = imageRefFlat.value?.style.getPropertyValue('background-color') ?? ''
   }
 
-  const changeBackgroundColor = (color: string) => {
+  const changeBackgroundColor = (color) => {
     data.backgroundColor = color
     viewRef.value?.style.setProperty('background-color', color)
     viewRefFlat.value?.style.setProperty('background-color', color)
@@ -297,14 +296,14 @@
     })
   }
 
-  const radioChangeBackgroundColor = (index: number) => {
-    const selectedItem = backgroundColorEnum.find((item): boolean => item.value === index)
+  const radioChangeBackgroundColor = (index) => {
+    const selectedItem = backgroundColorEnum.find((item) => item.value === index)
     if (selectedItem != null) {
       changeBackgroundColor(selectedItem.name)
     }
   }
 
-  const inputChangeBackgroundColor = (value: string) => {
+  const inputChangeBackgroundColor = (value) => {
     changeBackgroundColor(value)
   }
 

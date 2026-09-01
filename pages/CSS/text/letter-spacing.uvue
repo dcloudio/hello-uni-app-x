@@ -66,10 +66,9 @@
   <!-- #endif -->
 </template>
 
-<script setup lang="ts">
-	import { ItemType } from '@/components/enum-data/enum-data-types'
+<script setup lang="js">
 
-	const letterSpacingEnum: ItemType[] = [
+	const letterSpacingEnum = [
 		{ value: 0, name: '' },
 		{ value: 1, name: '0' },
 		{ value: 2, name: '0px' },
@@ -87,8 +86,8 @@
 		letterSpacingActualFlat: ''
 	})
 	const letterSpacing_mix = ref(1)
-	const textRef = ref(null as UniTextElement | null)
-	const textRefFlat = ref(null as UniTextElement | null)
+	const textRef = ref(null)
+	const textRefFlat = ref(null)
 
 	const getPropertyValues = () => {
 		data.letterSpacingActual = textRef.value?.style.getPropertyValue('letter-spacing') ?? ''
@@ -96,7 +95,7 @@
 	}
 
 
-	const changeLetterSpacing = (value: string) => {
+	const changeLetterSpacing = (value) => {
 		data.letterSpacing = value
 		textRef.value?.style.setProperty('letter-spacing', value)
 		textRefFlat.value?.style.setProperty('letter-spacing', value)
@@ -106,14 +105,14 @@
 		})
 	}
 
-	const radioChangeLetterSpacing = (index: number) => {
-		const selectedItem = letterSpacingEnum.find((item): boolean => item.value === index)
+	const radioChangeLetterSpacing = (index) => {
+		const selectedItem = letterSpacingEnum.find((item) => item.value === index)
 		if (selectedItem != null) {
 			changeLetterSpacing(selectedItem.name)
 		}
 	}
 
-	const inputChangeLetterSpacing = (value: string) => {
+	const inputChangeLetterSpacing = (value) => {
 		changeLetterSpacing(value)
 	}
 
@@ -122,12 +121,9 @@
    * 自动化测试
    * * * * * * * * * * * * * *
    */
-  type AutoTextData = {
-    begin: boolean
-  }
-  const autoTestData = reactive<AutoTextData>({
+  const autoTestData = reactive({
     begin: false
-  } as AutoTextData)
+  })
 
   function plusLetterSpacing() {
     letterSpacing_mix.value += 0.2

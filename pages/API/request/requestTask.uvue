@@ -59,20 +59,20 @@
     </scroll-view>
   </view>
 </template>
-<script setup lang="ts">
+<script setup lang="js">
 
   const res = ref('')
-  const task = ref<RequestTask | null>(null)
+  const task = ref(null)
   const host = "https://request.dcloud.net.cn"
   const url = "/api/http/contentType/eventStream?limit=10"
-  const method: RequestMethod = "POST"
-  const onHeadersReceivedObseves = ref<number[]>([])
-  const onChunkReceivedObseves = ref<number[]>([])
+  const method = "POST"
+  const onHeadersReceivedObseves = ref([])
+  const onChunkReceivedObseves = ref([])
   const onHeadersReceived_returnid_1 = ref(-1)
   const onHeadersReceived_returnid_2 = ref(-1)
   const isAbort = ref(false)
 
-  onLoad((options : OnLoadOptions) => {
+  onLoad((options) => {
     onHeadersReceivedObseves.value.push(1)
     onChunkReceivedObseves.value.push(1)
   })
@@ -144,11 +144,11 @@
       },
     });
 
-    const onHeadersReceivedCallback1 = (response : RequestTaskOnHeadersReceivedListenerResult) => {
+    const onHeadersReceivedCallback1 = (response) => {
       console.log("-------onHeadersReceived监听1------", response)
       res.value += `onHeadersReceived监听1：\n ${JSON.stringify(response)} \n\n`
     }
-    const onHeadersReceivedCallback2 = (response : RequestTaskOnHeadersReceivedListenerResult) => {
+    const onHeadersReceivedCallback2 = (response) => {
       console.log("-------onHeadersReceived监听2------", response)
       res.value += `onHeadersReceived监听2：\n ${JSON.stringify(response)}  \n\n`
     }
@@ -164,13 +164,13 @@
       task.value?.offHeadersReceived(onHeadersReceived_returnid_2.value)
     }
 
-    const onChunkReceivedCallback1 = (response : RequestTaskOnChunkReceivedListenerResult) => {
-      const chunkText : string = new TextDecoder().decode(response.data)
+    const onChunkReceivedCallback1 = (response) => {
+      const chunkText = new TextDecoder().decode(response.data)
       console.log("-------onChunkReceived监听1------", chunkText)
       res.value += `onChunkReceived监听1：\n ${chunkText}`
     }
-    const onChunkReceivedCallback2 = (response : RequestTaskOnChunkReceivedListenerResult) => {
-      const chunkText : string = new TextDecoder().decode(response.data)
+    const onChunkReceivedCallback2 = (response) => {
+      const chunkText = new TextDecoder().decode(response.data)
       console.log("-------onChunkReceived监听2------", chunkText)
       res.value += `onChunkReceived监听2：\n ${chunkText}`
     }

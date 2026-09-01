@@ -42,26 +42,25 @@
   </view>
 </template>
 
-<script setup lang="ts">
+<script setup lang="js">
 /**
  * @description: 作为竖滑视频页的评论面板，支持展示评论列表、输入评论并同步更新评论数量。
  * @logic: 面板根据父页面传入的显示状态决定是否弹出，初始化预置评论列表；用户输入并发送评论后，把数量变化通过事件回传给父页面。
  * @optimization: 评论面板只在父页面需要时显示，并通过事件把数量变化回传给父页面，避免父子页面维护重复状态。
  */
-type CommentItem = { user : string, content : string, time : string }
 
-const props = defineProps<{
-  show: boolean
-}>()
+const props = defineProps({
+  show: {
+    type: Boolean,
+    required: true
+  }
+})
 
-const emit = defineEmits<{
-  close: []
-  countChange: [count: number]
-}>()
+const emit = defineEmits(['close', 'countChange'])
 
-const commentList = ref([] as CommentItem[])
-const commentInput = ref("" as string)
-const keyboardHeight = ref(0 as number)
+const commentList = ref([])
+const commentInput = ref("")
+const keyboardHeight = ref(0)
 
 // 滚动到顶再下拉关闭（与 half-screen 一致）
 let panelMove = false
@@ -71,8 +70,8 @@ let panelHeight = 0
 let lastTouchY = 0
 let lastTouchY2 = 0
 let bAnimating = false
-const commentPanelRef = ref<UniElement | null>(null)
-const commentScrollRef = ref<UniScrollViewElement | null>(null)
+const commentPanelRef = ref(null)
+const commentScrollRef = ref(null)
 const scrollDirection = ref('vertical')
 
 // 计算是否可以发送
@@ -114,18 +113,18 @@ function handleClose() {
 }
 
 function measurePanelHeight() {
-  commentPanelRef.value?.getBoundingClientRectAsync()?.then((rect: DOMRect) => {
+  commentPanelRef.value?.getBoundingClientRectAsync()?.then((rect) => {
     panelHeight = rect.height
   })
 }
 
-function onPanelTouchStart(_event : TouchEvent) {
+function onPanelTouchStart(_event) {
   commentPanelRef.value?.style?.setProperty('transition-duration', '0')
 }
 
-function onPanelTouchMove(e : TouchEvent) {
+function onPanelTouchMove(e) {
   if (bAnimating) return
-  let top : number = commentScrollRef.value?.scrollTop ?? 0
+  let top = commentScrollRef.value?.scrollTop ?? 0
   let p = e.touches[0]
   lastTouchY2 = lastTouchY
   lastTouchY = p.screenY
@@ -187,10 +186,10 @@ function resumePanel() {
   bAnimating = true
 }
 
-function onPanelTouchEnd(_event : TouchEvent) {
+function onPanelTouchEnd(_event) {
   panelStartY = 0
   if (bAnimating) return
-  let top : number = commentScrollRef.value?.scrollTop ?? 0
+  let top = commentScrollRef.value?.scrollTop ?? 0
   let bHide = panelHeight > 0 && (panelHeight - panelOffset) < panelHeight / 4
   if (bHide) {
     bHide = lastTouchY2 > 0 && lastTouchY2 <= lastTouchY
@@ -208,7 +207,7 @@ function onMaskClick() {
   handleClose()
 }
 
-function onKeyboardHeightChange(event : UniInputKeyboardHeightChangeEvent) {
+function onKeyboardHeightChange(event) {
   keyboardHeight.value = event.detail.height
 }
 
@@ -217,7 +216,7 @@ function submitComment() {
     return
   }
   const timeStr = "刚刚"
-  const newComment : CommentItem = {
+  const newComment = {
     user: "我",
     content: commentInput.value,
     time: timeStr
@@ -228,7 +227,7 @@ function submitComment() {
 }
 
 // 弹窗打开时测量面板高度（用于下拉关闭阈值）
-watch((): boolean => props.show, (val: boolean) => {
+watch(() => props.show, (val) => {
   if (val) {
     nextTick(() => {
       measurePanelHeight()

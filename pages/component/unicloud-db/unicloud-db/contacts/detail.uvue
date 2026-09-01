@@ -31,27 +31,27 @@
   </scroll-view>
 </template>
 
-<script setup lang="ts">
+<script setup lang="js">
 
-  import { COLLECTION_NAME, GenderType, GenderList, UNICLOUD_DB_CONTACTS_UPDATE } from './types.ts'
+  import { COLLECTION_NAME, GenderList, UNICLOUD_DB_CONTACTS_UPDATE } from './types.js'
 
   const collection = ref('')
   const where = ref('')
   const whereID = ref('')
-  const udbRef = ref<UniCloudDBElement | null>(null)
+  const udbRef = ref(null)
 
-  function displayGender(value : number | null) : string {
+  function displayGender(value) {
     const str = value ?? -1
-    return (GenderList as GenderType[]).find((item : GenderType) : boolean => {
+    return (GenderList).find((item) => {
       return item.value == str
-    })!.text;
+    }).text;
   }
-  function onDataChange(event : string) {
+  function onDataChange(event) {
     if (udbRef.value != null) {
-      udbRef.value!.loadData()
+      udbRef.value.loadData()
     }
   }
-  function gotoUpdatePage(id : string | null) {
+  function gotoUpdatePage(id) {
     // TODO 后续通过 EventChannel 实现
     uni.$on(UNICLOUD_DB_CONTACTS_UPDATE, onDataChange);
     uni.navigateTo({
@@ -61,7 +61,7 @@
 
   onLoad((options) => {
     collection.value = COLLECTION_NAME;
-    whereID.value = options['id'] as string;
+    whereID.value = options['id'];
     where.value = `_id=='${whereID.value}'`;
   })
   onPageShow(() => {

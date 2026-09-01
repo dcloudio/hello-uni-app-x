@@ -30,7 +30,7 @@
 	<!-- #endif -->
 </template>
 
-<script setup lang="ts">
+<script setup lang="js">
 	const statusText = ref('正在初始化传感器...')
 	const deltaText = ref('0.00')
 	const shakeCountText = ref('0')
@@ -39,20 +39,20 @@
 	const sensitivityValue = ref(3)
 
 	const shakeCooldown = 1200
-	let lastMagnitude : number | null = null
+	let lastMagnitude = null
 	let lastShakeTime = 0
 	let shakeCount = 0
 	let shakeThreshold = 1.35
 
-	function formatNumber(value : number) : string {
+	function formatNumber(value) {
 		return value.toFixed(2)
 	}
 
-	function createMagnitude(x : number, y : number, z : number) : number {
+	function createMagnitude(x, y, z) {
 		return Math.sqrt(x * x + y * y + z * z)
 	}
 
-	function getSensitivityLabel(value : number) : string {
+	function getSensitivityLabel(value) {
 		if (value <= 1) {
 			return '很低'
 		}
@@ -68,14 +68,14 @@
 		return '很高'
 	}
 
-	function syncSensitivity(value : number) : void {
+	function syncSensitivity(value) {
 		sensitivityValue.value = value
 		shakeThreshold = 2.1 - value * 0.25
 		thresholdText.value = formatNumber(shakeThreshold)
 		sensitivityLabel.value = getSensitivityLabel(value)
 	}
 
-	function triggerShake(now : number) : void {
+	function triggerShake(now) {
 		lastShakeTime = now
 		shakeCount = shakeCount + 1
 		shakeCountText.value = `${shakeCount}`
@@ -86,7 +86,7 @@
 		})
 	}
 
-	const accelerometerListener : OnAccelerometerChangeCallback = (result : OnAccelerometerChangeCallbackResult) => {
+	const accelerometerListener = (result) => {
 		const magnitude = createMagnitude(result.x, result.y, result.z)
 		if (lastMagnitude == null) {
 			lastMagnitude = magnitude
@@ -94,7 +94,7 @@
 			return
 		}
 
-		const delta = Math.abs(magnitude - (lastMagnitude as number))
+		const delta = Math.abs(magnitude - (lastMagnitude))
 		deltaText.value = formatNumber(delta)
 		lastMagnitude = magnitude
 
@@ -105,16 +105,16 @@
 		}
 	}
 
-	function onSensitivityChanging(event : UniSliderChangeEvent) : void {
+	function onSensitivityChanging(event) {
 		syncSensitivity(event.detail.value)
 	}
 
-	function onSensitivityChange(event : UniSliderChangeEvent) : void {
+	function onSensitivityChange(event) {
 		syncSensitivity(event.detail.value)
 		statusText.value = `当前灵敏度：${sensitivityLabel.value}，请继续摇晃手机`
 	}
 
-	function startListen() : void {
+	function startListen() {
 		uni.startAccelerometer({
 			interval: 'game',
 			success: () => {
@@ -126,7 +126,7 @@
 		})
 	}
 
-	function stopListen() : void {
+	function stopListen() {
 		uni.stopAccelerometer({
 			success: () => {
 				statusText.value = '已停止监听'

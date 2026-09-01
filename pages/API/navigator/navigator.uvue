@@ -67,20 +67,11 @@
   <!-- #endif -->
 </template>
 
-<script setup lang="ts">
-  import { state, setLifeCycleNum } from '@/store/index.ts'
-  type AnimationType = "slide-in-right" | "slide-in-left" | "slide-in-top" | "slide-in-bottom" | "pop-in" | "fade-in" | "zoom-out" | "zoom-fade-out" | "none" | "auto"
+<script setup lang="js">
+  import { state, setLifeCycleNum } from '@/store/index.js'
 
-  type DataType = {
-    onLoadTime: number;
-    onShowTime: number;
-    onReadyTime: number;
-    onHideTime: number;
-    shareElementKey: string;
-    animationTypeList: string[];
-  }
 
-  const data = reactive<DataType>({
+  const data = reactive({
     onLoadTime: 0,
     onShowTime: 0,
     onReadyTime: 0,
@@ -118,7 +109,7 @@
     console.log('onHide', data.onHideTime)
   })
 
-  onBackPress((options : OnBackPressOptions) : boolean | null => {
+  onBackPress((options) => {
     console.log('onBackPress', Date.now())
     // #ifndef MP-ALIPAY
     console.log('onBackPress from', options.from)
@@ -171,7 +162,7 @@
     })
   }
 
-  const navigateToAnimationType = (animationType : AnimationType) => {
+  const navigateToAnimationType = (animationType) => {
     uni.navigateTo({
       url: '/pages/API/navigator/new-page/new-page-1?data=Hello',
       animationType: animationType,
@@ -420,16 +411,16 @@
   }
 
   // 自动化测试
-  const getLifeCycleNum = () : number => {
+  const getLifeCycleNum = () => {
     return state.lifeCycleNum
   }
 
   // 自动化测试
-  const setLifeCycleNumWrapper = (num : number) => {
+  const setLifeCycleNumWrapper = (num) => {
     setLifeCycleNum(num)
   }
 
-  const onChange = (event: UniSwitchChangeEvent) => {
+  const onChange = (event) => {
     if (event.detail.value) {
       data.shareElementKey = "test-share-element-key"
     } else {

@@ -20,37 +20,32 @@
   <!-- #endif -->
 </template>
 
-<script setup lang="ts">
+<script setup lang="js">
 
-type DataType = {
-  item_count: number,
-  src: string,
-  isTesting: boolean,
-}
 
 // 使用reactive包装数据，便于自动化测试获取
 const data = reactive({
   item_count: 10,
   src: 'https://qiniu-web-assets.dcloud.net.cn/video/sample/2minute-demo.mp4',
   isTesting: false,
-} as DataType)
+})
 
-function onPlay(e: UniEvent) {
+function onPlay(e) {
   console.log(`onPlay`, JSON.stringify(e.timeStamp));
 }
 
-function onPause(e: UniEvent) {
+function onPause(e) {
   console.log(`onPause`, JSON.stringify(e.timeStamp));
 }
 
 // #ifdef APP-HARMONY && VUE3-VAPOR
-function _onRecycle(e: UniVideoRecycleEvent, index: number) {
+function _onRecycle(e, index) {
   console.log(`onRecycle ${index}`, JSON.stringify(e.detail));
 }
 
-function _onReuse(e: UniVideoReuseEvent, index: number) {
+function _onReuse(e, index) {
   console.log(`onReuse ${index}`, JSON.stringify(e.detail));
-  const element = e.target as UniVideoElement | null;
+  const element = e.target;
   if (element && (element instanceof UniVideoElement)) {
     nextTick(() => {
       element.seek(e.detail.currentTime)
@@ -59,7 +54,7 @@ function _onReuse(e: UniVideoReuseEvent, index: number) {
 }
 // #endif
 
-function onScrollTolower(event : ScrollToLowerEvent) {
+function onScrollTolower(event) {
   setTimeout(() => {
     if (data.isTesting && data.item_count >= 10) {
       return

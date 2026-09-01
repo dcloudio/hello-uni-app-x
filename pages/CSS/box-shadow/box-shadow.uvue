@@ -659,8 +659,7 @@
   <!-- #endif -->
 </template>
 
-<script setup lang="ts">
-  import { ItemType } from '@/components/enum-data/enum-data-types'
+<script setup lang="js">
 
   const data = reactive({
     boxShadow: '5px 5px black',
@@ -692,14 +691,14 @@
     }, 1000)
   }
 
-  const viewRef = ref(null as UniElement | null)
-  const textRef = ref(null as UniTextElement | null)
-  const imageRef = ref(null as UniImageElement | null)
-  const viewRefFlat = ref(null as UniElement | null)
-  const textRefFlat = ref(null as UniTextElement | null)
-  const imageRefFlat = ref(null as UniImageElement | null)
+  const viewRef = ref(null)
+  const textRef = ref(null)
+  const imageRef = ref(null)
+  const viewRefFlat = ref(null)
+  const textRefFlat = ref(null)
+  const imageRefFlat = ref(null)
 
-  const boxShadowEnum: ItemType[] = [
+  const boxShadowEnum = [
     { value: 0, name: '' },
     { value: 1, name: 'none' },
     { value: 2, name: '5px 5px black' },
@@ -712,7 +711,7 @@
     { value: 9, name: '2rpx 4rpx #00f8' },
   ]
 
-  const getPropertyValues = (value: string) => {
+  const getPropertyValues = (value) => {
     data.boxShadowActual = viewRef.value?.style.getPropertyValue('box-shadow') ?? ''
     if (!value.includes('inset')) {
       data.boxShadowActualFlat = viewRefFlat.value?.style.getPropertyValue('box-shadow') ?? ''
@@ -733,7 +732,7 @@
     }
   }
 
-  const changeBoxShadow = (value: string) => {
+  const changeBoxShadow = (value) => {
     data.boxShadow = value
     viewRef.value?.style.setProperty('box-shadow', value)
     if (!value.includes('inset')) {
@@ -753,18 +752,18 @@
     })
   }
 
-  const radioChangeBoxShadow = (index: number) => {
-    const selectedItem = boxShadowEnum.find((item): boolean => item.value === index)
+  const radioChangeBoxShadow = (index) => {
+    const selectedItem = boxShadowEnum.find((item) => item.value === index)
     if (selectedItem != null) {
       changeBoxShadow(selectedItem.name)
     }
   }
 
-  const inputChangeBoxShadow = (value: string) => {
+  const inputChangeBoxShadow = (value) => {
     changeBoxShadow(value)
   }
 
-  const showFlatSection = () => (data.boxShadow as string).includes('inset') == false
+  const showFlatSection = () => (data.boxShadow).includes('inset') == false
 
   onReady(() => {
     nextTick(() => {
@@ -772,7 +771,7 @@
       element?.style.setProperty("height", "26px")
       triggerShadowResizeDemo()
     })
-    getPropertyValues(data.boxShadow as string)
+    getPropertyValues(data.boxShadow)
   })
 
   onUnload(() => {

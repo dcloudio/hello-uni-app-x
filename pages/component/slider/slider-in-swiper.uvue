@@ -35,15 +35,8 @@
   </view>
 </template>
 
-<script setup lang="ts">
-  type SwiperTabsItem = {
-    x : number,
-    w : number
-  }
+<script setup lang="js">
 
-  type SwiperViewItem = {
-    title : string,
-  }
 
   /**
    * 根据权重在两个值之间执行线性插值.
@@ -53,19 +46,19 @@
    * @param {number} amount - 应介于 0 和 1 之间，指示内插的权重.
    * @returns {number} 内插值
    */
-  function lerpNumber(value1 : number, value2 : number, amount : number) : number {
+  function lerpNumber(value1, value2, amount) {
     return (value1 + (value2 - value1) * amount)
   }
 
-  const swiperList = ref([] as SwiperViewItem[])
+  const swiperList = ref([])
   const swiperIndex = ref(0)
-  const tabScroll = ref<UniElement | null>(null)
-  const indicator = ref<UniElement | null>(null)
-  const swiper = ref<UniElement | null>(null)
+  const tabScroll = ref(null)
+  const indicator = ref(null)
+  const swiper = ref(null)
   const animationFinishIndex = ref(0)
   const swiperWidth = ref(0)
-  const swiperTabsRect = ref([] as SwiperTabsItem[])
-  const swiperTabRefs = ref<UniElement[]>([])
+  const swiperTabsRect = ref([])
+  const swiperTabRefs = ref([])
   const sliderValue = ref(50)
   const sliderBlockSize = ref(20)
   const sliderBackgroundColor = ref("#000000")
@@ -73,7 +66,7 @@
   const sliderBlockColor = ref("#8A6DE9")
 
   // Function to set tab refs in v-for
-  function setSwiperTabRef(el : UniElement | null) {
+  function setSwiperTabRef(el) {
     if (el != null) {
       swiperTabRefs.value.push(el)
     }
@@ -86,7 +79,7 @@
    * @param {number} move_to_index - 目标索引，该值应介于 0 和 最大数量之间.
    * @param {number} percentage - 偏移百分比，应介于 0 和 1 之间，用于计算在移动过程中的线性值.
    */
-  function updateTabIndicator(current_index : number, move_to_index : number, percentage : number) {
+  function updateTabIndicator(current_index, move_to_index, percentage) {
     // Check if indices are valid
     if (current_index < 0 || current_index >= swiperTabsRect.value.length ||
         move_to_index < 0 || move_to_index >= swiperTabsRect.value.length) {
@@ -117,12 +110,12 @@
     // app 平台后续支持 scrollTo()
     // #ifndef MP-WEIXIN
     if (tabScroll.value != null) {
-      tabScroll.value!.scrollLeft = scroll_x
+      tabScroll.value.scrollLeft = scroll_x
     }
     // #endif
     // #ifdef MP-WEIXIN
     if (tabScroll.value != null) {
-      tabScroll.value!.scrollTo({
+      tabScroll.value.scrollTo({
         left: scroll_x
       })
     }
@@ -135,7 +128,7 @@
    * @param {number} index - 当前索引，该值应介于 0 和 最大数量之间.
    * @param {boolean} updateIndicator - 是否更新指示线.
    */
-  function setSwiperIndex(index : number, updateIndicator : boolean) {
+  function setSwiperIndex(index, updateIndicator) {
     if (swiperIndex.value === index) {
       return
     }
@@ -152,10 +145,10 @@
    * @constructor
    * @param {number} index - 当前索引，该值应介于 0 和 最大数量之间.
    */
-  function onTabClick(index : number) {
+  function onTabClick(index) {
     setSwiperIndex(index, false)
   }
-  function onSwiperTransition(e : SwiperTransitionEvent) {
+  function onSwiperTransition(e) {
     // 微信 skyline 每项完成触发 Animationfinish，偏移值重置
     // 微信 webview 全部完成触发 Animationfinish，偏移值累加
     // 在滑动到下一个项的过程中，再次反向滑动，偏移值递减
@@ -187,7 +180,7 @@
   /**
    * Swiper滑动动画结束事件.
    */
-  function onSwiperAnimationfinish(e : SwiperAnimationFinishEvent) {
+  function onSwiperAnimationfinish(e) {
     setSwiperIndex(e.detail.current, true)
 
     // 记录上次的索引位置
@@ -202,7 +195,7 @@
     for (let i = 0; i < tabs.length; i++) {
       const element = tabs[i];
       // #ifdef MP
-      const rect = await element.getBoundingClientRectAsync()!
+      const rect = await element.getBoundingClientRectAsync()
       const x = rect.left
       const w = rect.width
       // #endif
@@ -213,7 +206,7 @@
       swiperTabsRect.value.push({
         x,
         w
-      } as SwiperTabsItem)
+      })
     }
   }
 
@@ -228,12 +221,12 @@
       const space = " ".repeat(i)
       swiperList.value.push({
         title: "Tab " + space + i
-      } as SwiperViewItem)
+      })
     }
   })
   onReady(() => {
     if (swiper.value != null) {
-      swiper.value!.getBoundingClientRectAsync()!.then((res : DOMRect) : Promise<void> => {
+      swiper.value.getBoundingClientRectAsync().then((res) => {
         swiperWidth.value = res.width
         return cacheTabItemsSize()
       }).then(() => {

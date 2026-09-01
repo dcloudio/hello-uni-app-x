@@ -66,38 +66,38 @@
   <!-- #endif -->
 </template>
 
-<script setup lang="ts">
+<script setup lang="js">
   defineOptions({
     styleIsolation: 'app'
   })
 
-  const activeIndex = inject<Ref<number>>('tabBarCurrentIndex', ref(0))
+  const activeIndex = inject('tabBarCurrentIndex', ref(0))
 
-  const instance = getCurrentInstance()!.proxy!
+  const instance = getCurrentInstance().proxy
 
-  import { generateMenu, MenuItem } from './generateMenu.ts'
+  import { generateMenu } from './generateMenu.js'
   const menuData = generateMenu('pages/API')
-  import { state } from '@/store/index.ts'
+  import { state } from '@/store/index.js'
 
   // Template refs
-  const popRef = ref<UniElement | null>(null)
-  const categoryRef = ref<ComponentPublicInstance[] | null>(null)
+  const popRef = ref(null)
+  const categoryRef = ref(null)
 
-  const menu = ref(menuData as MenuItem[])
+  const menu = ref(menuData)
 
-  const hasLeftWin = computed((): boolean => {
+  const hasLeftWin = computed(() => {
     return !state.noMatchLeftWindow
   })
 
-  const leftWinActive = computed((): string => {
+  const leftWinActive = computed(() => {
     return state.leftWinActive.slice(1)
   })
 
-  const windowWidth = computed((): number => {
+  const windowWidth = computed(() => {
     return uni.getWindowInfo().windowWidth
   })
 
-  const netless = computed((): boolean => {
+  const netless = computed(() => {
     return state.netless
   })
 
@@ -108,7 +108,7 @@
     }
   }
 
-  function goPage(url : string) {
+  function goPage(url) {
     if (url == '/set-tab-bar') {
       showPop()
     }else {
@@ -127,7 +127,7 @@
     }
   }
 
-  function stopClickPop(e : PointerEvent) {
+  function stopClickPop(e) {
     e.stopPropagation() //点击到pop的非灰色区域，拦截点击事件
   }
 
@@ -147,7 +147,7 @@
 
   // #ifdef WEB
   // Note: This watch is for web platform routing, keeping minimal getInstance usage for $route and $nextTick
-  watch(() => (instance as any).$route, (newRoute: any) => {
+  watch(() => (instance).$route, (newRoute) => {
     if (newRoute.matched.length) {
       const activeCategoryIndex = menu.value.findIndex(menuItem => menuItem?.items.some(item => leftWinActive.value !== "" && leftWinActive.value === item?.path))
       if (activeCategoryIndex > -1) {

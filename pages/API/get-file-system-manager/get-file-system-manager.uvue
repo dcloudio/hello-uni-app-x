@@ -133,63 +133,7 @@
   <!-- #endif -->
 </template>
 
-<script setup lang="ts">
-  type DataType = {
-    log : string
-    logAble : boolean
-    fileListSuccess : string[]
-    fileListComplete : string[]
-    accessFileRet : string
-    lastFailError : UniError
-    lastCompleteError : UniError
-    readDir : string
-    readFileRet : string
-    writeFileContent : string
-    appendFileContent : string
-    getFileInfoAlgorithm : string
-    getFileInfoSize : number
-    getFileInfoDigest : string
-    unlinkFile : string
-    accessFile : string
-    writeFile : string
-    writeData : string
-    brFile : string
-    temFile : string
-    copyFromFile : string
-    copyToFile : string
-    renameFromFile : string
-    renameToFile : string
-    getFileInfoFile : string
-    statFile : string
-    rmDirFile : string
-    mkdirFile : string
-    readFile : string
-    recursiveVal : boolean
-    done : boolean
-    writeFileEncoding : string
-    readFileEncoding : string
-    statsRet : Array<FileStats>
-    unzipFile : string
-    targetZip : string
-    renameFileRet : string
-    saveFileRet : string
-    removeSavedFileRet : string
-    fd : string
-    closeFileRet : string
-    bytesWritten : number
-    fstat : Stats | null
-    fstatSize : number
-    ftruncateRet : string
-    readZipFile : string
-    getSavedFileListRet : string
-    arrayBufferRes : number
-    basePath : string
-    copyToBasePath : string
-    globalTempPath : string
-    globalRootPath : string
-    globalUserDataPath : string
-    testOpenFlataplusWrite:boolean
-  }
+<script setup lang="js">
 
   const data = reactive({
     log: "",
@@ -197,8 +141,8 @@
      * 自动化测试需要关闭log
      */
     logAble: true,
-    fileListSuccess: [] as string[],
-    fileListComplete: [] as string[],
+    fileListSuccess: [],
+    fileListComplete: [],
     accessFileRet: '',
     lastFailError: new UniError("uni-file-manager", 1300000, "mock error"),
     lastCompleteError: new UniError("uni-file-manager", 1300000, "mock error"),
@@ -228,7 +172,7 @@
     done: false,
     writeFileEncoding: "utf-8",
     readFileEncoding: "utf-8",
-    statsRet: [] as Array<FileStats>,
+    statsRet: [],
     unzipFile: 'zip/1.zip',
     targetZip: "unzip",
     renameFileRet: '',
@@ -237,7 +181,7 @@
     fd: '',
     closeFileRet: '',
     bytesWritten: 0,
-    fstat: null as Stats | null,
+    fstat: null,
     fstatSize: 0,
     ftruncateRet: '',
     readZipFile: 'to.zip',
@@ -262,15 +206,15 @@
     globalRootPath: uni.env.SANDBOX_PATH,
     globalUserDataPath: uni.env.USER_DATA_PATH,
     // #endif
-  } as DataType)
+  })
 
-  const statFileInfoTest = (_ : any) => {
+  const statFileInfoTest = (_) => {
     const fileManager = uni.getFileSystemManager()
     fileManager.stat({
       path: `${data.basePath}${data.statFile}`, //USER_DATA_PATH
       // path: `${data.globalTempPath}${data.statFile}`, //CACHE_PATH
       recursive: data.recursiveVal,
-      success: (res : StatSuccessResult) => {
+      success: (res) => {
         if (data.logAble) {
           data.log += 'statFileInfoTest success:' + JSON.stringify(res) + '\n\n'
         }
@@ -278,21 +222,21 @@
         data.statsRet = res.stats
         console.log('data.statsRet', data.statsRet)
       },
-      fail: (res : IUniError) => {
+      fail: (res) => {
         if (data.logAble) {
           data.log += 'statFileInfoTest fail:' + JSON.stringify(res) + '\n\n'
         }
         console.log('statFileInfoTest fail', res)
         data.lastFailError = new UniError(res.errSubject, res.errCode, res.errMsg)
       },
-      complete: (res : any) => {
+      complete: (res) => {
         console.log("statFileInfoTest complete", res)
         data.done = true
         if (res instanceof UniError) {
           data.lastCompleteError = res
         }
       }
-    } as StatOptions)
+    })
   }
 
   const getFileInfoTest = () => {
@@ -301,7 +245,7 @@
     fileManager.getFileInfo({
       filePath: `${data.basePath}${data.getFileInfoFile}`,
       digestAlgorithm: data.getFileInfoAlgorithm,
-      success: (res : GetFileInfoSuccessResult) => {
+      success: (res) => {
         if (data.logAble) {
           data.log += 'getFileInfoTest success:' + JSON.stringify(res) + '\n\n'
         }
@@ -309,21 +253,21 @@
         data.getFileInfoSize = res.size
         data.getFileInfoDigest = res.digest
       },
-      fail: (res : IUniError) => {
+      fail: (res) => {
         if (data.logAble) {
           data.log += 'getFileInfoTest fail:' + JSON.stringify(res) + '\n\n'
         }
         console.log('fail', res)
         data.lastFailError = new UniError(res.errSubject, res.errCode, res.errMsg)
       },
-      complete: (res : any) => {
+      complete: (res) => {
         console.log("complete", res)
         data.done = true
         if (res instanceof UniError) {
           data.lastCompleteError = res
         }
       }
-    } as GetFileInfoOptions)
+    })
   }
   const copyFileTest = () => {
     const fileManager = uni.getFileSystemManager()
@@ -331,27 +275,27 @@
     fileManager.copyFile({
       srcPath: `${data.basePath}${data.copyFromFile}`,
       destPath: `${data.copyToBasePath}${data.copyToFile}`,
-      success: (res : FileManagerSuccessResult) => {
+      success: (res) => {
         if (data.logAble) {
           data.log += 'copyFileTest success:' + JSON.stringify(res) + '\n\n'
         }
         console.log('success', res)
       },
-      fail: (res : IUniError) => {
+      fail: (res) => {
         if (data.logAble) {
           data.log += 'copyFileTest fail:' + JSON.stringify(res) + '\n\n'
         }
         console.log('fail', res)
         data.lastFailError = new UniError(res.errSubject, res.errCode, res.errMsg)
       },
-      complete: (res : any) => {
+      complete: (res) => {
         console.log("complete", res)
         data.done = true
         if (res instanceof UniError) {
           data.lastCompleteError = res
         }
       }
-    } as CopyFileOptions)
+    })
   }
 
   const renameFileTest = () => {
@@ -367,54 +311,54 @@
         data.renameFileRet = "rename:ok"
         console.log('success', res)
       },
-      fail: (res : IUniError) => {
+      fail: (res) => {
         if (data.logAble) {
           data.log += 'renameFileTest fail:' + JSON.stringify(res) + '\n\n'
         }
         console.log('fail', res)
         data.lastFailError = new UniError(res.errSubject, res.errCode, res.errMsg)
       },
-      complete: (res : any) => {
+      complete: (res) => {
         data.done = true
         console.log("complete", res)
         if (res instanceof UniError) {
           data.lastCompleteError = res
         }
       }
-    } as RenameOptions)
+    })
   }
 
   const readDirTest = () => {
     const fileManager = uni.getFileSystemManager()
     fileManager.readdir({
       dirPath: `${data.basePath}${data.readDir}`,
-      success: (res : ReadDirSuccessResult) => {
+      success: (res) => {
         if (data.logAble) {
           data.log += 'readDirTest success:' + JSON.stringify(res) + '\n\n'
         }
         console.log("success", res)
         data.fileListSuccess = res.files
       },
-      fail: (res : IUniError) => {
+      fail: (res) => {
         if (data.logAble) {
           data.log += 'readDirTest fail:' + JSON.stringify(res) + '\n\n'
         }
         console.log('fail', res)
         data.lastFailError = new UniError(res.errSubject, res.errCode, res.errMsg)
       },
-      complete: (res : any) => {
+      complete: (res) => {
         console.log("complete", res)
         data.done = true
         if (res instanceof UniError) {
           data.lastCompleteError = res
         } else {
-          data.fileListComplete = (res as ReadDirSuccessResult).files
+          data.fileListComplete = (res).files
         }
       }
-    } as ReadDirOptions)
+    })
   }
 
-  const writeFileTest = (_ : any) => {
+  const writeFileTest = (_) => {
     const fileManager = uni.getFileSystemManager()
 
     fileManager.writeFile({
@@ -427,14 +371,14 @@
         }
         console.log('success', res)
       },
-      fail: (res : IUniError) => {
+      fail: (res) => {
         if (data.logAble) {
           data.log += 'writeFileTest fail:' + JSON.stringify(res) + '\n\n'
         }
         console.log('fail')
         data.lastFailError = new UniError(res.errSubject, res.errCode, res.errMsg)
       },
-      complete: (res : any) => {
+      complete: (res) => {
         data.done = true
         console.log("complete")
         if (res instanceof UniError) {
@@ -442,7 +386,7 @@
         }
 
       }
-    } as WriteFileOptions)
+    })
   }
 
   const readFileTest = () => {
@@ -450,28 +394,28 @@
     fileManager.readFile({
       filePath: `${data.basePath}${data.readFile}`,
       encoding: data.readFileEncoding,
-      success: (res : ReadFileSuccessResult) => {
+      success: (res) => {
         if (data.logAble) {
           data.log += 'readFileTest success:' + JSON.stringify(res) + '\n\n'
         }
         console.log('success', res)
         data.readFileRet = res.data.toString()
       },
-      fail: (res : IUniError) => {
+      fail: (res) => {
         if (data.logAble) {
           data.log += 'readFileTest fail:' + JSON.stringify(res) + '\n\n'
         }
         console.log('fail', res)
         data.lastFailError = new UniError(res.errSubject, res.errCode, res.errMsg)
       },
-      complete: (res : any) => {
+      complete: (res) => {
         console.log("complete", res)
         data.done = true
         if (res instanceof UniError) {
           data.lastCompleteError = res
         }
       }
-    } as ReadFileOptions)
+    })
   }
 
   const rmdirTest = () => {
@@ -479,27 +423,27 @@
     fileManager.rmdir({
       dirPath: `${data.basePath}${data.rmDirFile}`,
       recursive: data.recursiveVal,
-      success: (res : FileManagerSuccessResult) => {
+      success: (res) => {
         if (data.logAble) {
           data.log += 'rmdirTest success:' + JSON.stringify(res) + '\n\n'
         }
         console.log('success', res)
       },
-      fail: (res : IUniError) => {
+      fail: (res) => {
         if (data.logAble) {
           data.log += 'rmdirTest fail:' + JSON.stringify(res) + '\n\n'
         }
         console.log('fail', res)
         data.lastFailError = new UniError(res.errSubject, res.errCode, res.errMsg)
       },
-      complete: (res : any) => {
+      complete: (res) => {
         console.log("complete", res)
         data.done = true
         if (res instanceof UniError) {
           data.lastCompleteError = res
         }
       }
-    } as RmDirOptions)
+    })
   }
 
   const mkdirTest = () => {
@@ -509,13 +453,13 @@
     fileManager.mkdir({
       dirPath: `${data.basePath}${data.mkdirFile}`,
       recursive: data.recursiveVal,
-      success: (res : FileManagerSuccessResult) => {
+      success: (res) => {
         if (data.logAble) {
           data.log += 'mkdirTest success:' + JSON.stringify(res) + '\n\n'
         }
         console.log('success', res)
       },
-      fail: (res : IUniError) => {
+      fail: (res) => {
         if (data.logAble) {
           data.log += 'mkdirTest fail:' + JSON.stringify(res) + '\n\n'
         }
@@ -523,14 +467,14 @@
         data.lastFailError = new UniError(res.errSubject, res.errCode, res.errMsg)
 
       },
-      complete: (res : any) => {
+      complete: (res) => {
         if (res instanceof UniError) {
           data.lastCompleteError = res
         }
         data.done = true
         console.log("complete", res)
       }
-    } as MkDirOptions)
+    })
 
   }
   const accessFileTest = () => {
@@ -538,14 +482,14 @@
     const fileManager = uni.getFileSystemManager()
     fileManager.access({
       path: `${data.basePath}${data.accessFile}`,
-      success: (res : FileManagerSuccessResult) => {
+      success: (res) => {
         if (data.logAble) {
           data.log += 'accessFileTest success:' + JSON.stringify(res) + '\n\n'
         }
         console.log('success', res)
         data.accessFileRet = res.errMsg
       },
-      fail: (res : IUniError) => {
+      fail: (res) => {
         if (data.logAble) {
           data.log += 'accessFileTest fail:' + JSON.stringify(res) + '\n\n'
         }
@@ -553,14 +497,14 @@
         data.lastFailError = new UniError(res.errSubject, res.errCode, res.errMsg)
 
       },
-      complete: (res : any) => {
+      complete: (res) => {
         if (res instanceof UniError) {
           data.lastCompleteError = res
         }
         console.log("complete", res)
         data.done = true
       }
-    } as AccessOptions)
+    })
 
   }
   const unlinkTest = () => {
@@ -568,13 +512,13 @@
 
     fileManager.unlink({
       filePath: `${data.basePath}${data.unlinkFile}`,
-      success: (res : FileManagerSuccessResult) => {
+      success: (res) => {
         if (data.logAble) {
           data.log += 'unlinkTest success:' + JSON.stringify(res) + '\n\n'
         }
         console.log('success', res)
       },
-      fail: (res : IUniError) => {
+      fail: (res) => {
         if (data.logAble) {
           data.log += 'unlinkTest fail:' + JSON.stringify(res) + '\n\n'
         }
@@ -582,24 +526,24 @@
         data.lastFailError = new UniError(res.errSubject, res.errCode, res.errMsg)
 
       },
-      complete: (res : any) => {
+      complete: (res) => {
         if (res instanceof UniError) {
           data.lastCompleteError = res
         }
         console.log("complete", res)
         data.done = true
       }
-    } as UnLinkOptions)
+    })
   }
   const unlinkAllFileTest = () => {
     const fileManager = uni.getFileSystemManager()
     fileManager.readdir({
       dirPath: `${data.basePath}${data.rmDirFile}`,
-      success: (res : ReadDirSuccessResult) => {
+      success: (res) => {
         console.log("success to readdir", res)
         res.files.forEach(element => {
           console.log(element)
-          let filePath : string
+          let filePath
           if (data.rmDirFile.length <= 0) {
             filePath = `${data.basePath}${element}`
           } else {
@@ -607,13 +551,13 @@
           }
           fileManager.unlink({
             filePath: filePath,
-            success: (res : FileManagerSuccessResult) => {
+            success: (res) => {
               if (data.logAble) {
                 data.log += 'unlinkAllFileTest success:' + JSON.stringify(res) + '\n\n'
               }
               console.log('success unlink', res)
             },
-            fail: (res : IUniError) => {
+            fail: (res) => {
               if (data.logAble) {
                 data.log += 'unlinkAllFileTest fail:' + JSON.stringify(res) + '\n\n'
               }
@@ -621,17 +565,17 @@
               data.lastFailError = new UniError(res.errSubject, res.errCode, res.errMsg)
 
             },
-            complete: (res : any) => {
+            complete: (res) => {
               if (res instanceof UniError) {
                 data.lastCompleteError = res
               }
               console.log("complete unlink", res)
               data.done = true
             }
-          } as UnLinkOptions)
+          })
         });
       },
-      fail: (res : IUniError) => {
+      fail: (res) => {
         if (data.logAble) {
           data.log += 'unlinkAllFileTest fail:' + JSON.stringify(res) + '\n\n'
         }
@@ -639,16 +583,16 @@
         data.lastFailError = new UniError(res.errSubject, res.errCode, res.errMsg)
 
       },
-      complete: (res : any) => {
+      complete: (res) => {
         console.log("complete readdir", res)
         data.done = true
         if (res instanceof UniError) {
           data.lastCompleteError = res
         } else {
-          data.fileListComplete = (res as ReadDirSuccessResult).files
+          data.fileListComplete = (res).files
         }
       }
-    } as ReadDirOptions)
+    })
   }
   const copyStaticToFilesTest = () => {
     const fileManager = uni.getFileSystemManager()
@@ -656,13 +600,13 @@
     fileManager.copyFile({
       srcPath: "/static/list-mock/mock.json",
       destPath: `${data.copyToBasePath}/a/mock.json`,
-      success: (res : FileManagerSuccessResult) => {
+      success: (res) => {
         if (data.logAble) {
           data.log += 'copyFileTest success:' + JSON.stringify(res) + '\n\n'
         }
         console.log('success', res)
       },
-      fail: (res : IUniError) => {
+      fail: (res) => {
         if (data.logAble) {
           data.log += 'copyFileTest fail:' + JSON.stringify(res) + '\n\n'
         }
@@ -670,29 +614,29 @@
         data.lastFailError = new UniError(res.errSubject, res.errCode, res.errMsg)
 
       },
-      complete: (res : any) => {
+      complete: (res) => {
         console.log("complete", res)
         data.done = true
         if (res instanceof UniError) {
           data.lastCompleteError = res
         }
       }
-    } as CopyFileOptions)
+    })
   }
   //start
-  const appendFileTest = (_ : any) => {
+  const appendFileTest = (_) => {
     const fileManager = uni.getFileSystemManager()
     fileManager.appendFile({
       filePath: `${data.basePath}${data.writeFile}`,
       data: data.appendFileContent,
       encoding: data.writeFileEncoding,
-      success: (res : FileManagerSuccessResult) => {
+      success: (res) => {
         if (data.logAble) {
           data.log += 'appendFileTest success:' + JSON.stringify(res) + '\n\n'
         }
         console.log('success', res)
       },
-      fail: (res : IUniError) => {
+      fail: (res) => {
         if (data.logAble) {
           data.log += 'appendFileTest fail:' + JSON.stringify(res) + '\n\n'
         }
@@ -700,7 +644,7 @@
         data.lastFailError = new UniError(res.errSubject, res.errCode, res.errMsg)
 
       },
-      complete: (res : any) => {
+      complete: (res) => {
         data.done = true
         console.log("complete")
         if (res instanceof UniError) {
@@ -708,9 +652,9 @@
         }
 
       }
-    } as AppendFileOptions)
+    })
   }
-  const writeFileSyncTest = (_ : any) => {
+  const writeFileSyncTest = (_) => {
     try {
       const fileManager = uni.getFileSystemManager()
       fileManager.writeFileSync(`${data.basePath}${data.writeFile}`, data.writeFileContent, data.writeFileEncoding)
@@ -849,7 +793,7 @@
       data.done = true
     }
   }
-  const appendFileSyncTest = (_ : any) => {
+  const appendFileSyncTest = (_) => {
     const fileManager = uni.getFileSystemManager()
     try {
       fileManager.appendFileSync(
@@ -865,12 +809,12 @@
     }
   }
 
-  const saveFileTest = (_ : any) => {
+  const saveFileTest = (_) => {
     const fileManager = uni.getFileSystemManager()
     writeFileSyncTest("")
     fileManager.saveFile({
       tempFilePath: `${data.basePath}${data.temFile}`,
-      success: (res : SaveFileSuccessResult) => {
+      success: (res) => {
         if (data.logAble) {
           data.log += 'saveFileTest success:' + JSON.stringify(res) + '\n\n'
         }
@@ -878,7 +822,7 @@
         data.saveFileRet = res.savedFilePath
         data.done = true
       },
-      fail: (res : IUniError) => {
+      fail: (res) => {
         if (data.logAble) {
           data.log += 'saveFileTest fail:' + JSON.stringify(res) + '\n\n'
         }
@@ -890,16 +834,16 @@
       complete: (_) => {
         data.done = true
       }
-    } as SaveFileOptions)
+    })
   }
 
-  const saveFileAndReadFileTest = (_ : any) => {
+  const saveFileAndReadFileTest = (_) => {
     const fileManager = uni.getFileSystemManager()
     writeFileSyncTest("")
 
     fileManager.saveFile({
       tempFilePath: `${data.basePath}${data.temFile}`,
-      success: (res : SaveFileSuccessResult) => {
+      success: (res) => {
         if (data.logAble) {
           data.log += 'saveFileTest success:' + JSON.stringify(res) + '\n\n'
         }
@@ -920,7 +864,7 @@
 
       },
 
-      fail: (res : IUniError) => {
+      fail: (res) => {
         if (data.logAble) {
           data.log += 'saveFileTest fail:' + JSON.stringify(res) + '\n\n'
         }
@@ -932,10 +876,10 @@
       complete: (_) => {
         data.done = true
       }
-    } as SaveFileOptions)
+    })
   }
 
-  const saveFileTest1 = (_ : any) => {
+  const saveFileTest1 = (_) => {
     const fileManager = uni.getFileSystemManager()
     writeFileSyncTest("")
     fileManager.access({
@@ -949,7 +893,7 @@
         fileManager.saveFile({
           tempFilePath: `${data.basePath}${data.temFile}`,
           filePath: `${data.basePath}local/1.txt`,
-          success: (res : SaveFileSuccessResult) => {
+          success: (res) => {
             if (data.logAble) {
               data.log += 'saveFileTest success:' + JSON.stringify(res) + '\n\n'
             }
@@ -957,7 +901,7 @@
             data.saveFileRet = res.savedFilePath
             data.done = true
           },
-          fail: (res : IUniError) => {
+          fail: (res) => {
             if (data.logAble) {
               data.log += 'saveFileTest fail:' + JSON.stringify(res) + '\n\n'
             }
@@ -969,13 +913,13 @@
           complete: (_) => {
             data.done = true
           }
-        } as SaveFileOptions)
+        })
       },
       fail: () => {
         fileManager.saveFile({
           tempFilePath: `${data.basePath}${data.temFile}`,
           filePath: `${data.basePath}local/1.txt`,
-          success: (res : SaveFileSuccessResult) => {
+          success: (res) => {
             if (data.logAble) {
               data.log += 'saveFileTest success:' + JSON.stringify(res) + '\n\n'
             }
@@ -983,7 +927,7 @@
             data.saveFileRet = res.savedFilePath
             data.done = true
           },
-          fail: (res : IUniError) => {
+          fail: (res) => {
             if (data.logAble) {
               data.log += 'saveFileTest fail:' + JSON.stringify(res) + '\n\n'
             }
@@ -995,11 +939,11 @@
           complete: (_) => {
             data.done = true
           }
-        } as SaveFileOptions)
+        })
       }
     })
   }
-  const saveFileTest2 = (_ : any) => {
+  const saveFileTest2 = (_) => {
     const fileManager = uni.getFileSystemManager()
     writeFileSyncTest("")
     fileManager.access({
@@ -1013,7 +957,7 @@
         fileManager.saveFile({
           tempFilePath: `${data.basePath}${data.temFile}`,
           filePath: `${data.basePath}local`,
-          success: (res : SaveFileSuccessResult) => {
+          success: (res) => {
             if (data.logAble) {
               data.log += 'saveFileTest success:' + JSON.stringify(res) + '\n\n'
             }
@@ -1021,7 +965,7 @@
             data.saveFileRet = res.savedFilePath
             data.done = true
           },
-          fail: (res : IUniError) => {
+          fail: (res) => {
             if (data.logAble) {
               data.log += 'saveFileTest fail:' + JSON.stringify(res) + '\n\n'
             }
@@ -1033,11 +977,11 @@
           complete: (_) => {
             data.done = true
           }
-        } as SaveFileOptions)
+        })
       }
     })
   }
-  const saveFileTest3 = (_ : any) => {
+  const saveFileTest3 = (_) => {
     const fileManager = uni.getFileSystemManager()
     writeFileSyncTest("")
     fileManager.access({
@@ -1052,7 +996,7 @@
         fileManager.saveFile({
           tempFilePath: `${data.basePath}${data.temFile}`,
           filePath: `${data.basePath}local/`,
-          success: (res : SaveFileSuccessResult) => {
+          success: (res) => {
             if (data.logAble) {
               data.log += 'saveFileTest success:' + JSON.stringify(res) + '\n\n'
             }
@@ -1060,7 +1004,7 @@
             data.saveFileRet = res.savedFilePath
             data.done = true
           },
-          fail: (res : IUniError) => {
+          fail: (res) => {
             if (data.logAble) {
               data.log += 'saveFileTest fail:' + JSON.stringify(res) + '\n\n'
             }
@@ -1071,11 +1015,11 @@
           complete: (_) => {
             data.done = true
           }
-        } as SaveFileOptions)
+        })
       }
     })
   }
-  const saveFileSyncTest = (_ : any) => {
+  const saveFileSyncTest = (_) => {
     const fileManager = uni.getFileSystemManager()
     writeFileSyncTest("")
     try {
@@ -1090,7 +1034,7 @@
       data.done = true
     }
   }
-  const unzipFileTest = (_ : any) => {
+  const unzipFileTest = (_) => {
     const fileManager = uni.getFileSystemManager()
     try {
       fileManager.mkdirSync(`${data.basePath}${data.targetZip}`, true)
@@ -1100,13 +1044,13 @@
     fileManager.unzip({
       zipFilePath: '/static/filemanager/to.zip',
       targetPath: `${data.basePath}${data.targetZip}`,
-      success: (res : FileManagerSuccessResult) => {
+      success: (res) => {
         if (data.logAble) {
           data.log += 'unzipFileTest success:' + JSON.stringify(res) + '\n\n'
         }
         console.log('success', res)
       },
-      fail: (res : IUniError) => {
+      fail: (res) => {
         if (data.logAble) {
           data.log += 'unzipFileTest fail:' + JSON.stringify(res) + '\n\n'
         }
@@ -1117,13 +1061,13 @@
       complete: (_) => {
         data.done = true
       }
-    } as UnzipFileOptions)
+    })
   }
 
   const getSavedFileListTest = () => {
     const fileManager = uni.getFileSystemManager()
     fileManager.getSavedFileList({
-      success: (res : GetSavedFileListResult) => {
+      success: (res) => {
         if (data.logAble) {
           data.log += 'getSavedFileListTest success:' + JSON.stringify(res) + '\n\n'
         }
@@ -1131,7 +1075,7 @@
         data.fileListSuccess = res.fileList
         data.getSavedFileListRet = "getSavedFileList:ok"
       },
-      fail: (res : IUniError) => {
+      fail: (res) => {
         if (data.logAble) {
           data.log += 'getSavedFileListTest fail:' + JSON.stringify(res) + '\n\n'
         }
@@ -1140,29 +1084,29 @@
 
         data.getSavedFileListRet = JSON.stringify(res)
       },
-      complete: (res : any) => {
+      complete: (res) => {
         console.log("complete", res)
         data.done = true
         if (res instanceof UniError) {
           data.lastCompleteError = res
         } else {
-          data.fileListComplete = (res as GetSavedFileListResult).fileList
+          data.fileListComplete = (res).fileList
         }
       }
-    } as GetSavedFileListOptions)
+    })
   }
   const truncateFileTest = () => {
     const fileManager = uni.getFileSystemManager()
     fileManager.truncate({
       filePath: `${data.basePath}${data.writeFile}`,
       length: 6,
-      success: (res : FileManagerSuccessResult) => {
+      success: (res) => {
         if (data.logAble) {
           data.log += 'truncateFileTest success:' + JSON.stringify(res) + '\n\n'
         }
         console.log("success", res)
       },
-      fail: (res : IUniError) => {
+      fail: (res) => {
         if (data.logAble) {
           data.log += 'truncateFileTest fail:' + JSON.stringify(res) + '\n\n'
         }
@@ -1170,14 +1114,14 @@
         data.lastFailError = new UniError(res.errSubject, res.errCode, res.errMsg)
 
       },
-      complete: (res : any) => {
+      complete: (res) => {
         console.log("complete", res)
         data.done = true
         if (res instanceof UniError) {
           data.lastCompleteError = res
         }
       }
-    } as TruncateFileOptions)
+    })
   }
   const truncateFileSyncTest = () => {
     const fileManager = uni.getFileSystemManager()
@@ -1196,13 +1140,13 @@
     fileManager.readCompressedFile({
       filePath: '/static/filemanager/1.txt.br',
       compressionAlgorithm: "br",
-      success: (res : ReadCompressedFileResult) => {
+      success: (res) => {
         if (data.logAble) {
           data.log += 'readCompressedFileTest success:' + JSON.stringify(res) + '\n\n'
         }
         console.log("success", res)
       },
-      fail: (res : IUniError) => {
+      fail: (res) => {
         if (data.logAble) {
           data.log += 'readCompressedFileTest fail:' + JSON.stringify(res) + '\n\n'
         }
@@ -1213,7 +1157,7 @@
       complete: (_) => {
         data.done = true
       }
-    } as ReadCompressedFileOptions)
+    })
   }
   const readCompressedFileSyncTest = () => {
     console.log('readCompressedFileSyncTest')
@@ -1239,14 +1183,14 @@
     const fileManager = uni.getFileSystemManager()
     fileManager.removeSavedFile({
       filePath: `${data.basePath}${data.writeFile}`,
-      success: (res : FileManagerSuccessResult) => {
+      success: (res) => {
         if (data.logAble) {
           data.log += 'removeSavedFileTest success:' + JSON.stringify(res) + '\n\n'
         }
         data.removeSavedFileRet = res.errMsg
         console.log("removeSavedFileTest success", res)
       },
-      fail: (res : IUniError) => {
+      fail: (res) => {
         if (data.logAble) {
           data.log += 'removeSavedFileTest fail:' + JSON.stringify(res) + '\n\n'
         }
@@ -1255,10 +1199,10 @@
       complete: (_) => {
         data.done = true
       }
-    } as RemoveSavedFileOptions)
+    })
   }
 
-  const statFileInfoSyncTest = (_ : any) => {
+  const statFileInfoSyncTest = (_) => {
     const fileManager = uni.getFileSystemManager()
     try {
       let res = fileManager.statSync(
@@ -1283,14 +1227,14 @@
     fileManager.open({
       filePath: `${data.basePath}${data.readFile}`,
       flag: "a",
-      success: (res : OpenFileSuccessResult) => {
+      success: (res) => {
         if (data.logAble) {
           data.log += 'openFileTest success:' + JSON.stringify(res) + '\n\n'
         }
         console.log("success", res)
         data.fd = res.fd
       },
-      fail: (res : IUniError) => {
+      fail: (res) => {
         if (data.logAble) {
           data.log += 'openFileTest fail:' + JSON.stringify(res) + '\n\n'
         }
@@ -1301,15 +1245,15 @@
       complete: (_) => {
         data.done = true
       }
-    } as OpenFileOptions)
+    })
   }
-  const openFileSyncTest = (param : string, isTest : boolean) : string => {
+  const openFileSyncTest = (param, isTest) => {
     const fileManager = uni.getFileSystemManager()
     try {
       let fd = fileManager.openSync({
         filePath: `${data.basePath}${data.readFile}`,
         flag: param,
-      } as OpenFileSyncOptions)
+      })
       if (data.logAble && isTest) {
         data.log += 'openFileSyncTest success:' + fd + '\n\n'
       }
@@ -1335,7 +1279,7 @@
       console.log('closeSync')
       fileManager.closeSync({
         fd: openFileSyncTest('r', false)
-      } as CloseSyncOptions)
+      })
       if (data.logAble) {
         data.log += 'closeSyncTest success:' + '\n\n'
       }
@@ -1353,14 +1297,14 @@
     const fileManager = uni.getFileSystemManager()
     fileManager.close({
       fd: openFileSyncTest('r', false),
-      success: (res : FileManagerSuccessResult) => {
+      success: (res) => {
         if (data.logAble) {
           data.log += 'closeTest success:' + JSON.stringify(res) + '\n\n'
         }
         data.closeFileRet = res.errMsg
         console.log("success", res)
       },
-      fail: (res : IUniError) => {
+      fail: (res) => {
         if (data.logAble) {
           data.log += 'closeTest fail:' + JSON.stringify(res) + '\n\n'
         }
@@ -1372,7 +1316,7 @@
         data.done = true
       }
 
-    } as CloseOptions)
+    })
   }
   const writeTest = () => {
     const fileManager = uni.getFileSystemManager()
@@ -1386,7 +1330,7 @@
       fd: openFileSyncTest('w+', false),
       data: data.writeData,
       encoding: "utf-8",
-      success: (res : WriteResult) => {
+      success: (res) => {
         if (data.logAble) {
           data.log += 'writeTest success:' + JSON.stringify(res) + '\n\n'
         }
@@ -1394,7 +1338,7 @@
         data.bytesWritten = res.bytesWritten
         data.lastFailError = new UniError('uni-fileSystemManager', 0, 'writeTest success:' + JSON.stringify(res))
       },
-      fail: (res : IUniError) => {
+      fail: (res) => {
         if (data.logAble) {
           data.log += 'writeTest fail:' + JSON.stringify(res) + '\n\n'
         }
@@ -1406,7 +1350,7 @@
         data.done = true
       }
 
-    } as WriteOptions)
+    })
   }
   const writeSyncTest = () => {
     const fileManager = uni.getFileSystemManager()
@@ -1418,7 +1362,7 @@
     fileManager.open({
       filePath: `${data.basePath}${data.readFile}`,
       flag: "r+",
-      success: (res : OpenFileSuccessResult) => {
+      success: (res) => {
         console.log("success", res)
         if (res.fd.length <= 0) {
           data.done = true
@@ -1429,7 +1373,7 @@
             fd: res.fd,
             data: data.writeData,
             encoding: "utf-8"
-          } as WriteSyncOptions)
+          })
           if (data.logAble) {
             data.log += 'writeSyncTest success:' + JSON.stringify(ret) + '\n\n'
           }
@@ -1444,7 +1388,7 @@
           data.done = true
         }
       },
-      fail: (res : IUniError) => {
+      fail: (res) => {
         if (data.logAble) {
           data.log += 'openFileTest fail:' + JSON.stringify(res) + '\n\n'
         }
@@ -1453,14 +1397,14 @@
 
         data.done = true
       }
-    } as OpenFileOptions)
+    })
 
   }
   const fstatTest = () => {
     const fileManager = uni.getFileSystemManager()
     fileManager.fstat({
       fd: openFileSyncTest('r', false),
-      success: (res : FStatSuccessResult) => {
+      success: (res) => {
         if (data.logAble) {
           data.log += 'fstatTest success:' + JSON.stringify(res) + '\n\n'
         }
@@ -1468,7 +1412,7 @@
         data.fstat = res.stats
         data.fstatSize = res.stats.size
       },
-      fail: (res : IUniError) => {
+      fail: (res) => {
         if (data.logAble) {
           data.log += 'fstatTest fail:' + JSON.stringify(res) + '\n\n'
         }
@@ -1480,7 +1424,7 @@
         data.done = true
       }
 
-    } as FStatOptions)
+    })
   }
   const fstatSyncTest = () => {
     const fileManager = uni.getFileSystemManager()
@@ -1488,7 +1432,7 @@
       let stat =
         fileManager.fstatSync({
           fd: openFileSyncTest('r', false),
-        } as FStatSyncOptions)
+        })
       if (data.logAble) {
         data.log += 'fstatSyncTest success:' + JSON.stringify(stat) + '\n\n'
       }
@@ -1507,13 +1451,13 @@
     fileManager.ftruncate({
       fd: openFileSyncTest('r+', false),
       length: 6,
-      success: (res : FileManagerSuccessResult) => {
+      success: (res) => {
         if (data.logAble) {
           data.log += 'ftruncateFileTest success:' + JSON.stringify(res) + '\n\n'
         }
         data.ftruncateRet = res.errMsg
       },
-      fail: (res : IUniError) => {
+      fail: (res) => {
         if (data.logAble) {
           data.log += 'ftruncateFileTest fail:' + JSON.stringify(res) + '\n\n'
         }
@@ -1521,14 +1465,14 @@
         data.lastFailError = new UniError(res.errSubject, res.errCode, res.errMsg)
 
       },
-      complete: (res : any) => {
+      complete: (res) => {
         console.log("complete", res)
         data.done = true
         if (res instanceof UniError) {
           data.lastCompleteError = res
         }
       }
-    } as FTruncateFileOptions)
+    })
   }
   const ftruncateFileSyncTest = () => {
     const fileManager = uni.getFileSystemManager()
@@ -1536,7 +1480,7 @@
       fileManager.ftruncateSync({
         fd: openFileSyncTest('r+', false),
         length: 4
-      } as FTruncateFileSyncOptions)
+      })
       if (data.logAble) {
         data.log += 'ftruncateFileSyncTest success:' + '\n\n'
       }
@@ -1554,13 +1498,13 @@
     fileManager.readZipEntry({
       filePath: '/static/filemanager/to.zip',
       encoding: 'utf-8',
-      success: (res : EntriesResult) => {
+      success: (res) => {
         if (data.logAble) {
           data.log += 'readZipEntry success:size=' + res.result + '\n\n'
         }
         console.log("success", res)
       },
-      fail: (res : IUniError) => {
+      fail: (res) => {
         if (data.logAble) {
           data.log += 'readZipEntry fail:' + JSON.stringify(res) + '\n\n'
         }
@@ -1568,7 +1512,7 @@
         data.lastFailError = new UniError(res.errSubject, res.errCode, res.errMsg)
 
       }
-    } as ReadZipEntryOptions)
+    })
   }
 
   const testReadFileBuffer = () => {
@@ -1583,7 +1527,7 @@
         // for (let i = 0; i < uint8Array.length; i++) {
         // 	console.log(`Byte ${i}: ${uint8Array[i]}`);
         // }
-        let float64 = new Float64Array(res.data as ArrayBuffer)
+        let float64 = new Float64Array(res.data)
         if (data.logAble) {
           for (let i = 0; i < float64.length; i++) {
             if (data.logAble) {
@@ -1601,14 +1545,14 @@
         data.lastFailError = new UniError(res.errSubject, res.errCode, res.errMsg)
         console.error(res)
       },
-      complete: (res : any) => {
+      complete: (res) => {
         console.log("complete", res)
         data.done = true
         if (res instanceof UniError) {
           data.lastCompleteError = res
         }
       }
-    } as ReadFileOptions)
+    })
   }
 
   const testWriteReadFileBuffer = () => {
@@ -1639,10 +1583,10 @@
         console.error(res)
         data.done = true
       },
-      complete: (_ : any) => {
+      complete: (_) => {
 
       }
-    } as WriteFileOptions)
+    })
   }
 
   const testReadFileSyncBuffer = () => {
@@ -1650,7 +1594,7 @@
       const fs = uni.getFileSystemManager()
       let res = fs.readFileSync(`${uni.env.USER_DATA_PATH}/hello.txt`, null)
       console.log(res)
-      let float64 = new Float64Array(res as ArrayBuffer)
+      let float64 = new Float64Array(res)
       for (let i = 0; i < float64.length; i++) {
         if (data.logAble) {
           data.log += 'testReadFileSyncBuffer success:' + `Byte ${i}: ${float64[i]}` + '\n\n'
@@ -1708,7 +1652,7 @@
       offset: 8,
       data: buffer,
       position: 10,
-      success: (res : WriteResult) => {
+      success: (res) => {
         console.log("success", res)
 
         const ab = new ArrayBuffer(24)
@@ -1717,7 +1661,7 @@
           fd: openFileSyncTest('a+', false),
           length: 8,
           position: 10,
-          success: (res : ReadSuccessCallbackResult) => {
+          success: (res) => {
             console.log(res)
             let value = new Float64Array(res.arrayBuffer)
             for (let i = 0; i < value.length; i++) {
@@ -1736,16 +1680,16 @@
               data.lastCompleteError = res
             }
           },
-          complete: (res : any) => {
+          complete: (res) => {
             console.log("complete", res)
             data.done = true
             if (res instanceof UniError) {
               data.lastCompleteError = res
             }
           }
-        } as ReadOption)
+        })
       },
-      fail: (res : IUniError) => {
+      fail: (res) => {
         data.done = true
         if (res instanceof UniError) {
           data.lastCompleteError = res
@@ -1755,7 +1699,7 @@
 
       }
 
-    } as WriteOptions)
+    })
   }
   const testWriteReadSyncBuffer = () => {
     const fileManager = uni.getFileSystemManager()
@@ -1777,7 +1721,7 @@
         offset: 8,
         position: 10,
         encoding: "utf-8"
-      } as WriteSyncOptions)
+      })
       console.log("success", ret)
 
       const ab = new ArrayBuffer(24)
@@ -1787,7 +1731,7 @@
         length: 8,
         offset: 8,
         position: 10
-      } as ReadSyncOption)
+      })
       console.log(res)
       let value = new Float64Array(res.arrayBuffer)
       for (let i = 0; i < value.length; i++) {
@@ -1814,12 +1758,12 @@
       float64[1] = 1.2222222
       float64[2] = 1.33
       let ret = fs.writeSync({
-        fd: fs.openSync({ filePath: `${uni.env.USER_DATA_PATH}/hello.txt`, flag: 'w+' } as OpenFileSyncOptions),
+        fd: fs.openSync({ filePath: `${uni.env.USER_DATA_PATH}/hello.txt`, flag: 'w+' }),
         data: buffer,
         length: 16,
         offset: 8,
         position: 10
-      } as WriteSyncOptions)
+      })
       console.log(ret)
 
 
@@ -1834,12 +1778,12 @@
         fd: fs.openSync({
           filePath: `${uni.env.USER_DATA_PATH}/hello.txt`,
           flag: 'a+',
-        } as OpenFileSyncOptions),
+        }),
         arrayBuffer: ab,
         length: 24,
         position: 10,
         offset: 8
-      } as ReadSyncOption)
+      })
       console.log(readResult)
       float64 = new Float64Array(readResult.arrayBuffer)
 
@@ -1870,12 +1814,12 @@
       float64[1] = 1.2222222
       float64[2] = 1.33
       let ret = fs.writeSync({
-        fd: fs.openSync({ filePath: `${uni.env.USER_DATA_PATH}/hello.txt`, flag: 'w+' } as OpenFileSyncOptions),
+        fd: fs.openSync({ filePath: `${uni.env.USER_DATA_PATH}/hello.txt`, flag: 'w+' }),
         data: buffer,
         length: 16,
         offset: 8,
         position: 10
-      } as WriteSyncOptions)
+      })
       console.log(ret)
 
       buffer = new ArrayBuffer(16)
@@ -1893,12 +1837,12 @@
             fd: fs.openSync({
               filePath: `${uni.env.USER_DATA_PATH}/hello.txt`,
               flag: 'a+',
-            } as OpenFileSyncOptions),
+            }),
             arrayBuffer: ab,
             length: 24,
             position: 10,
             offset: 8
-          } as ReadSyncOption)
+          })
           console.log(readResult)
           float64 = new Float64Array(readResult.arrayBuffer)
 
@@ -1917,7 +1861,7 @@
         complete: (_) => {
           data.done = true
         }
-      } as AppendFileOptions)
+      })
 
     } catch (e) {
       data.done = true
@@ -1928,7 +1872,7 @@
     }
   }
   // #ifdef APP
-  const testReadFileEncoding = (encoding : string) => {
+  const testReadFileEncoding = (encoding) => {
     console.log('testEncoding', encoding)
     uni.chooseImage({
       count: 1,
@@ -1941,7 +1885,7 @@
           filePath: e.tempFilePaths[0],
           encoding: encoding,
           success: (res) => {
-            console.log('success:', (res.data as string).length)
+            console.log('success:', (res.data).length)
           }
         })
       }
@@ -1958,13 +1902,13 @@
         uni.getFileSystemManager().readFile({
           filePath: e.tempFilePaths[0],
           success: (res) => {
-            console.log('success:', (res.data as ArrayBuffer).byteLength)
+            console.log('success:', (res.data).byteLength)
           }
         })
       }
     })
   }
-  const testReadFileSyncEncoding = (encoding : string) => {
+  const testReadFileSyncEncoding = (encoding) => {
     console.log('testEncoding', encoding)
     uni.chooseImage({
       count: 1,
@@ -1975,7 +1919,7 @@
         console.log(e.tempFilePaths[0])
         try {
           let res = uni.getFileSystemManager().readFileSync(e.tempFilePaths[0], encoding)
-          console.log('success:', (res as string).length)
+          console.log('success:', (res).length)
         } catch (e) {
           console.log(e)
         }
@@ -1992,7 +1936,7 @@
         console.log(e.tempFilePaths[0])
         try {
           let res = uni.getFileSystemManager().readFileSync(e.tempFilePaths[0], null)
-          console.log('success:', (res as ArrayBuffer).byteLength)
+          console.log('success:', (res).byteLength)
         } catch (e) {
           console.log(e)
         }
@@ -2046,7 +1990,7 @@
     })
   }
 
-  const getFileInfoByContent = (event : UniPointerEvent) => {
+  const getFileInfoByContent = (event) => {
     uni.chooseFile({
       count: 1,
       success(e) {
@@ -2065,11 +2009,11 @@
     try {
       uni.getFileSystemManager().mkdirSync(`${data.basePath}b/`,true)
       uni.getFileSystemManager().writeFileSync(`${data.basePath}b/t.txt`, "aaa", "utf-8")
-    } catch(e:Error){}
+    } catch(e){}
     uni.getFileSystemManager().open({
     	filePath : `${data.basePath}b/t.txt`,
     	flag : "a+",
-    	success : (res: OpenFileSuccessResult) => {
+      success : (res) => {
     		uni.getFileSystemManager().write({
     			fd : res.fd,
     			data : "appended",
@@ -2090,11 +2034,11 @@
     try {
       uni.getFileSystemManager().mkdirSync(`${data.basePath}b/`,true)
       uni.getFileSystemManager().writeFileSync(`${data.basePath}b/t.txt`, "aaa", "utf-8")
-    } catch(e:Error){}
+    } catch(e){}
     uni.getFileSystemManager().open({
     	filePath : `${data.basePath}b/t.txt`,
     	flag : "a+",
-    	success : (res: OpenFileSuccessResult) => {
+      success : (res) => {
     		uni.getFileSystemManager().write({
     			fd : res.fd,
     			data : "appended long strings.appended long strings.appended long strings.appended long strings.appended long strings.",

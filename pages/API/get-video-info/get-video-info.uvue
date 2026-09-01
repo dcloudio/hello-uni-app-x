@@ -32,10 +32,7 @@
   <!-- #endif -->
 </template>
 
-<script setup lang="ts">
-  type TestStateType = {
-    videoInfoForTest: UTSJSONObject | null
-  }
+<script setup lang="js">
 
   const title = ref("getVideoInfo")
   const relativeVideoPath = ref("/static/test-video/10second-demo.mp4")
@@ -46,12 +43,12 @@
   const absoluteCoverImagePath = ref("")
   // 自动化测试
   const testState = reactive({
-    videoInfoForTest: null as UTSJSONObject | null
-  } as TestStateType)
+    videoInfoForTest: null
+  })
   const needLoadOnReady = ref(true)
 
   // #ifdef APP-ANDROID
-  onLoad((event : OnLoadOptions)=>{
+  onLoad((event)=>{
     needLoadOnReady.value = (event["is_debug"] ?? "1") == "1";
   })
   // #endif
@@ -67,7 +64,7 @@
         // #ifdef APP-ANDROID || APP-IOS
         relativeVideoInfo.value = relativeVideoInfo.value + `\n视频字节大小: ${res.byteSize}B\n视频首帧图片路径: ${res.thumbTempFilePath}`
         if(res.thumbTempFilePath != null) {
-        relativeCoverImagePath.value = res.thumbTempFilePath!;
+        relativeCoverImagePath.value = res.thumbTempFilePath;
         }
         // #endif
 
@@ -96,7 +93,7 @@
             // #ifdef APP-ANDROID || APP-IOS
             absoluteVideoInfo.value = absoluteVideoInfo.value + `\n视频字节大小: ${_res.byteSize}B\n视频首帧图片路径: ${_res.thumbTempFilePath}`
             if(_res.thumbTempFilePath != null) {
-            absoluteCoverImagePath.value = _res.thumbTempFilePath!
+            absoluteCoverImagePath.value = _res.thumbTempFilePath
             }
             // #endif
           },

@@ -34,7 +34,7 @@
   <!-- #endif -->
 </template>
 
-<script setup lang="ts">
+<script setup lang="js">
   /**
    * @description: 支持新闻详情内容展示，并兼容宽屏分栏预览和窄屏独立详情页两种使用方式。
    * @logic: 页面接收新闻封面、标题、详情内容或文章 ID，优先复用预加载内容；无预加载内容时再请求接口拉取详情正文。
@@ -57,20 +57,20 @@
   // 标记是否已经用过firstDetailContent
   const usedContent = ref(false)
   const btCover = ref("")
-  function safeDecodeURIComponent(value: string): string {
+  function safeDecodeURIComponent(value) {
     try {
-      return decodeURIComponent(value)!
+      return decodeURIComponent(value)
     } catch (e) {
       return value
     }
   }
   // 部分平台 navigateTo 不会自动解码 query 参数，统一解码
-  const title = computed(() : string => safeDecodeURIComponent(props.title ?? ''))
-  const cover = computed(() : string => safeDecodeURIComponent(props.cover ?? ''))
-  const shareKey = computed(() : string => safeDecodeURIComponent(props.shareKey ?? ''))
+  const title = computed(() => safeDecodeURIComponent(props.title ?? ''))
+  const cover = computed(() => safeDecodeURIComponent(props.cover ?? ''))
+  const shareKey = computed(() => safeDecodeURIComponent(props.shareKey ?? ''))
 
   // #ifdef APP
-  function processHtmlContent(content: string, color: string): string {
+  function processHtmlContent(content, color) {
     // 先给已有 style 的 <p> 追加 color
     content = content.replace(
       new RegExp('(<p[^>]*style=")([^"]*)"', 'g'),
@@ -120,20 +120,20 @@
   }
   // #endif
 
-  function setHtmlContent(content: string) {
+  function setHtmlContent(content) {
     htmlNodes.value = content
     // #ifdef APP
     darkHtmlNodes.value = processHtmlContent(content, '#ffffff')
     // #endif
   }
 
-  function getDetail(post_id: string) {
+  function getDetail(post_id) {
     uni.request({
       url: 'https://unidemo.dcloud.net.cn/api/news/36kr/' + post_id,
       success: (data) => {
         if (data.statusCode == 200) {
-          const result = data.data as UTSJSONObject
-          let content = result["content"] as string
+          const result = data.data
+          let content = result["content"]
           setHtmlContent(content)
         }
       },
@@ -144,7 +144,7 @@
   }
 
   // 监听post_id变化，当id变化时加载数据
-  watch(():string => props.post_id, (newVal:string) => {
+  watch(() => props.post_id, (newVal) => {
     if (newVal != '') {
       // 优先用传入的预载详情内容（只在第一个新闻时有值）
       if (props.firstDetailContent !== '') {
@@ -159,7 +159,7 @@
   }, { immediate: true, deep: true })
 
   // 只有没用过firstDetailContent时才赋值，防止重复
-  watch(():string => props.firstDetailContent, (newVal:string) => {
+  watch(() => props.firstDetailContent, (newVal) => {
     if (!usedContent.value && newVal !== '') {
       let content = newVal
       setHtmlContent(content)

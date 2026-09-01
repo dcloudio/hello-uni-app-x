@@ -30,16 +30,16 @@
   </scroll-view>
 </template>
 
-<script setup lang="ts">
+<script setup lang="js">
   import { createTestWorker, sendTestMessage, terminateTestWorker } from "@/uni_modules/uts-worker-plugin"
 
   const created_boolean = ref(false)
   const workerStatus = ref('none')
-  const logs = ref([] as Array<UTSJSONObject>)
+  const logs = ref([])
   const inputValue = ref('1')
   const taskResult = ref('')
 
-  const statusText = computed((): string => {
+  const statusText = computed(() => {
     switch(workerStatus.value) {
       case 'none': return '未创建';
       case 'created': return '已创建';
@@ -48,14 +48,14 @@
     }
   })
 
-  function addLog(message: string, type: string = 'info') {
+  function addLog(message, type = 'info') {
     const now = new Date();
     const timeStr = `${now.getHours().toString().padStart(2, '0')}:${now.getMinutes().toString().padStart(2, '0')}:${now.getSeconds().toString().padStart(2, '0')}`;
     const logItem = {
       message: `[${timeStr}] ${message}`,
       type: type,
       time: timeStr
-    } as UTSJSONObject;
+    };
     logs.value.unshift(logItem);
     if (logs.value.length > 50) {
       logs.value = logs.value.slice(0, 50);
@@ -63,7 +63,7 @@
   }
 
   function create() {
-    createTestWorker((message: string) => {
+    createTestWorker((message) => {
       taskResult.value = message
       inputValue.value = message
       addLog(`收到Worker返回: ${message}`, 'receive')
@@ -97,7 +97,7 @@
     inputValue.value = '1'
   }
 
-  function test_taskResult(): string {
+  function test_taskResult() {
     return taskResult.value
   }
 

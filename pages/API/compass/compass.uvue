@@ -43,18 +43,9 @@
 	<!-- #endif -->
 </template>
 
-<script setup lang="ts">
-	type DisplayItem = {
-		label : string
-		value : string
-	}
+<script setup lang="js">
 
-	type PageCompassAccuracy = number | string | null
 
-	type LogItem = {
-		id : number
-		text : string
-	}
 
 	const statusText = ref('未启动')
 	const direction = ref(0)
@@ -65,10 +56,10 @@
 	const lastAction = ref('等待调用')
 	const lastStatus = ref('未执行')
 	const lastPayload = ref('请先绑定监听并开始采集')
-	const logItems = ref<Array<LogItem>>([])
+	const logItems = ref([])
 	const logId = ref(0)
 	
-	const infoItems = computed(() : Array<DisplayItem> => {
+	const infoItems = computed(() => {
 		return [
 			{ label: '监听状态', value: statusText.value },
 			{ label: '主监听', value: primaryBound.value ? '已绑定' : '未绑定' },
@@ -80,9 +71,9 @@
 		]
 	})
 
-	function pushLog(line : string) : void {
+	function pushLog(line) {
 		logId.value = logId.value + 1
-		const item : LogItem = {
+		const item = {
 			id: logId.value,
 			text: line
 		}
@@ -92,18 +83,18 @@
 		}
 	}
 
-	function updateResult(action : string, status : string, payload : string) : void {
+	function updateResult(action, status, payload) {
 		lastAction.value = action
 		lastStatus.value = status
 		lastPayload.value = payload
 		pushLog(`${action} -> ${status}`)
 	}
 
-	function formatDirection(value : number) : string {
+	function formatDirection(value) {
 		return value.toFixed(1)
 	}
 
-	function formatAccuracy(value : PageCompassAccuracy) : string {
+	function formatAccuracy(value) {
 		if (value == null) {
 			return 'null'
 		}
@@ -113,7 +104,7 @@
 		return value
 	}
 
-	function resolveDirectionText(value : number) : string {
+	function resolveDirectionText(value) {
 		if (value >= 337.5 || value < 22.5) {
 			return '北'
 		}
@@ -138,38 +129,38 @@
 		return '西北'
 	}
 
-	const compassStyle = computed(() : string => {
+	const compassStyle = computed(() => {
 		return `transform: rotate(${-direction.value}deg);`
 	})
 
-	const degreeText = computed(() : string => {
+	const degreeText = computed(() => {
 		return `${formatDirection(direction.value)}°`
 	})
 
-	const primaryListener : OnCompassChangeCallback = (result : OnCompassChangeCallbackResult) => {
+	const primaryListener = (result) => {
 		direction.value = result.direction
 		directionText.value = resolveDirectionText(result.direction)
 		accuracyText.value = formatAccuracy(result.accuracy != null ? result.accuracy : null)
 		statusText.value = '监听中'
 	}
 
-	const secondaryListener : OnCompassChangeCallback = (result : OnCompassChangeCallbackResult) => {
+	const secondaryListener = (result) => {
 		pushLog(`额外监听 -> ${formatDirection(result.direction)}° / accuracy ${formatAccuracy(result.accuracy != null ? result.accuracy : null)}`)
 	}
 
-	function ensurePrimaryBound() : void {
+	function ensurePrimaryBound() {
 		if (!primaryBound.value) {
 			uni.onCompassChange(primaryListener)
 			primaryBound.value = true
 		}
 	}
 
-	function bindPrimaryListener() : void {
+	function bindPrimaryListener() {
 		ensurePrimaryBound()
 		updateResult('onCompassChange(primary)', '已绑定', '主监听已注册')
 	}
 
-	function bindSecondaryListener() : void {
+	function bindSecondaryListener() {
 		if (!secondaryBound.value) {
 			uni.onCompassChange(secondaryListener)
 			secondaryBound.value = true
@@ -177,24 +168,24 @@
 		updateResult('onCompassChange(extra)', '已绑定', '额外监听已注册')
 	}
 
-	function removePrimaryListener() : void {
+	function removePrimaryListener() {
 		uni.offCompassChange(primaryListener)
 		primaryBound.value = false
 		updateResult('offCompassChange(primary)', '已解绑', '主监听已移除')
 	}
 
-	function removeSecondaryListener() : void {
+	function removeSecondaryListener() {
 		uni.offCompassChange(secondaryListener)
 		secondaryBound.value = false
 		updateResult('offCompassChange(extra)', '已解绑', '额外监听已移除')
 	}
 
-	function startCompassListen() : void {
+	function startCompassListen() {
 		ensurePrimaryBound()
 		uni.startCompass({
 			success: (res) => {
 				statusText.value = '监听中'
-				const message = res.errMsg != null ? res.errMsg as string : 'startCompass:ok'
+				const message = res.errMsg != null ? res.errMsg : 'startCompass:ok'
 				updateResult('startCompass', '成功', message)
 			},
 			fail: (error) => {
@@ -205,11 +196,11 @@
 		})
 	}
 
-	function stopCompassListen() : void {
+	function stopCompassListen() {
 		uni.stopCompass({
 			success: (res) => {
 				statusText.value = '已停止'
-				const message = res.errMsg != null ? res.errMsg as string : 'stopCompass:ok'
+				const message = res.errMsg != null ? res.errMsg : 'stopCompass:ok'
 				updateResult('stopCompass', '成功', message)
 			},
 			fail: (error) => {

@@ -44,24 +44,11 @@
 	<!-- #endif -->
 </template>
 
-<script setup lang="ts">
-	type GyroscopeErrorItem = {
-		code : number
-		title : string
-		description : string
-	}
+<script setup lang="js">
 
-	type IntervalOption = {
-		value : GyroscopeInterval
-		label : string
-	}
 
-	type DisplayItem = {
-		label : string
-		value : string
-	}
 
-	const activeInterval = ref<GyroscopeInterval>('normal')
+	const activeInterval = ref('normal')
 	const statusText = ref('未启动')
 	const axisX = ref('0.0000')
 	const axisY = ref('0.0000')
@@ -69,28 +56,28 @@
 	const lastAction = ref('等待调用')
 	const lastStatus = ref('未执行')
 	const lastPayload = ref('请先绑定监听后开始')
-	const logItems = ref<Array<string>>([])
+	const logItems = ref([])
 	const primaryBound = ref(false)
 	const extraBound = ref(false)
-	const intervalOptions : Array<IntervalOption> = [
+	const intervalOptions = [
 		{ value: 'game', label: 'game' },
 		{ value: 'ui', label: 'ui' },
 		{ value: 'normal', label: 'normal' }
 	]
-	const statusItems = computed((): Array<DisplayItem> => {
+	const statusItems = computed(() => {
 		return [
 			{ label: '监听状态', value: statusText.value },
 			{ label: '当前频率', value: activeInterval.value }
 		]
 	})
-	const axisItems = computed((): Array<DisplayItem> => {
+	const axisItems = computed(() => {
 		return [
 			{ label: 'X', value: axisX.value },
 			{ label: 'Y', value: axisY.value },
 			{ label: 'Z', value: axisZ.value }
 		]
 	})
-	const resultItems = computed((): Array<DisplayItem> => {
+	const resultItems = computed(() => {
 		return [
 			{ label: '最近动作', value: lastAction.value },
 			{ label: '状态', value: lastStatus.value },
@@ -98,7 +85,7 @@
 		]
 	})
 
-	const errorItems : Array<GyroscopeErrorItem> = [
+	const errorItems = [
 		{ code: 601, title: '不支持', description: '设备或平台没有陀螺仪能力。' },
 		{ code: 602, title: '启动失败', description: '权限、初始化或浏览器授权被拒。' },
 		{ code: 603, title: '停止失败', description: '停止订阅或销毁资源失败。' },
@@ -118,7 +105,7 @@
 		{ code: 901, title: 'Web 不支持', description: '浏览器没有真实 gyroscope / rotationRate。' }
 	]
 
-	function pushLog(line : string) : void {
+	function pushLog(line) {
 		logItems.value.unshift(line)
 		if (logItems.value.length > 10) {
 			logItems.value.splice(10)
@@ -126,38 +113,38 @@
     console.log('logItems.value.length', logItems.value.length)
 	}
 
-	function updateResult(action : string, status : string, payload : string) : void {
+	function updateResult(action, status, payload) {
 		lastAction.value = action
 		lastStatus.value = status
 		lastPayload.value = payload
 		pushLog(`${action} -> ${status}`)
 	}
 
-	function formatAxisValue(value : number) : string {
+	function formatAxisValue(value) {
 		return value.toFixed(4)
 	}
 
-	const primaryListener : OnGyroscopeChangeCallback = (result) => {
+	const primaryListener = (result) => {
 		axisX.value = formatAxisValue(result.x)
 		axisY.value = formatAxisValue(result.y)
 		axisZ.value = formatAxisValue(result.z)
 		statusText.value = `监听中 (${activeInterval.value})`
 	}
 
-	const extraListener : OnGyroscopeChangeCallback = (result) => {
+	const extraListener = (result) => {
 		pushLog(`额外监听 -> ${formatAxisValue(result.x)}, ${formatAxisValue(result.y)}, ${formatAxisValue(result.z)}`)
 	}
 
-	function selectInterval(interval : GyroscopeInterval) : void {
+	function selectInterval(interval) {
 		activeInterval.value = interval
 		updateResult('selectInterval', '已切换', interval)
 	}
 
-	function handleIntervalChange(event : UniRadioGroupChangeEvent) : void {
-		selectInterval(event.detail.value as GyroscopeInterval)
+	function handleIntervalChange(event) {
+		selectInterval(event.detail.value)
 	}
 
-	function registerSingleListener() : void {
+	function registerSingleListener() {
 		if (!primaryBound.value) {
 			uni.onGyroscopeChange(primaryListener)
 			primaryBound.value = true
@@ -165,7 +152,7 @@
 		updateResult('onGyroscopeChange(primary)', '已绑定', '主监听已注册')
 	}
 
-	function registerExtraListener() : void {
+	function registerExtraListener() {
 		if (!extraBound.value) {
 			uni.onGyroscopeChange(extraListener)
 			extraBound.value = true
@@ -173,13 +160,13 @@
 		updateResult('onGyroscopeChange(extra)', '已绑定', '额外监听已注册')
 	}
 
-	function removeSingleListener() : void {
+	function removeSingleListener() {
 		uni.offGyroscopeChange(primaryListener)
 		primaryBound.value = false
 		updateResult('offGyroscopeChange(listener)', '已解绑', '仅移除主监听')
 	}
 
-	function removeAllListeners() : void {
+	function removeAllListeners() {
 		uni.offGyroscopeChange()
 		primaryBound.value = false
 		extraBound.value = false
@@ -192,14 +179,14 @@
 		})
 	}
 
-	function startListening() : void {
+	function startListening() {
 		if (!primaryBound.value) {
 			registerSingleListener()
 		}
 		uni.startGyroscope({
 			interval: activeInterval.value,
 			success: (res) => {
-				const errMsg : string = res.errMsg != null ? res.errMsg as string : 'startGyroscope:ok'
+				const errMsg = res.errMsg != null ? res.errMsg : 'startGyroscope:ok'
 				statusText.value = `监听中 (${activeInterval.value})`
 				updateResult('startGyroscope', '成功', errMsg)
 			},
@@ -210,10 +197,10 @@
 		})
 	}
 
-	function stopListening() : void {
+	function stopListening() {
 		uni.stopGyroscope({
 			success: (res) => {
-				const errMsg : string = res.errMsg != null ? res.errMsg as string : 'stopGyroscope:ok'
+				const errMsg = res.errMsg != null ? res.errMsg : 'stopGyroscope:ok'
 				statusText.value = '已停止'
 				updateResult('stopGyroscope', '成功', errMsg)
 			},

@@ -49,7 +49,7 @@
 	</view>
 </template>
 
-<script setup lang="ts">
+<script setup lang="js">
 	/* var startTime = Date.now(); */
 	// #ifdef APP && VUE3-VAPOR
 	/* const insPage = getCurrentInstance().proxy.$page;
@@ -61,37 +61,8 @@
 		insPage.offRenderChange(renderChangeId)
 	}); */
 	// #endif
-	type DayInfo = {
-		day: number
-		date: string
-		isToday: boolean
-		isSelected: boolean
-		isWeekend: boolean
-		isHoliday: boolean
-		weekday: number
-	}
 
-	type SwiperItem = {
-		year: number
-		month: number
-		days: DayInfo[]
-	}
   // 自动化测试
-	type CalendarVaporState = {
-		currentYear: number
-		currentMonth: number
-		selectedDate: string | null
-		selectedYear: number
-		selectedMonth: number
-		selectedDay: number
-		selectedWeekday: string
-		swiperCurrent: number
-		swiperItemCount: number
-		calendarWidth: number
-		calendarHeight: number
-		visibleDayCount: number
-		selectedDayCount: number
-	}
 
 	const weekdays = ['一', '二', '三', '四', '五', '六', '日']
 
@@ -111,17 +82,17 @@
 	const today = new Date()
 	const currentYear = ref(today.getFullYear())
 	const currentMonth = ref(today.getMonth() + 1)
-	const selectedDate = ref(null as string | null)
+	const selectedDate = ref(null)
 
 	const swiperCurrent = ref(1)
-	const swiperItems = ref([] as SwiperItem[])
+	const swiperItems = ref([])
 	const calendarCellHeight = 60
 	const calendarHeight = 420
 	const calendarWidth = ref(uni.getWindowInfo().windowWidth)
 
 	let lastItemIndex = 1;  // 初始显示的是 index 1
 
-	function updateCalendarSize(width : number) {
+	function updateCalendarSize(width) {
 		const nextWidth = Math.floor(width)
 		if (nextWidth <= 0 || nextWidth == calendarWidth.value) {
 			return
@@ -130,32 +101,32 @@
 	}
 
 	// Picker的值
-	const pickerValue = computed(() : string => {
+	const pickerValue = computed(() => {
 		const year = currentYear.value
 		const month = currentMonth.value.toString().padStart(2, '0')
 		return `${year}-${month}`
 	})
 
 	// 顶部显示的选中日期信息
-	const selectedYear = computed(() : number => {
+	const selectedYear = computed(() => {
 		if (selectedDate.value === null) return today.getFullYear()
 		const date = new Date(selectedDate.value)
 		return date.getFullYear()
 	})
 
-	const selectedMonth = computed(() : number => {
+	const selectedMonth = computed(() => {
 		if (selectedDate.value === null) return today.getMonth() + 1
 		const date = new Date(selectedDate.value)
 		return date.getMonth() + 1
 	})
 
-	const selectedDay = computed(() : number => {
+	const selectedDay = computed(() => {
 		if (selectedDate.value === null) return today.getDate()
 		const date = new Date(selectedDate.value)
 		return date.getDate()
 	})
 
-	const selectedWeekday = computed(() : string => {
+	const selectedWeekday = computed(() => {
 		if (selectedDate.value === null) {
 			return '周' + weekdays[today.getDay() === 0 ? 6 : today.getDay() - 1]
 		}
@@ -165,14 +136,14 @@
 	})
 
 	// 判断是否为今天
-	function isToday(year : number, month : number, day : number) : boolean {
+	function isToday(year, month, day) {
 		return year === today.getFullYear() &&
 			   month === today.getMonth() + 1 &&
 			   day === today.getDate()
 	}
 
 	// 判断是否为选中日期
-	function isSelectedDate(year : number, month : number, day : number) : boolean {
+	function isSelectedDate(year, month, day) {
 		if (selectedDate.value === null) {
 			return isToday(year, month, day)
 		}
@@ -181,8 +152,8 @@
 	}
 
 	// 生成月份的日历数据
-	function generateMonthDays(year : number, month : number) : DayInfo[] {
-		const days : DayInfo[] = []
+	function generateMonthDays(year, month) {
+		const days = []
 		const firstDay = new Date(year, month - 1, 1)
 		const lastDay = new Date(year, month, 0)
 		const daysInMonth = lastDay.getDate()
@@ -238,7 +209,7 @@
 
 	// 初始化Swiper项
 	function initSwiperItems() {
-		const items : SwiperItem[] = []
+		const items = []
 
 		// 上一个月
 		let prevYear = currentYear.value
@@ -277,7 +248,7 @@
 	}
 
 	// 切换到指定月份，并更新 swiper 数据
-	function switchToMonth(targetYear : number, targetMonth : number, targetIndex : number) {
+	function switchToMonth(targetYear, targetMonth, targetIndex) {
 		// 更新当前年月
 		currentYear.value = targetYear
 		currentMonth.value = targetMonth
@@ -325,7 +296,7 @@
 	}
 
 	// Swiper切换事件
-	function onSwiperChange(e : UniSwiperChangeEvent) {
+	function onSwiperChange(e) {
 		const current = e.detail.current
 
 		// 避免重复触发
@@ -342,7 +313,7 @@
 	}
 
 	// 优化的更新选中状态（只更新变化的日期）
-	function updateSelectedStateOptimized(oldDate : string | null, newDate : string) {
+	function updateSelectedStateOptimized(oldDate, newDate) {
 		for (let i = 0; i < swiperItems.value.length; i++) {
 			const item = swiperItems.value[i]
 			for (let j = 0; j < item.days.length; j++) {
@@ -360,12 +331,12 @@
 	}
 
 	// 日历点击事件（完全基于坐标计算，无需 data 属性）
-	async function onCalendarClick(e : UniPointerEvent) : Promise<void> {
-		const target = e.currentTarget as UniElement
+	async function onCalendarClick(e) {
+		const target = e.currentTarget
 		const clientX = e.clientX
 		const clientY = e.clientY
 		// 获取容器宽度
-    const rect = await target.getBoundingClientRectAsync()! // 由于点击事件绑定在 calendar-grid 上，e.currentTarget 就是该容器
+    const rect = await target.getBoundingClientRectAsync() // 由于点击事件绑定在 calendar-grid 上，e.currentTarget 就是该容器
     // console.log(rect); //TODO 鸿蒙上连续滑动超过初始化的3个item后，这个事件不再触发@徐同印
 
     // const screenWidth = uni.getWindowInfo().screenWidth
@@ -410,12 +381,12 @@
 	}
 
 	// Picker选择事件
-	function onPickerChange(e : UniPickerChangeEvent) {
+	function onPickerChange(e) {
 		const value = e.detail.value
 		if (typeof value !== 'string') {
 			return
 		}
-		const valueAsString = value as string
+		const valueAsString = value
 		if (valueAsString.length > 2) {
 			const parts = valueAsString.split('-')
 			if (parts.length >= 2) {
@@ -473,7 +444,7 @@
 	initSwiperItems()
 
   // 自动化测试
-	function jest_getState() : CalendarVaporState {
+	function jest_getState() {
 		const currentItem = swiperItems.value[lastItemIndex]
 		let visibleDayCount = 0
 		let selectedDayCount = 0
@@ -508,16 +479,16 @@
 		}
 	}
 
-	function jest_pickMonth(value : string) : void {
+	function jest_pickMonth(value) {
 		swiperCurrent.value = 1
 		onPickerChange({
 			detail: {
 				value: value
 			}
-		} as UniPickerChangeEvent)
+		})
 	}
 
-	function jest_selectDay(day : number) : boolean {
+	function jest_selectDay(day) {
 		const currentItem = swiperItems.value[lastItemIndex]
 		for (let i = 0; i < currentItem.days.length; i++) {
 			const dayInfo = currentItem.days[i]

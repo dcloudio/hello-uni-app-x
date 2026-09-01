@@ -35,14 +35,8 @@
     <bottom-safe-area />
   </scroll-view>
 </template>
-<script setup lang="ts">
-  export type ItemType = { value : string, name : string }
+<script setup lang="js">
 
-	type DataType = {
-		registerError: boolean,
-		recording: boolean,
-		playing: boolean
-	}
 
 	const disableStartBtn = ref(false)
 	const disableResumeBtn = ref(false)
@@ -54,7 +48,7 @@
 		registerError: false,
 		recording: false, //录音中
 		playing: false //播放中
-	} as DataType)
+	})
 
   const playTimeInterval = ref(0)
   const recordTimeInterval = ref(0)
@@ -64,8 +58,8 @@
   const playTime = ref(0)
   const formatedRecordTime = ref('00:00:00') //录音的总时间
   const formatedPlayTime = ref('00:00:00')//播放录音的当前时间,
-  const recorderManager = ref(null as RecorderManager | null)
-  const music = ref(null as InnerAudioContext | null)
+  const recorderManager = ref(null)
+  const music = ref(null)
   const items = ref([
     {
       value: 'aac',
@@ -91,9 +85,9 @@
       name: 'pcm'
     }
     // #endif
-  ] as ItemType[])
+  ])
 
-  const radioChange = (e: UniRadioGroupChangeEvent) => {
+  const radioChange = (e) => {
     for (let i = 0; i < items.value.length; i++) {
       if (items.value[i].value === e.detail.value) {
         current.value = i;
@@ -102,7 +96,7 @@
     }
   }
 
-  const formatTime = (time: number): string => {
+  const formatTime = (time) => {
     if (typeof time !== 'number' || time < 0) {
       return time.toString()
     }
@@ -112,7 +106,7 @@
     var minute = parseInt((time / 60).toString())
     time = time % 60
     var second = time
-    return [hour, minute, second].map((n: number) => {
+    return [hour, minute, second].map((n) => {
       let str = n.toString();
       return str.length > 1 ? str : "0" + str;
     }).join(":");
@@ -123,7 +117,7 @@
       title: 'already registerOnStart'
     })
 
-    recorderManager.value!.onStart(() => {
+    recorderManager.value.onStart(() => {
       console.log('recorder on start');
       recordTime.value = 0
       data.recording = true;
@@ -138,9 +132,9 @@
     uni.showToast({
       title: 'already registeronStop'
     })
-    recorderManager.value!.onStop((res) => {
+    recorderManager.value.onStop((res) => {
       console.log('on stop', res);
-      music.value!.src = res.tempFilePath
+      music.value.src = res.tempFilePath
       clearInterval(recordTimeInterval.value)
       hasRecord.value = true;
       data.recording = false;
@@ -152,7 +146,7 @@
       title: 'already registeronError'
     })
     data.registerError = true
-    recorderManager.value!.onError((res) => {
+    recorderManager.value.onError((res) => {
       console.log('recorder onError', JSON.stringify(res));
     });
   }
@@ -326,7 +320,7 @@
 
   onLoad(() => {
     music.value = uni.createInnerAudioContext();
-    music.value!.onEnded(() => {
+    music.value.onEnded(() => {
       clearInterval(playTimeInterval.value)
       var playTimeValue = 0
       console.log('play voice finished')
@@ -336,7 +330,7 @@
     });
     recorderManager.value = uni.getRecorderManager();
 
-    recorderManager.value!.onStart(() => {
+    recorderManager.value.onStart(() => {
       console.log('recorder onStart');
       disableStartBtn.value = true
       disablePauseBtn.value = false
@@ -348,17 +342,17 @@
         formatedRecordTime.value = formatTime(recordTime.value);
       }, 1000)
     });
-    recorderManager.value!.onStop((res) => {
+    recorderManager.value.onStop((res) => {
       console.log('on stop', res.tempFilePath);
       disablePauseBtn.value = false
       disableResumeBtn.value = false
       disableStartBtn.value = false
-      music.value!.src = res.tempFilePath
+      music.value.src = res.tempFilePath
       clearInterval(recordTimeInterval.value)
       hasRecord.value = true;
       data.recording = false;
     });
-    recorderManager.value!.onError((res) => {
+    recorderManager.value.onError((res) => {
       console.log('recorder onError', JSON.stringify(res));
       disablePauseBtn.value = false
       disableResumeBtn.value = false

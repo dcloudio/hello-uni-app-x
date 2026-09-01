@@ -52,38 +52,12 @@ const N_STR_1 = ["\u65e5", "\u4e00", "\u4e8c", "\u4e09", "\u56db", "\u4e94", "\u
 const N_STR_2 = ["\u521d", "\u5341", "\u5eff", "\u5345", "\u95f0"]
 
 
-export type InfoType = {
-	lunarY : number;
-	lunarM : number;
-	lunarD : number;
-	isLeap : boolean;
-}
 
-export type LunarInfoType = {
-	lYear : number;
-	lMonth : number;
-	lDay : number;
-	IMonthCn : string;
-	IDayCn : string;
-	cYear : number;
-	cMonth : number;
-	cDay : number;
-	gzYear ?: string;
-	gzMonth ?: string;
-	gzDay ?: string;
-	isToday : boolean;
-	isLeap : boolean;
-	nWeek ?: number;
-	ncWeek ?: string;
-	isTerm ?: boolean;
-	Term ?: string;
-	astro ?: string
-}
 
 
 export class Lunar {
-	private lunarYearDaysMap = new Map<number, number>()
-	private lunarMonthDaysMap = new Map<number, number[]>()
+	lunarYearDaysMap = new Map()
+	lunarMonthDaysMap = new Map()
 	constructor() { }
 	/**
 		* 传入农历数字月份返回汉语通俗表示法
@@ -91,7 +65,7 @@ export class Lunar {
 		* @return Cn string
 		* @eg:let cnMonth = calendar.toChinaMonth(12) ;//cnMonth='腊月'
 		*/
-	toChinaMonth(m : number, leap : boolean = false) : string { // 月 => \u6708
+	toChinaMonth(m, leap = false) { // 月 => \u6708
 		return leap ? (N_STR_3[4] + N_STR_3[m] + N_STR_3[0]) : (N_STR_3[m] + N_STR_3[0]);
 	}
 
@@ -101,8 +75,8 @@ export class Lunar {
 		* @return Cn string
 		* @eg:let cnDay = calendar.toChinaDay(21) ;//cnMonth='廿一'
 		*/
-	toChinaDay(d : number) : string { // 日 => \u65e5
-		let s : string
+	toChinaDay(d) { // 日 => \u65e5
+		let s
 		switch (d) {
 			case 10:
 				s = '\u521d\u5341';
@@ -127,7 +101,7 @@ export class Lunar {
 		* @return Number (0-12)
 		* @eg:let leapMonth = calendar.leapMonth(1987) ;//leapMonth=6
 		*/
-	leapMonth(year : number) : number {
+	leapMonth(year) {
 		return lunarYears[year - 1900] & 0xF;
 	}
 
@@ -137,7 +111,7 @@ export class Lunar {
 		* @return Number (0、29、30)
 		* @eg:let leapMonthDay = calendar.leapDays(1987) ;//leapMonthDay=29
 		*/
-	leapDays(year : number) : number {
+	leapDays(year) {
 		if (this.leapMonth(year) > 0) {
 			return (lunarYears[year - 1900] & 0x10000) != 0 ? 30 : 29;
 		}
@@ -145,7 +119,7 @@ export class Lunar {
 	}
 
 	// 某年份农历各月天数
-	lunarMonthDays(year : number) : number[] {
+	lunarMonthDays(year) {
 
 		 let monthDays = this.lunarMonthDaysMap.get(year)
 			if (monthDays != null) {
@@ -172,9 +146,9 @@ export class Lunar {
 
 
 	// 某年农历天数
-	lunarYearDays(year : number) : number {
+	lunarYearDays(year) {
 		if (this.lunarYearDaysMap.has(year)) {
-			return this.lunarYearDaysMap.get(year)!
+			return this.lunarYearDaysMap.get(year)
 		}
 		let num = 0;
 		this.lunarMonthDays(year).forEach(item => {
@@ -194,7 +168,7 @@ export class Lunar {
 		* @return JSON object
 		* @eg:console.log(calendar.solar2lunar(1987,11,01));
 		*/
-	solar2lunar(y : number, m : number, d : number) : LunarInfoType { // 参数区间1900.1.31~2100.12.31
+	solar2lunar(y, m, d) { // 参数区间1900.1.31~2100.12.31
 		let moonDay = this.solar_date(y, m, d);
 		let lYear = moonDay.lunarY
 		let lMonth = moonDay.lunarM
@@ -213,7 +187,7 @@ export class Lunar {
 			isToday = true
 		}
 
-		let info : LunarInfoType = {
+		let info = {
 			'lYear': lYear,
 			'lMonth': lMonth,
 			'lDay': lDay,
@@ -228,14 +202,14 @@ export class Lunar {
 		return info
 	}
 
-	solar_date(y : number, m : number, d : number) : InfoType { // 参数区间1900.1.31~2100.12.31
+	solar_date(y, m, d) { // 参数区间1900.1.31~2100.12.31
 
 		let date = new Date(y, m - 1, d);
 
 		// 参照日期 1901-02-19 正月初一
 		let offset = (Date.UTC(date.getFullYear(), date.getMonth(), date.getDate()) - Date.UTC(1901, 1, 19)) / 86400000;
 		let temp = 0
-		let i : number;
+		let i;
 		for (i = 1901; i < 2101 && offset > 0; i++) {
 			temp = this.lunarYearDays(i);
 			offset -= temp;
@@ -246,8 +220,8 @@ export class Lunar {
 		}
 
 		// 农历年、月、日
-		let isLeap : boolean = false
-		let j : number = 0;
+		let isLeap = false
+		let j = 0;
 		let monthDays = this.lunarMonthDays(i);
 		let leapM = this.leapMonth(i);
 
@@ -265,7 +239,7 @@ export class Lunar {
 		} else {
 			// 补偿公历1901年2月的农历信息
 			if (offset == -23) {
-				let info : InfoType = {
+				let info = {
 					lunarY: i,
 					lunarM: 12,
 					lunarD: 8,
@@ -284,7 +258,7 @@ export class Lunar {
 				j--
 			}
 		}
-		const info : InfoType = {
+		const info = {
 			lunarY: i,
 			lunarM: j,
 			lunarD: ++offset,

@@ -111,53 +111,53 @@
 	<!-- #endif -->
 </template>
 
-<script setup lang="ts">
+<script setup lang="js">
 
-	const photoFilePath = ref<string>('')
-	const nickName = ref<string>('')
-	const middleName = ref<string>('')
-	const firstName = ref<string>('')
-	const lastName = ref<string>('')
-	const mobilePhoneNumber = ref<string>('')
-	const workPhoneNumber = ref<string>('')
-	const hostNumber = ref<string>('')
-	const homePhoneNumber = ref<string>('')
-	const workFaxNumber = ref<string>('')
-	const homeFaxNumber = ref<string>('')
-	const email = ref<string>('')
-	const addressCountry = ref<string>('')
-	const addressState = ref<string>('')
-	const addressCity = ref<string>('')
-	const addressStreet = ref<string>('')
-	const addressPostalCode = ref<string>('')
-	const organization = ref<string>('')
-	const title = ref<string>('')
-	const workAddressCountry = ref<string>('')
-	const workAddressState = ref<string>('')
-	const workAddressCity = ref<string>('')
-	const workAddressStreet = ref<string>('')
-	const workAddressPostalCode = ref<string>('')
-	const homeAddressCountry = ref<string>('')
-	const homeAddressState = ref<string>('')
-	const homeAddressCity = ref<string>('')
-	const homeAddressStreet = ref<string>('')
-	const homeAddressPostalCode = ref<string>('')
-	const remark = ref<string>('')
-	const url = ref<string>('')
-	const weChatNumber = ref<string>('')
-	const successText = ref<string>('尚未调用')
-	const failText = ref<string>('尚未调用')
-	const completeText = ref<string>('尚未调用')
-	const logs = ref<Array<string>>([])
+	const photoFilePath = ref('')
+	const nickName = ref('')
+	const middleName = ref('')
+	const firstName = ref('')
+	const lastName = ref('')
+	const mobilePhoneNumber = ref('')
+	const workPhoneNumber = ref('')
+	const hostNumber = ref('')
+	const homePhoneNumber = ref('')
+	const workFaxNumber = ref('')
+	const homeFaxNumber = ref('')
+	const email = ref('')
+	const addressCountry = ref('')
+	const addressState = ref('')
+	const addressCity = ref('')
+	const addressStreet = ref('')
+	const addressPostalCode = ref('')
+	const organization = ref('')
+	const title = ref('')
+	const workAddressCountry = ref('')
+	const workAddressState = ref('')
+	const workAddressCity = ref('')
+	const workAddressStreet = ref('')
+	const workAddressPostalCode = ref('')
+	const homeAddressCountry = ref('')
+	const homeAddressState = ref('')
+	const homeAddressCity = ref('')
+	const homeAddressStreet = ref('')
+	const homeAddressPostalCode = ref('')
+	const remark = ref('')
+	const url = ref('')
+	const weChatNumber = ref('')
+	const successText = ref('尚未调用')
+	const failText = ref('尚未调用')
+	const completeText = ref('尚未调用')
+	const logs = ref([])
 
-	function appendLog(text : string) : void {
+	function appendLog(text) {
 		logs.value.unshift(`${Date.now()} ${text}`)
 		if (logs.value.length > 8) {
 			logs.value.pop()
 		}
 	}
 
-	function clearForm() : void {
+	function clearForm() {
 		photoFilePath.value = ''
 		nickName.value = ''
 		middleName.value = ''
@@ -195,7 +195,7 @@
 		completeText.value = '尚未调用'
 	}
 
-	function fillPreset() : void {
+	function fillPreset() {
 		nickName.value = '测试-昵称'
 		middleName.value = '测试-中间名'
 		firstName.value = '测试-名'
@@ -229,15 +229,15 @@
 		weChatNumber.value = '测试-即时消息'
 	}
 
-	function clearLogs() : void {
-		logs.value = new Array<string>()
+	function clearLogs() {
+		logs.value = new Array()
 	}
 
-	function clearAvatar() : void {
+	function clearAvatar() {
 		photoFilePath.value = ''
 	}
 
-	function chooseAvatar() : void {
+	function chooseAvatar() {
 		uni.chooseImage({
 			count: 1,
 			sizeType: ['compressed'],
@@ -252,14 +252,14 @@
 		})
 	}
 
-	function describeComplete(result : any) : string {
+	function describeComplete(result) {
 		if (result instanceof UniError) {
 			return `${result.errMsg} (${result.errCode})`
 		}
 		return '已完成'
 	}
 
-	function submitContact() : void {
+	function submitContact() {
 		uni.addPhoneContact({
 			photoFilePath: photoFilePath.value,
 			nickName: nickName.value,
@@ -293,16 +293,16 @@
 			remark: remark.value,
 			url: url.value,
 			weChatNumber: weChatNumber.value,
-			success: (_result : any) => {
+			success: (_result) => {
 				successText.value = '联系人写入成功'
 				failText.value = '本次未触发'
 				appendLog('addPhoneContact success')
 			},
-			fail: (err : AddPhoneContactFail) => {
+			fail: (err) => {
 				failText.value = `${err.errMsg} (${err.errCode})`
 				appendLog(`addPhoneContact fail ${err.errMsg}`)
 			},
-			complete: (result : AddPhoneContactComplete) => {
+			complete: (result) => {
 				completeText.value = describeComplete(result)
 			}
 		})

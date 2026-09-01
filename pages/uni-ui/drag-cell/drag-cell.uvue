@@ -13,8 +13,8 @@
 				<uni-drag-cell v-model="data.tagList" @change="onTagChange">
 					<template #default="{ item, index }">
 						<view class="tag-slot">
-							<view class="tag-item" @click="clickItem(item as string, index as number)">
-								<text class="tag-text">{{ item as string }}</text>
+							<view class="tag-item" @click="clickItem(item, index)">
+								<text class="tag-text">{{ item }}</text>
 							</view>
 						</view>
 					</template>
@@ -29,7 +29,7 @@
 					<template #default="{ item }">
 						<view class="grid-slot">
 							<view class="grid-item">
-								<text class="grid-text">{{ (item as UTSJSONObject)['name'] }}</text>
+								<text class="grid-text">{{ (item)['name'] }}</text>
 							</view>
 						</view>
 					</template>
@@ -44,7 +44,7 @@
 					<template #default="{ item }">
 						<view class="grid-slot-small">
 							<view class="grid-item-small">
-								<text class="grid-text-small">{{ (item as UTSJSONObject)['name'] }}</text>
+								<text class="grid-text-small">{{ (item)['name'] }}</text>
 							</view>
 						</view>
 					</template>
@@ -59,7 +59,7 @@
 					<template #default="{ item }">
 						<view class="tag-slot">
 							<view class="tag-item-delete">
-								<text class="tag-text">{{ item as string }}</text>
+								<text class="tag-text">{{ item }}</text>
 							</view>
 						</view>
 					</template>
@@ -83,9 +83,9 @@
 						<view class="icon-grid-slot">
 							<view class="icon-grid-item">
 								<view class="icon-box">
-									<text class="icon-emoji">{{ (item as UTSJSONObject)['icon'] }}</text>
+									<text class="icon-emoji">{{ (item)['icon'] }}</text>
 								</view>
-								<text class="icon-label">{{ (item as UTSJSONObject)['label'] }}</text>
+								<text class="icon-label">{{ (item)['label'] }}</text>
 							</view>
 						</view>
 					</template>
@@ -100,7 +100,7 @@
 					:show-append="data.imageList.length < maxImageCount" @change="onImageChange">
 					<template #default="{ item, index }">
 						<view class="image-grid-slot">
-							<view class="image-grid-item" @click="previewImages(index as number)">
+							<view class="image-grid-item" @click="previewImages(index)">
 								<image class="image-grid-img" :src="item" mode="aspectFill"></image>
 							</view>
 						</view>
@@ -123,8 +123,8 @@
 					<template #default="{ item, index }">
 						<view class="handle-demo-slot">
 							<view class="handle-demo-item">
-								<text class="handle-demo-index">{{ (index as number) + 1 }}</text>
-								<text class="handle-demo-text">{{ item as string }}</text>
+								<text class="handle-demo-index">{{ (index) + 1 }}</text>
+								<text class="handle-demo-text">{{ item }}</text>
 							</view>
 						</view>
 					</template>
@@ -146,20 +146,11 @@
 	<!-- #endif -->
 </template>
 
-<script setup lang="ts">
+<script setup lang="js">
 	const maxImageCount = 9
 
-	type Data = {
-		tagList: string[],
-		gridList3: UTSJSONObject[],
-		gridList4: UTSJSONObject[],
-		deleteList: string[],
-		iconGridList: UTSJSONObject[],
-		imageList: string[],
-		handleList: string[]
-	}
 
-	const data = reactive<Data>({
+	const data = reactive({
 		tagList: ['标签1', '标签2', '标签3', '标签4'],
 		gridList3: [
 			{ name: '宫格1' },
@@ -192,34 +183,34 @@
 		handleList: ['微信支付', '支付宝', 'Apple Pay']
 	})
 
-	const clickItem = (item : string, index : number) => {
+	const clickItem = (item, index) => {
 		uni.showToast({
 			title: '点击了第 ' + (index + 1) + ' 项：' + item,
 			icon: 'none'
 		})
 	}
 
-	const onTagChange = (list : string[]) => {
+	const onTagChange = (list) => {
 		console.log('tag list changed:', list)
 	}
 
-	const onGridChange = (list : UTSJSONObject[]) => {
+	const onGridChange = (list) => {
 		console.log('grid list changed:', list)
 	}
 
-	const onDeleteChange = (list : string[]) => {
+	const onDeleteChange = (list) => {
 		console.log('delete list changed:', list)
 	}
 
-	const onIconGridChange = (list : UTSJSONObject[]) => {
+	const onIconGridChange = (list) => {
 		console.log('icon grid list changed:', list)
 	}
 
-	const onImageChange = (list : string[]) => {
+	const onImageChange = (list) => {
 		console.log('image list changed:', list)
 	}
 
-	const onHandleListChange = (list : string[]) => {
+	const onHandleListChange = (list) => {
 		console.log('handle list changed:', list)
 	}
 
@@ -250,8 +241,8 @@
 		})
 	}
 
-	const extractChooseImagePaths = (res : ChooseImageSuccess) : string[] => {
-		const paths : string[] = []
+	const extractChooseImagePaths = (res) => {
+		const paths = []
 		for (let i = 0; i < res.tempFilePaths.length; i++) {
 			const path = res.tempFilePaths[i]
 			if (path.length > 0) {
@@ -277,7 +268,7 @@
 		}
 		uni.chooseImage({
 			count: remainCount,
-			success: (res : ChooseImageSuccess) => {
+			success: (res) => {
 				const selectedPaths = extractChooseImagePaths(res)
 				if (selectedPaths.length == 0) {
 					return
@@ -295,7 +286,7 @@
 		})
 	}
 
-	const previewImages = (index : number) => {
+	const previewImages = (index) => {
 		if (index < 0 || index >= data.imageList.length) {
 			return
 		}
@@ -305,23 +296,23 @@
 		})
 	}
 
-	const getGridNames = (list : UTSJSONObject[]) : string => {
-		const names : string[] = []
+	const getGridNames = (list) => {
+		const names = []
 		for (let i = 0; i < list.length; i++) {
 			const value = list[i]['name']
 			if (value != null) {
-				names.push(value as string)
+				names.push(value)
 			}
 		}
 		return names.join(', ')
 	}
 
-	const getIconNames = (list : UTSJSONObject[]) : string => {
-		const names : string[] = []
+	const getIconNames = (list) => {
+		const names = []
 		for (let i = 0; i < list.length; i++) {
 			const value = list[i]['label']
 			if (value != null) {
-				names.push(value as string)
+				names.push(value)
 			}
 		}
 		return names.join(', ')

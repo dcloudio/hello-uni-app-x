@@ -53,41 +53,41 @@
   <!-- #endif -->
 </template>
 
-<script setup lang="ts">
+<script setup lang="js">
   defineOptions({
     styleIsolation: 'app'
   })
 
-  const activeIndex = inject<Ref<number>>('tabBarCurrentIndex', ref(0))
+  const activeIndex = inject('tabBarCurrentIndex', ref(0))
 
-  const instance = getCurrentInstance()!.proxy!
+  const instance = getCurrentInstance().proxy
 
-  import { generateMenu, MenuItem } from './generateMenu.ts'
+  import { generateMenu } from './generateMenu.js'
   const menuData = generateMenu('pages/component')
   // #ifdef APP
   import checkUpdate from '@/uni_modules/uni-upgrade-center-app/utils/check-update'
   // #endif
-  import { state } from '@/store/index.ts'
+  import { state } from '@/store/index.js'
 
   // Template refs
-  const categoryRef = ref<ComponentPublicInstance[] | null>(null)
+  const categoryRef = ref(null)
 
-  const menu = ref(menuData as MenuItem[])
+  const menu = ref(menuData)
   const pageHiden = ref(false)
 
-  const hasLeftWin = computed((): boolean => {
+  const hasLeftWin = computed(() => {
     return !state.noMatchLeftWindow
   })
 
-  const leftWinActive = computed((): string => {
+  const leftWinActive = computed(() => {
     return state.leftWinActive.slice(1)
   })
 
-  const netless = computed((): boolean => {
+  const netless = computed(() => {
     return state.netless
   })
 
-  function goPage(url : string) {
+  function goPage(url) {
     if (hasLeftWin.value) {
       uni.reLaunch({ url })
     } else {
@@ -111,7 +111,7 @@
       uni.getPrivacySetting({
         success(res) {
           if (res.needAuthorization) {
-            let cbId: number = 0
+            let cbId = 0
             cbId = uni.onPrivacyAuthorizationChange(() => {
               checkUpdate()
               uni.offPrivacyAuthorizationChange(cbId)
@@ -138,7 +138,7 @@
   })
 
   // #ifdef WEB
-  watch(() => (instance as any).$route, (newRoute: any) => {
+  watch(() => (instance).$route, (newRoute) => {
     if (newRoute && newRoute.matched.length) {
       const routePath = newRoute.path.slice(1)
       if (!routePath.startsWith('pages/component/')) {

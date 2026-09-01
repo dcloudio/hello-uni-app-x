@@ -4,7 +4,7 @@
       :collection="collection" :page-size="15" :getcount="true" loadtime="manual">
       <view v-if="error!=null" class="error">{{error.errMsg}}</view>
       <scroll-view ref="listView" class="list-view" @scrolltolower="loadMore()">
-        <view class="list-item" v-for="(item, _) in data" @click="gotoDetailPage(item['_id'] as string)">
+        <view class="list-item" v-for="(item, _) in data" @click="gotoDetailPage(item['_id'])">
           <view class="list-item-fill">
             <text class="name">{{item['username']}}</text>
             <text class="mobile">{{item['mobile']}}</text>
@@ -22,21 +22,21 @@
   </view>
 </template>
 
-<script setup lang="ts">
+<script setup lang="js">
 
-  import { COLLECTION_NAME, UNICLOUD_DB_CONTACTS_ADD, UNICLOUD_DB_CONTACTS_UPDATE, UNICLOUD_DB_CONTACTS_DELETE } from './types.ts'
+  import { COLLECTION_NAME, UNICLOUD_DB_CONTACTS_ADD, UNICLOUD_DB_CONTACTS_UPDATE, UNICLOUD_DB_CONTACTS_DELETE } from './types.js'
 
   const collection = ref(COLLECTION_NAME)
-  const udbRef = ref<UniCloudDBElement | null>(null)
+  const udbRef = ref(null)
 
   function loadMore() {
     if (udbRef.value != null) {
-      udbRef.value!.loadMore()
+      udbRef.value.loadMore()
     }
   }
-  function onDataChange(event : string) {
+  function onDataChange(event) {
     if (udbRef.value != null) {
-      udbRef.value!.loadData({
+      udbRef.value.loadData({
         clear: true
       })
     }
@@ -48,7 +48,7 @@
       url: './add'
     })
   }
-  function gotoDetailPage(id : string) {
+  function gotoDetailPage(id) {
     // TODO 后续通过 EventChannel 实现
     uni.$on(UNICLOUD_DB_CONTACTS_UPDATE, onDataChange);
     uni.navigateTo({
@@ -60,7 +60,7 @@
     // TODO 后续通过 EventChannel 实现
     uni.$on(UNICLOUD_DB_CONTACTS_DELETE, onDataChange);
     if (udbRef.value != null) {
-      udbRef.value!.loadData()
+      udbRef.value.loadData()
     }
   })
   onUnload(() => {
@@ -76,9 +76,9 @@
   })
   onPullDownRefresh(() => {
     if (udbRef.value != null) {
-      udbRef.value!.loadData({
+      udbRef.value.loadData({
         clear: true,
-        success: (_ : UniCloudDBGetResult) => {
+        success: (_) => {
           uni.stopPullDownRefresh()
         }
       })

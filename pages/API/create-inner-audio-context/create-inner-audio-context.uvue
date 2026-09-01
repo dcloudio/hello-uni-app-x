@@ -75,31 +75,14 @@
   </scroll-view>
   <!-- #endif -->
 </template>
-<script setup lang="ts">
+<script setup lang="js">
   const audioUrl = 'https://web-ext-storage.dcloud.net.cn/uni-app/ForElise.mp3'
 
-  type DataType = {
-    currentTime : number,
-    duration : number,
-    startTime : number,
-    buffered : number,
-    volume : number,
-    isCanplay : boolean,
-    isPlaying : boolean,
-    isPaused : boolean,
-    isPlayEnd : boolean,
-    _isChanging : boolean,
-    _audioContext : InnerAudioContext | null,
-    playbackRateChecked : boolean,
-    onSeekingTest : boolean,
-    onSeekedTest : boolean,
-    onWaitingTest : boolean
-  }
 
   const title = ref("innerAudioContext")
-  const sliderRef = ref<UniSliderElement | null>(null)
-  const onTimeUpdateCb = ref((res : any) => { })
-  const onWaitingCb = ref((res : any) => { })
+  const sliderRef = ref(null)
+  const onTimeUpdateCb = ref((res) => { })
+  const onWaitingCb = ref((res) => { })
 
   // 使用reactive避免ref数据在自动化测试中无法访问
   const data = reactive({
@@ -113,39 +96,39 @@
     isPaused: true,
     isPlayEnd: false,
     _isChanging: false,
-    _audioContext: null as InnerAudioContext | null,
+    _audioContext: null,
     playbackRateChecked: true,
     onSeekingTest: false,
     onSeekedTest: false,
     onWaitingTest: false
-  } as DataType)
+  })
 
   const updateVolumeFromAudioContext = () => {
-    const volume = data._audioContext!.volume
+    const volume = data._audioContext.volume
     // 避免拿到空值/无效值时 加音量计算出 NaN
     if (typeof volume === 'number' && !isNaN(volume)) {
       data.volume = volume
     }
   }
 
-  const position = computed(() : number => {
+  const position = computed(() => {
     return data.isPlayEnd ? 0 : data.currentTime;
   })
 
   const stop = () => {
     console.log('stop');
-    data._audioContext!.onStop(() => {
+    data._audioContext.onStop(() => {
       // 第一次点停止时，不触发
       data.isPaused = true;
       console.log('音频停止事件');
     });
-    data._audioContext!.stop();
+    data._audioContext.stop();
     data.isPlaying = false;
     console.log('stop', data.isPaused);
   }
 
   const onCanplay = () => {
-    data._audioContext!.onCanplay(() => {
+    data._audioContext.onCanplay(() => {
       console.log('音频进入可以播放状态事件');
       data.isCanplay = true;
       // #ifdef MP
@@ -153,8 +136,8 @@
       updateVolumeFromAudioContext()
       // #endif
       // 当音频可以播放时，获取缓冲信息
-      data.buffered = data._audioContext!.buffered;
-      data.duration = data._audioContext!.duration
+      data.buffered = data._audioContext.buffered;
+      data.duration = data._audioContext.duration
     });
   }
 
@@ -163,54 +146,54 @@
   }
 
   const setAutoplay = () => {
-    data._audioContext!.autoplay = !data._audioContext!.autoplay;
-    console.log(data._audioContext!.autoplay, 'autoplay');
+    data._audioContext.autoplay = !data._audioContext.autoplay;
+    console.log(data._audioContext.autoplay, 'autoplay');
   }
 
   const setLoop = () => {
-    data._audioContext!.loop = !data._audioContext!.loop;
-    console.log(data._audioContext!.loop, 'loop');
+    data._audioContext.loop = !data._audioContext.loop;
+    console.log(data._audioContext.loop, 'loop');
   }
 
 	const setObeyMuteSwitch = () => {
-	  data._audioContext!.obeyMuteSwitch = !data._audioContext!.obeyMuteSwitch;
-	  console.log(data._audioContext!.obeyMuteSwitch, 'obeyMuteSwitch');
+	  data._audioContext.obeyMuteSwitch = !data._audioContext.obeyMuteSwitch;
+	  console.log(data._audioContext.obeyMuteSwitch, 'obeyMuteSwitch');
 	}
 
 
   const onSeeking = () => {
-    data._audioContext!.onSeeking(() => {
+    data._audioContext.onSeeking(() => {
       console.log('音频进行 seek 操作事件');
       data.onSeekingTest = true
     });
   }
 
   const onSeeked = () => {
-    data._audioContext!.onSeeked(() => {
+    data._audioContext.onSeeked(() => {
       console.log('音频完成 seek 操作事件');
       data.onSeekedTest = true
     });
   }
 
-  const onchange = (e : UniSliderChangeEvent) => {
+  const onchange = (e) => {
     let pos = e.detail.value;
     console.log('pos', pos);
     onSeeking()
     onSeeked()
-    data._audioContext!.seek(pos);
+    data._audioContext.seek(pos);
     data._isChanging = false;
   }
 
-  const onchangeValue = (pos : number) => {
+  const onchangeValue = (pos) => {
     onSeeking()
     onSeeked()
-    data._audioContext!.seek(pos);
+    data._audioContext.seek(pos);
     data._isChanging = false;
   }
 
-  const startTimeInput = (e : UniInputEvent) => {
+  const startTimeInput = (e) => {
     let startTimeValue = parseInt(e.detail.value)
-    data._audioContext!.startTime = startTimeValue;
+    data._audioContext.startTime = startTimeValue;
     onchangeValue(startTimeValue)
   }
 
@@ -223,33 +206,33 @@
       return;
     }
     data.isPlaying = true;
-    data._audioContext!.play();
+    data._audioContext.play();
     data.isPlayEnd = false;
-    if (data._audioContext!.startTime > 0) {
-      onchangeValue(data._audioContext!.startTime)
+    if (data._audioContext.startTime > 0) {
+      onchangeValue(data._audioContext.startTime)
     }
   }
 
   const onWaiting = () => {
-    data._audioContext!.onWaiting(onWaitingCb.value);
+    data._audioContext.onWaiting(onWaitingCb.value);
   }
 
   const offWaiting = () => {
-    data._audioContext!.offWaiting(onWaitingCb.value);
+    data._audioContext.offWaiting(onWaitingCb.value);
   }
 
   const onTimeUpdate = () => {
-    data._audioContext!.onTimeUpdate(onTimeUpdateCb.value);
+    data._audioContext.onTimeUpdate(onTimeUpdateCb.value);
   }
 
   const offTimeUpdate = () => {
-    data._audioContext!.offTimeUpdate(onTimeUpdateCb.value);
+    data._audioContext.offTimeUpdate(onTimeUpdateCb.value);
   }
 
   const increaseVolume = () => {
     data.volume = Math.min(data.volume + 0.1, 1);
     data.volume = parseFloat(data.volume.toFixed(1));
-    data._audioContext!.volume = data.volume
+    data._audioContext.volume = data.volume
     console.log('增加音量', data.volume);
   }
 
@@ -257,23 +240,23 @@
     data.volume = Math.max(data.volume - 0.1, 0);
     data.volume = parseFloat(data.volume.toFixed(1));
     console.log('减少音量', data.volume);
-    data._audioContext!.volume = data.volume
+    data._audioContext.volume = data.volume
   }
 
   const onEnded = () => {
-    data._audioContext!.onEnded(() => {
+    data._audioContext.onEnded(() => {
       console.log('播放结束');
       data.currentTime = 0;
       data.startTime = 0
       data.isPlaying = false;
       data.isPaused = true;
       data.isPlayEnd = true;
-      sliderRef.value!.value = 0
+      sliderRef.value.value = 0
     });
   }
 
   const onError = () => {
-    data._audioContext!.onError((err) => {
+    data._audioContext.onError((err) => {
       console.log('err', err);
       data.isPlaying = false;
       data.isPaused = true;
@@ -281,57 +264,57 @@
   }
 
   const pause = () => {
-    data._audioContext!.onPause(() => {
+    data._audioContext.onPause(() => {
       console.log('音频暂停事件');
       data.isPaused = true;
     });
-    data._audioContext!.pause();
+    data._audioContext.pause();
     data.isPlaying = false;
   }
 
   const destory = () => {
     if (data._audioContext != null) {
       data.isPlaying = false;
-      data._audioContext!.destroy()
+      data._audioContext.destroy()
     }
   }
 
-  const playbackRateChange = (e : UniRadioGroupChangeEvent) => {
+  const playbackRateChange = (e) => {
     // if (data._audioContext != null && data.isPlaying) {
     console.log(parseFloat(e.detail.value))
-    data._audioContext!.playbackRate = parseFloat(e.detail.value)
+    data._audioContext.playbackRate = parseFloat(e.detail.value)
     // }
   }
 
   //just for test
-  const setSrc = (src : string) => {
+  const setSrc = (src) => {
     if (data._audioContext != null) {
-      data._audioContext!.src = src
+      data._audioContext.src = src
     }
   }
 
   onReady(() => {
     data._audioContext = uni.createInnerAudioContext();
-    data._audioContext!.src = audioUrl;
+    data._audioContext.src = audioUrl;
     updateVolumeFromAudioContext()
     onCanplay()
-    data._audioContext!.onPlay(() => {
+    data._audioContext.onPlay(() => {
       data.isPaused = false;
       data.isPlaying = true;
       console.log('开始播放', data.isPaused);
     });
 
-    onTimeUpdateCb.value = (res : any) => {
+    onTimeUpdateCb.value = (res) => {
       if (data._isChanging) { return; }
-      data.currentTime = data._audioContext!.currentTime;
-      data.buffered = data._audioContext!.buffered;
+      data.currentTime = data._audioContext.currentTime;
+      data.buffered = data._audioContext.buffered;
       console.log('onTimeUpdateCb', data.currentTime)
 
       // #ifdef MP
       // 微信小程序安卓端过早的时机获取的buffered、duration为0，改为在此处获取
-      if (data._audioContext!.duration === 0) {
-        data.buffered = data._audioContext!.buffered;
-        data.duration = data._audioContext!.duration
+      if (data._audioContext.duration === 0) {
+        data.buffered = data._audioContext.buffered;
+        data.duration = data._audioContext.duration
       }
       // #endif
       if (data.currentTime > data.buffered) {
@@ -339,7 +322,7 @@
       }
     };
 
-    onWaitingCb.value = (res : any) => {
+    onWaitingCb.value = (res) => {
       console.log('音频加载中事件');
       data.onWaitingTest = true
     }
@@ -355,7 +338,7 @@
       if (data.isPlaying) {
         stop();
       }
-      data._audioContext!.destroy()
+      data._audioContext.destroy()
     }
   })
 

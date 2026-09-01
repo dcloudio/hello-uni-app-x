@@ -1,4 +1,4 @@
-import callCheckVersion, { UniUpgradeCenterResult } from "./call-check-version"
+import callCheckVersion from "./call-check-version"
 import { platform_iOS } from './utils'
 // #ifdef UNI-APP-X
 import { openSchema } from '@/uni_modules/uts-openSchema'
@@ -7,12 +7,12 @@ import { openSchema } from '@/uni_modules/uts-openSchema'
 // 推荐再App.vue中使用
 const PACKAGE_INFO_KEY = '__package_info__'
 // #ifdef APP-HARMONY
-export default function (component?: any) : Promise<UniUpgradeCenterResult> {
+export default function (component) {
 // #endif
 // #ifndef APP-HARMONY
-export default function () : Promise<UniUpgradeCenterResult> {
+export default function () {
 // #endif
-	return new Promise<UniUpgradeCenterResult>((resolve, reject) => {
+	return new Promise((resolve, reject) => {
 		callCheckVersion().then(async (uniUpgradeCenterResult) => {
 			// NOTE uni-app x 3.96 解构有问题
 			const code = uniUpgradeCenterResult.code
@@ -103,7 +103,7 @@ export default function () : Promise<UniUpgradeCenterResult> {
 /**
  * 使用 uni.showModal 升级
  */
-function updateUseModal(packageInfo : UniUpgradeCenterResult) : void {
+function updateUseModal(packageInfo) {
 	// #ifdef APP
 	const {
 		title, // 标题

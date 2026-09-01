@@ -22,17 +22,12 @@
   <!-- #endif -->
 </template>
 
-<script setup lang="ts">
-  type AudioFormat = {
-    format : string
-    support : string | null
-    src : string
-  }
+<script setup lang="js">
 
   const title = ref('audio-format')
   const playIndex = ref(0)
   const isPlaying = ref(false)
-  const _audioContext = ref(null as InnerAudioContext | null)
+  const _audioContext = ref(null)
   const supportFormats = ref([
     {
       format: 'mp3',
@@ -62,7 +57,7 @@
       format: "m3u8",
       src: 'https://qiniu-web-assets.dcloud.net.cn/audio/sample/m3u8/ForElise.m3u8'
     }
-  ] as Array<AudioFormat>)
+  ])
   const notSupportFormats = ref([
     {
       format: 'ogg',
@@ -94,38 +89,38 @@
       support: '(iOS/Android/web/Harmony 不支持)',
       src: 'https://web-ext-storage.dcloud.net.cn/uni-app-x/audio/ForElise.wmaa'
     },
-  ] as Array<AudioFormat>)
+  ])
 
   function pause() {
-    _audioContext.value!.pause();
+    _audioContext.value.pause();
     isPlaying.value = false;
   }
 
-  function play(audioUrl : string, index : number) {
+  function play(audioUrl, index) {
     // console.log(index,audioUrl);
     if (isPlaying.value && playIndex.value == index) {
       pause();
       return;
     }
     playIndex.value = index
-    _audioContext.value!.src = audioUrl;
-    _audioContext.value!.play();
+    _audioContext.value.src = audioUrl;
+    _audioContext.value.play();
     isPlaying.value = true;
   }
 
   onReady(() => {
     _audioContext.value = uni.createInnerAudioContext();
-    _audioContext.value!.onPlay(() => {
+    _audioContext.value.onPlay(() => {
       console.log('开始播放');
     });
-    _audioContext.value!.onPause(() => {
+    _audioContext.value.onPause(() => {
       console.log('播放暂停');
     })
-    _audioContext.value!.onEnded(() => {
+    _audioContext.value.onEnded(() => {
       console.log('播放结束');
       isPlaying.value = false;
     });
-    _audioContext.value!.onError((err) => {
+    _audioContext.value.onError((err) => {
       isPlaying.value = false;
       console.log('err', err);
     });
@@ -134,7 +129,7 @@
   onUnload(() => {
     if (_audioContext.value != null) {
       pause();
-      _audioContext.value!.destroy()
+      _audioContext.value.destroy()
     }
   })
 </script>

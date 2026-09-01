@@ -78,38 +78,17 @@
   </view>
 </template>
 
-<script setup lang="ts">
+<script setup lang="js">
   // #ifdef APP
   import { canWebViewGoBack, canWebViewGoForward, hasNativeView } from '@/uni_modules/uts-get-native-view';
   // #endif
 
-  type DataType = {
-    src: string;
-    webview_progress_color: string;
-    halfWindowMode: boolean;
-    webviewContext: WebviewContext | null;
-    loadError: boolean;
-    horizontalScrollBarAccess: boolean;
-    verticalScrollBarAccess: boolean;
-    bounces: boolean;
-    disableUserSelectMenu: boolean;
-    canGoBack: boolean;
-    canGoForward: boolean;
-    autoTest: boolean;
-    eventLoading: UTSJSONObject | null;
-    eventLoad: UTSJSONObject | null;
-    eventError: UTSJSONObject | null;
-    eventContentHeightChange: UTSJSONObject | null;
-    pointerEvents: string;
-    isTouchEnable: boolean;
-    loadingCount: number;
-  }
   // 使用reactive避免ref数据在自动化测试中无法访问
   const data = reactive({
     src: 'https://www.dcloud.io',
     webview_progress_color:'#FF3333',
     halfWindowMode: false,
-    webviewContext: null as WebviewContext | null,
+    webviewContext: null,
     loadError: false,
     horizontalScrollBarAccess: true,
     verticalScrollBarAccess: true,
@@ -118,17 +97,17 @@
     canGoBack: false,
     canGoForward: false,
     autoTest: false,
-    eventLoading: null as UTSJSONObject | null,
-    eventLoad: null as UTSJSONObject | null,
-    eventError: null as UTSJSONObject | null,
-    eventContentHeightChange: null as UTSJSONObject | null,
+    eventLoading: null,
+    eventLoad: null,
+    eventError: null,
+    eventContentHeightChange: null,
     pointerEvents: 'auto',
     isTouchEnable: false,
     loadingCount: 0
-  } as DataType)
+  })
 
-  let webviewElement = null as UniWebViewElement | null
-  let webviewContext = null as WebViewContext | null
+  let webviewElement = null
+  let webviewContext = null
   const fullScreen = computed(() => {
     return !data.halfWindowMode
   })
@@ -140,8 +119,8 @@
     }
   })
 
-  const getPackageName = (): string => {
-    let packageName: string = ""
+  const getPackageName = () => {
+    let packageName = ""
 
     // #ifdef APP-IOS
     const res = uni.getAppBaseInfo();
@@ -151,7 +130,7 @@
     return packageName
   }
 
-  const isProd = (): boolean => {
+  const isProd = () => {
     if (getPackageName() == 'io.dcloud.hellouniappx') {
       return true
     }
@@ -184,7 +163,7 @@
   }
 
   // #ifdef APP-ANDROID || APP-IOS || APP-HARMONY
-  const getContentHeight = (): number => {
+  const getContentHeight = () => {
     const height = webviewContext?.getContentHeight() ?? 0;
     console.log('contentHeight', height);
     if (!data.autoTest) {
@@ -199,7 +178,7 @@
   const loadData = () => {
     // webviewElement
 
-    const options: UniWebviewContextLoadDataOptions = {
+    const options = {
       data: '<p><a href="https://www.dcloud.io/hbuilderx.html">HBuilderX</a><br/><img src="/unidoc/zh/uni@2x.png"></img><h1>HBuilderX，轻巧、极速，极客编辑器</h1><p style="color:red;"><small>HBuilderX，轻巧、极速，极客编辑器 </small><big>HBuilderX，轻巧、极速，极客编辑器</big><strong>HBuilderX，轻巧、极速，极客编辑器</strong><i>HBuilderX，轻巧、极速，极客编辑器 </i><u>HBuilderX，轻巧、极速，极客编辑器</u><del>HBuilderX，轻巧、极速，极客编辑器</del></p><h2>uni-app x，终极跨平台方案</h2>、<p style="background-color: yellow;"><small>uni-app x，终极跨平台方案 </small><big>uni-app x，终极跨平台方案</big><strong>uni-appx，终极跨平台方案 </strong><i>uni-app x，终极跨平台方案 </i><u>uni-app x，终极跨平台方案 </u><del>uni-appx，终极跨平台方案</del></p><h3>uniCloud，js serverless云服务</h3><p style="text-decoration: line-through;"><small>uniCloud，js serverless云服务 </small><big>uniCloud，jsserverless云服务</big><strong>uniCloud，js serverless云服务 </strong><i>uniCloud，js serverless云服务 </i><u>uniCloud，jsserverless云服务</u><del>uniCloud，js serverless云服务</del></p><h4>uts，大一统语言</h4><p style="text-align: center;"><small>uts，大一统语言 </small><big>uts，大一统语言 </big><strong>uts，大一统语言</strong><i>uts，大一统语言</i><u>uts，大一统语言 </u><del>uts，大一统语言</del></p><h5>uniMPSdk，让你的App具备小程序能力</h5><h6>uni-admin，开源、现成的全端管理后台</h6><ul><li style="color: red; text-align: left;">uni-app x，终极跨平台方案</li><li style="color: green; text-align: center;">uni-app x，终极跨平台方案</li><li style="color: blue; text-align: right;">uni-app x，终极跨平台方案</li></ul><a href="https://uniapp.dcloud.net.cn">uni-app</a><br/><img src="/unidoc/zh/uni@2x.png"></img></p>',
       baseURL: 'https://qiniu-web-assets.dcloud.net.cn'
     }
@@ -208,11 +187,11 @@
   }
   // #endif
 
-  const message = (event: UniWebViewMessageEvent) => {
+  const message = (event) => {
     console.log(JSON.stringify(event.detail));
   }
 
-  const error = (event: UniWebViewErrorEvent) => {
+  const error = (event) => {
     data.loadError = true
     console.log(JSON.stringify(event.detail));
     if (data.autoTest) {
@@ -228,7 +207,7 @@
     }
   }
 
-  const loading = (event: UniWebViewLoadingEvent) => {
+  const loading = (event) => {
     data.loadingCount++
     // console.log(JSON.stringify(event.detail));
     // #ifndef APP-HARMONY
@@ -245,7 +224,7 @@
     // #endif
   }
 
-  const load = (event: UniWebViewLoadEvent) => {
+  const load = (event) => {
     console.log(JSON.stringify(event.detail));
     // #ifdef APP
     data.canGoBack = canWebViewGoBack('web-view');
@@ -266,7 +245,7 @@
     // #endif
   }
 
-  const download = (event: UniWebViewDownloadEvent) => {
+  const download = (event) => {
     console.log(JSON.stringify(event.detail));
     uni.showModal({
       content: "下载链接: " + event.detail.url + "\n文件大小: " + event.detail.contentLength / 1024 + "KB",
@@ -274,7 +253,7 @@
     });
   }
 
-  const contentheightchange = (event: UniWebViewContentHeightChangeEvent) => {
+  const contentheightchange = (event) => {
     console.log(JSON.stringify(event.detail));
     data.eventContentHeightChange = {
       "tagName": event.target?.tagName,
@@ -283,7 +262,7 @@
     };
   }
 
-  const confirm = (event: UniInputConfirmEvent) => {
+  const confirm = (event) => {
     let url = event.detail.value;
     if (!url.startsWith('https://') && !url.startsWith('http://')) {
       url = 'https://' + url;
@@ -291,35 +270,35 @@
     data.src = url;
   }
 
-  const changeHorizontalScrollBarAccess = (event: UniSwitchChangeEvent) => {
+  const changeHorizontalScrollBarAccess = (event) => {
     data.horizontalScrollBarAccess = event.detail.value;
   }
 
-  const changeVerticalScrollBarAccess = (event: UniSwitchChangeEvent) => {
+  const changeVerticalScrollBarAccess = (event) => {
     data.verticalScrollBarAccess = event.detail.value;
   }
 
-  const changeBounces = (event: UniSwitchChangeEvent) => {
+  const changeBounces = (event) => {
     data.bounces = event.detail.value;
   }
 
-  const changeDisableUserSelectMenu = (event: UniSwitchChangeEvent) => {
+  const changeDisableUserSelectMenu = (event) => {
     data.disableUserSelectMenu = event.detail.value;
   }
 
-  const touchstart = (event: UniTouchEvent) => {
+  const touchstart = (event) => {
     if (data.autoTest) {
       data.isTouchEnable = event.touches[0].clientX > 0 && event.touches[0].clientY > 0;
     }
   }
 
-  const tap = (event: UniPointerEvent) => {
+  const tap = (event) => {
     if (data.autoTest) {
       data.isTouchEnable = event.clientX > 0 && event.clientY > 0;
     }
   }
 
-  const checkNativeWebView = (): boolean => {
+  const checkNativeWebView = () => {
     // #ifdef APP
     return hasNativeView('web-view')
     // #endif
@@ -345,7 +324,7 @@
     webviewContext = uni.createWebViewContext('web-view', currentInstance?.proxy)
     console.log("webviewContext:",webviewContext)
     // NOTE 绑定到 this 上会被代理导致无法调用方法
-    webviewElement = uni.getElementById('web-view') as UniWebViewElement //推荐使用element，功能更丰富
+    webviewElement = uni.getElementById('web-view') //推荐使用element，功能更丰富
     console.log("webviewElement:",webviewElement)
     // console.log('url: ',this.webviewContext?.getAttribute("src"));
     // this.webviewContext?.setAttribute("src","https://ext.dcloud.net.cn/")

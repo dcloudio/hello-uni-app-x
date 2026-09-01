@@ -15,20 +15,11 @@
   </scroll-view>
   <!-- #endif -->
 </template>
-<script setup lang="ts">
+<script setup lang="js">
   // #ifdef APP-ANDROID || APP-IOS || APP-HARMONY
-  import {
-    testInovkeUploadFile,
-    CommonOptions
-  } from '@/uni_modules/test-invoke-network-api'
+  import { testInovkeUploadFile } from '@/uni_modules/test-invoke-network-api'
   // #endif
 
-  type DataType = {
-    title: string;
-    imageSrc: string;
-    task: UploadTask | null;
-    jest_result: boolean;
-  }
 
   const data = reactive({
     title: 'uploadFile',
@@ -36,7 +27,7 @@
     task: null,
     //自动化测试例专用
     jest_result: false,
-  } as DataType)
+  })
 
   onUnload(() => {
     data.imageSrc = '';
@@ -136,13 +127,13 @@
     });
   }
 
-  const jest_cookie_upload = (needCookie : boolean) => {
+  const jest_cookie_upload = (needCookie) => {
     const imageSrc = "/static/test-image/logo.png";
     uni.uploadFile({
       url: 'https://request.dcloud.net.cn/api/http/header/upload',
       filePath: imageSrc,
       name: 'file',
-      success: (res : UploadFileSuccess) => {
+      success: (res) => {
         const responseData = JSON.parseObject(res.data)
         const errCode = responseData?.getNumber("errCode")
         if (errCode != null && errCode == 1000) {
@@ -199,13 +190,13 @@
         {
           name: "file1",
           uri: imageSrc
-        } as UploadFileOptionFiles,
+        },
         {
           name: "file2",
           uri: imageSrc
-        } as UploadFileOptionFiles
+        }
       ],
-      success: (res : UploadFileSuccess) => {
+      success: (res) => {
         if (res.statusCode == 200) {
           data.jest_result = true;
         }
@@ -219,13 +210,13 @@
   const jest_uts_module_invoked = () => {
     // #ifdef APP-ANDROID || APP-IOS || APP-HARMONY
     testInovkeUploadFile({
-      success: (res : any) => {
+      success: (res) => {
         data.jest_result = true
       },
-      fail: (err : any) => {
+      fail: (err) => {
         data.jest_result = false
       }
-    } as CommonOptions)
+    })
     // #endif
   }
 
@@ -256,7 +247,7 @@
       formData: {
         'user': 'test'
       },
-      success: (res : UploadFileSuccess) => {
+      success: (res) => {
         const responseData = JSON.parseObject(res.data)
         const innerData = responseData?.getJSON("data")
         const header = innerData?.getJSON("requestHeaders")

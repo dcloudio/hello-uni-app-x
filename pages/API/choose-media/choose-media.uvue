@@ -21,7 +21,7 @@
               <text class="media-label">方式</text>
             </view>
             <view class="uni-list-cell-right" @click="chooseMediaType">
-              <text class="click-t">{{(mediaTypes[mediaTypeIndex] as ChooseSource).title}}</text>
+              <text class="click-t">{{(mediaTypes[mediaTypeIndex]).title}}</text>
             </view>
           </view>
 
@@ -82,17 +82,8 @@
   <!-- #endif -->
 </template>
 
-<script setup lang="ts">
-  type FileSource = {
-    imagePath : string;
-    filePath : string;
-    fileType : string;
-  };
-  type ChooseSource = {
-    value : string[];
-    title : string;
-  };
-  const sourceTypeList : ChooseSource[] = [
+<script setup lang="js">
+  const sourceTypeList = [
     {
       value: ['camera'],
       title: '拍摄',
@@ -107,7 +98,7 @@
     }
   ];
 
-  const mediaTypeList : ChooseSource[] = [
+  const mediaTypeList = [
     {
       value: ['image'],
       title: '仅图片',
@@ -122,7 +113,7 @@
     }
   ];
 
-  const orientationTypeList : ChooseSource[] = [
+  const orientationTypeList = [
     {
       value: ['portrait'],
       title: '竖屏',
@@ -136,7 +127,7 @@
       title: '自动',
     }
   ];
-  const cameraTypeList : ChooseSource[] = [
+  const cameraTypeList = [
     {
       value: ['front'],
       title: '前置摄像头',
@@ -148,7 +139,7 @@
   ];
 
   const title = ref('chooseMedia')
-  const mediaList = ref([] as Array<FileSource>)
+  const mediaList = ref([])
   const sourceTypeIndex = ref(2)
   const mediaTypeIndex = ref(2)
   const cameraTypeIndex = ref(1)
@@ -156,11 +147,11 @@
   const albumModeTypeIndex = ref(0)
   const count = ref(9)
   const maxDuration = ref(10)
-  const sourceTypes = ref(sourceTypeList as ChooseSource[])
-  const mediaTypes = ref(mediaTypeList as ChooseSource[])
-  const cameraTypes = ref(cameraTypeList as ChooseSource[])
-  const orientationTypes = ref(orientationTypeList as ChooseSource[])
-  const refCountInput = ref<UniElement | null>(null)
+  const sourceTypes = ref(sourceTypeList)
+  const mediaTypes = ref(mediaTypeList)
+  const cameraTypes = ref(cameraTypeList)
+  const orientationTypes = ref(orientationTypeList)
+  const refCountInput = ref(null)
 
   const chooseMediaSource = () => {
     uni.showActionSheet({
@@ -180,7 +171,7 @@
     })
   }
 
-  const chooseMediaCount = (event: UniInputBlurEvent) => {
+  const chooseMediaCount = (event) => {
     let countValue = parseInt(event.detail.value)
     if (countValue < 1 || countValue > 9 || isNaN(countValue)) {
       uni.showToast({
@@ -210,7 +201,7 @@
     })
   }
 
-  const onMaxDurationConfirm = (value: number) => {
+  const onMaxDurationConfirm = (value) => {
     maxDuration.value = value;
   }
 
@@ -236,11 +227,11 @@
       pageOrientation: orientationTypeList[orientationTypeIndex.value].value[0],
       // #endif
       success: (res) => {
-        const tempFiles : ChooseMediaTempFile[] = res.tempFiles as ChooseMediaTempFile[];
+        const tempFiles = res.tempFiles;
         for (let i = 0; i < tempFiles.length; i++) {
-          const tempFile : ChooseMediaTempFile = tempFiles[i]
+          const tempFile = tempFiles[i]
           const imagePath = tempFile.fileType == "image" ? tempFile.tempFilePath : tempFile.thumbTempFilePath;
-          const file : FileSource = { imagePath: imagePath!, filePath: tempFile.tempFilePath, fileType: tempFile.fileType };
+          const file = { imagePath: imagePath, filePath: tempFile.tempFilePath, fileType: tempFile.fileType };
           mediaList.value.push(file);
         }
       },
@@ -254,8 +245,8 @@
     })
   }
 
-  const previewMedia = (index: number) => {
-    const file : FileSource = mediaList.value[index];
+  const previewMedia = (index) => {
+    const file = mediaList.value[index];
     if (file.fileType == "image") {
       uni.previewImage({
         current: 0,
@@ -275,7 +266,7 @@
     }
   }
 
-  const removeMedia = (index: number) => {
+  const removeMedia = (index) => {
     mediaList.value.splice(index, 1)
   }
 </script>

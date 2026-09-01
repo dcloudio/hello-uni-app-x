@@ -68,10 +68,9 @@
   <!-- #endif -->
 </template>
 
-<script setup lang="ts">
-  import { ItemType } from '@/components/enum-data/enum-data-types'
+<script setup lang="js">
 
-  const lineHeightEnum: ItemType[] = [
+  const lineHeightEnum = [
     { value: 0, name: '' },
     { value: 1, name: '1.5' },
     { value: 2, name: '2' },
@@ -81,20 +80,14 @@
     { value: 6, name: '2em' }
   ]
 
-  type LineHeightData = {
-    lineHeight: string
-    lineHeightActual: string
-    lineHeightActualFlat: string
-    lineHeight_mix: number
-  }
   const data = reactive({
     lineHeight: '20px',
     lineHeightActual: '',
     lineHeightActualFlat: '',
     lineHeight_mix: 1.5
-  } as LineHeightData)
-  const textRef = ref(null as UniTextElement | null)
-  const textRefFlat = ref(null as UniTextElement | null)
+  })
+  const textRef = ref(null)
+  const textRefFlat = ref(null)
 
   const getPropertyValues = () => {
     data.lineHeightActual = textRef.value?.style.getPropertyValue('line-height') ?? ''
@@ -102,7 +95,7 @@
   }
 
 
-  const changeLineHeight = (value: string) => {
+  const changeLineHeight = (value) => {
     data.lineHeight = value
     textRef.value?.style.setProperty('line-height', value)
     textRefFlat.value?.style.setProperty('line-height', value)
@@ -112,14 +105,14 @@
     })
   }
 
-  const radioChangeLineHeight = (index: number) => {
-    const selectedItem = lineHeightEnum.find((item): boolean => item.value === index)
+  const radioChangeLineHeight = (index) => {
+    const selectedItem = lineHeightEnum.find((item) => item.value === index)
     if (selectedItem != null) {
       changeLineHeight(selectedItem.name)
     }
   }
 
-  const inputChangeLineHeight = (value: string) => {
+  const inputChangeLineHeight = (value) => {
     changeLineHeight(value)
   }
 
@@ -129,12 +122,9 @@
    * 自动化测试
    * * * * * * * * * * * * * *
    */
-  type AutoTextData = {
-    begin: boolean
-  }
-  const autoTestData = reactive<AutoTextData>({
+  const autoTestData = reactive({
     begin: false
-  } as AutoTextData)
+  })
 
   function plusLineHeight() {
     data.lineHeight_mix = data.lineHeight_mix + 0.2

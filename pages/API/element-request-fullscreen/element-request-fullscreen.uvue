@@ -8,31 +8,25 @@
   </scroll-view>
 </template>
 
-<script setup lang="ts">
+<script setup lang="js">
   
-  import { ItemType } from '@/components/enum-data/enum-data-types';
 
-  const orientation_enum = ref([{ "value": 0, "name": "auto" }, { "value": 1, "name": "landscape" }, { "value": 2, "name": "landscape-primary" }, { "value": 3, "name": "landscape-secondary" }, { "value": 4, "name": "portrait" }] as ItemType[])
-  const navigationUI_enum = ref([{ "value": 0, "name": "auto" }, { "value": 1, "name": "hide" }, { "value": 2, "name": "show" }] as ItemType[])
+  const orientation_enum = ref([{ "value": 0, "name": "auto" }, { "value": 1, "name": "landscape" }, { "value": 2, "name": "landscape-primary" }, { "value": 3, "name": "landscape-secondary" }, { "value": 4, "name": "portrait" }])
+  const navigationUI_enum = ref([{ "value": 0, "name": "auto" }, { "value": 1, "name": "hide" }, { "value": 2, "name": "show" }])
   const text = ref("点击进入全屏")
-  let fullscreenElement: UniElement | null = null
+  let fullscreenElement = null
   let isFullscreen = false
   const orientation = ref("landscape")
   const navigationUI = ref("hide")
 
-  type DataType = {
-    fullscreenchangeCount: number,
-    requestFullscreenCallbackStatus: boolean,
-    exitFullscreenCallbackStatus: boolean,
-  }
 
   const data = reactive({
     fullscreenchangeCount: 0,
     requestFullscreenCallbackStatus: false,
     exitFullscreenCallbackStatus: false,
-  } as DataType)
+  })
 
-  function getCurrentPage() : UniPage {
+  function getCurrentPage() {
     const pages = getCurrentPages()
     return pages[pages.length - 1]
   }
@@ -80,28 +74,28 @@
     isFullscreen = !isFullscreen
   }
 
-  function fullscreenchange(e : UniEvent) {
+  function fullscreenchange(e) {
     console.log(e.type)
     data.fullscreenchangeCount++
     console.log(data.fullscreenchangeCount)
   }
 
-  function fullscreenerror(e : UniEvent) {
+  function fullscreenerror(e) {
     console.log(e.type)
   }
 
-  function radio_change_orientation(checked : number) {
+  function radio_change_orientation(checked) {
     console.log(checked)
-    orientation.value = orientation_enum.value[checked]['name'] as string
+    orientation.value = orientation_enum.value[checked]['name']
   }
 
-  function radio_change_ui(checked : number) {
+  function radio_change_ui(checked) {
     console.log(checked)
-    navigationUI.value = navigationUI_enum.value[checked]['name'] as string
+    navigationUI.value = navigationUI_enum.value[checked]['name']
   }
 
   onReady(() => {
-    fullscreenElement = uni.getElementById('fullscreen') as UniElement
+    fullscreenElement = uni.getElementById('fullscreen')
   })
 
   defineExpose({
