@@ -1,6 +1,22 @@
 import type { FileSystemManagerState } from './file-system-manager-state.uts'
 
-export const createFdActions = (data : FileSystemManagerState) => {
+export type FdActions = {
+  // #ifndef MP-ALIPAY
+  openFileTest : () => void
+  openFileSyncTest : (param : string, isTest : boolean) => string
+  closeSyncTest : () => void
+  closeTest : () => void
+  writeTest : () => void
+  writeSyncTest : () => void
+  fstatTest : () => void
+  fstatSyncTest : () => void
+  ftruncateFileTest : () => void
+  ftruncateFileSyncTest : () => void
+  readZipEntry : () => void
+  // #endif
+}
+
+export const createFdActions = (data : FileSystemManagerState) : FdActions => {
   // #ifndef MP-ALIPAY
   const openFileTest = () => {
     const fileManager = uni.getFileSystemManager()
@@ -294,9 +310,16 @@ export const createFdActions = (data : FileSystemManagerState) => {
           data.log += 'readZipEntry success:size=' + res.result + '\n\n'
         }
         console.log("success", res)
+        // #ifdef APP-ANDROID && !VUE3-VAPOR
+        res.entries.forEach((_ : ZipFileItem, key : string) => {
+          data.zipEntryNames.push(key)
+        })
+        // #endif
+        // #ifndef APP-ANDROID && !VUE3-VAPOR
         Object.keys(res.result as UTSJSONObject).forEach((key : string) => {
           data.zipEntryNames.push(key)
         })
+        // #endif
       },
       fail: (res : IUniError) => {
         if (data.logAble) {

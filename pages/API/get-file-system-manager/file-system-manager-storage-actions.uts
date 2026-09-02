@@ -1,6 +1,25 @@
 import type { FileSystemManagerState } from './file-system-manager-state.uts'
 
-export const createStorageActions = (data : FileSystemManagerState, writeFileSyncTest : (event : any) => void) => {
+export type StorageActions = {
+  unzipFileTest : (_ : any) => void
+  unzipFileSyncTest : (_ : any) => void
+  // #ifndef MP-ALIPAY
+  saveFileTest : (_ : any) => void
+  saveFileAndReadFileTest : (_ : any) => void
+  saveFileTest1 : (_ : any) => void
+  saveFileTest2 : (_ : any) => void
+  saveFileTest3 : (_ : any) => void
+  saveFileSyncTest : (_ : any) => void
+  getSavedFileListTest : () => void
+  truncateFileTest : () => void
+  truncateFileSyncTest : () => void
+  readCompressedFileTest : () => void
+  readCompressedFileSyncTest : () => void
+  removeSavedFileTest : () => void
+  // #endif
+}
+
+export const createStorageActions = (data : FileSystemManagerState, writeFileSyncTest : (event : any) => void) : StorageActions => {
   // #ifndef MP-ALIPAY
   const saveFileTest = (_ : any) => {
     const fileManager = uni.getFileSystemManager()
@@ -167,7 +186,7 @@ export const createStorageActions = (data : FileSystemManagerState, writeFileSyn
     } catch (e) {
       console.error(e)
     }
-    const options : UnzipSyncOptions = {
+    const options : UnzipFileOptions = {
       zipFilePath: '/static/filemanager/to.zip',
       targetPath: `${data.basePath}${data.targetZip}`,
       success: (res : FileManagerSuccessResult) => {
@@ -191,9 +210,10 @@ export const createStorageActions = (data : FileSystemManagerState, writeFileSyn
     fileManager.unzip(options)
   }
 
+  // #ifdef VUE3-VAPOR
   const unzipFileSyncTest = (_ : any) => {
     const fileManager = uni.getFileSystemManager()
-    const options : UnzipFileOptions = {
+    const options : UnzipSyncOptions = {
       zipFilePath: '/static/filemanager/to.zip',
       targetPath: `${data.basePath}${data.targetZip}-sync`
     }
@@ -206,7 +226,12 @@ export const createStorageActions = (data : FileSystemManagerState, writeFileSyn
       data.done = true
     }
   }
-
+  // #endif
+  // #ifndef VUE3-VAPOR
+  const unzipFileSyncTest = (_ : any) => {
+    data.done = true
+  }
+  // #endif
   // #ifndef MP-ALIPAY
   const getSavedFileListTest = () => {
     const fileManager = uni.getFileSystemManager()
