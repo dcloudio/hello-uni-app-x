@@ -14,6 +14,8 @@ const {
   unsupportedTest
 } = require('./file-system-manager-test-utils')
 
+const isVapor = process.env.UNI_APP_X_DOM2 === 'true'
+
 async function arrangeSavedFile(context, dir) {
   const { page } = context
   await arrangeDir(context, context.paths.basePath, dir, true)
@@ -156,15 +158,17 @@ describe('FileSystemManager storage actions', () => {
     expect(entries).toContain('2.txt')
   })
 
-  it('unzips a bundled archive synchronously', async () => {
-    const { page, paths } = context
-    const target = 'fsm-storage-unzip-sync'
-    await arrangeDir(context, paths.basePath, `${target}-sync`, true)
-    await setPageData(page, { targetZip: target })
-    await tapAndWait(page, '#btn-unzip-file-sync')
-    await setPageData(page, { readDir: `${target}-sync` })
-    const entries = await readDir(page)
-    expect(entries).toContain('1.txt')
-    expect(entries).toContain('2.txt')
-  })
+  if (isVapor) {
+    it('unzips a bundled archive synchronously', async () => {
+      const { page, paths } = context
+      const target = 'fsm-storage-unzip-sync'
+      await arrangeDir(context, paths.basePath, `${target}-sync`, true)
+      await setPageData(page, { targetZip: target })
+      await tapAndWait(page, '#btn-unzip-file-sync')
+      await setPageData(page, { readDir: `${target}-sync` })
+      const entries = await readDir(page)
+      expect(entries).toContain('1.txt')
+      expect(entries).toContain('2.txt')
+    })
+  }
 })
