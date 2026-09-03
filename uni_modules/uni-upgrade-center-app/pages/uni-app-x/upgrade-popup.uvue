@@ -68,7 +68,7 @@
 <script setup lang="uts">
   import { openSchema as utsOpenSchema } from '@/uni_modules/uts-openSchema'
   import { UniUpgradeCenterResult, StoreListItem } from '../../utils/call-check-version'
-  import { platform_iOS, platform_Android, platform_Harmony } from '../../utils/utils'
+  import { platform_iOS, platform_Android, platform_Harmony, probeFileSize } from '../../utils'
   // #ifdef APP-ANDROID
   import { createNotificationProgress, cancelNotificationProgress, finishNotificationProgress, CreateNotificationProgressOptions, FinishNotificationProgressOptions } from '@/uni_modules/uts-progressNotification'
   // #endif
@@ -76,6 +76,9 @@
   const requiredKey = ['version', 'url', 'type']
   let downloadTask : DownloadTask | null = null;
   let openSchemePromise : Promise<boolean> | null = null;
+  // 支付宝云等 chunked 响应不返回 Content-Length，onProgressUpdate 的 totalBytesExpectedToWrite 为 -1、progress 为负数，
+  // 需复用 download.ts 的 probeFileSize 探测安装包总大小来计算进度
+  let packageTotalSize : number = 0;
 
   const openSchema = (url : string) : Promise<boolean> => new Promise<boolean>((resolve, reject) => {
     try {
@@ -297,6 +300,7 @@
 
   function downloadPackage() {
     //下载包
+    packageTotalSize = 0;
     downloadTask = uni.downloadFile({
       url: url.value,
       success: res => {
@@ -318,10 +322,23 @@
       if (needNotificationProgress.value) {
         closePopup()
       }
+      // 支付宝云等 chunked 响应无 Content-Length，并行探测安装包总大小
+      probeFileSize(url.value, (size : number) => {
+        if (size > 0) {
+          packageTotalSize = size
+        }
+      })
       downloadTask!.onProgressUpdate(res => {
-        downLoadPercent.value = parseFloat(res.progress.toFixed(0));
+        // chunked 响应 totalBytesExpectedToWrite 为 -1，用探测到的总大小计算进度
+        const totalSize = res.totalBytesExpectedToWrite > 0 ? res.totalBytesExpectedToWrite : packageTotalSize
         downloadedSize.value = parseFloat((res.totalBytesWritten / Math.pow(1024, 2)).toFixed(2));
-        packageFileSize.value = parseFloat((res.totalBytesExpectedToWrite / Math.pow(1024, 2)).toFixed(2));
+        if (totalSize > 0) {
+          downLoadPercent.value = parseFloat((res.totalBytesWritten / totalSize * 100).toFixed(0));
+          packageFileSize.value = parseFloat((totalSize / Math.pow(1024, 2)).toFixed(2));
+        } else {
+          downLoadPercent.value = 0;
+          packageFileSize.value = 0;
+        }
         if (needNotificationProgress.value) {
           // #ifdef APP-ANDROID
           createNotificationProgress({
