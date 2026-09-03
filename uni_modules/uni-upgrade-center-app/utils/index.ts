@@ -44,3 +44,10 @@ export function compare(v_1: string = '0', v_2: string = '0') {
 
 	return result;
 }
+
+// uni-app x 的 uni.downloadFile 已支持触发支付宝云资源的 onProgressUpdate（chunked 响应 totalBytesExpectedToWrite 为 -1），
+// uvue 直接使用原生 uni.downloadFile 并复用 probeFileSize 探测总大小计算进度，无需下载兼容层
+export { probeFileSize } from './download'
+// #ifndef UNI-APP-X
+export { createUpgradeDownloadTask } from './download'
+// #endif
