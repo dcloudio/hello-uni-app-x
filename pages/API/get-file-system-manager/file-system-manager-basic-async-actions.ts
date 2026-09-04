@@ -1,4 +1,4 @@
-import type { FileSystemManagerState } from './file-system-manager-state.uts'
+import type { FileSystemManagerState } from './file-system-manager-state.ts'
 
 export type BasicAsyncActions = {
   statFileInfoTest : (_ : any) => void

@@ -36,7 +36,7 @@
   </scroll-view>
 </template>
 
-<script setup lang="uts">
+<script setup lang="ts">
   import { onWorkerError, createWorkers, sendWorkerMessage, onWorkerMessage, destroyWorker, UTSWorkerAddListenerOptions, UTSWorkerReceiveEventCallback, UTSWorkerSendWorkerMessageOptions, UTSWorkerErrorOptions } from "@/uni_modules/uts-worker";
 
   const created_boolean = ref(false)
@@ -81,8 +81,8 @@
     // 添加消息监听
     onWorkerMessage({
       success: (res : any) => {
-        const result = (JSON.parse(JSON.stringify(res)) as UTSJSONObject).getAny('result') as UTSJSONObject;
-        const resultData = result.getString('data');
+        const result = (JSON.parse(JSON.stringify(res)) as UTSJSONObject).result as UTSJSONObject;
+        const resultData = (result.data as string);
         taskResult.value = resultData as string;
         inputValue.value = taskResult.value
         addLog(`收到WorkerTask返回: ${resultData}`, 'receive');
@@ -93,7 +93,7 @@
     // #ifndef MP-ALIPAY
     onWorkerError({
       success: (error : any) => {
-        const errorMsg = (error as UTSJSONObject).getString('message');
+        const errorMsg = ((error as UTSJSONObject).message as string);
         addLog(`Worker错误: ${errorMsg}`, 'error');
         console.log("Worker错误:", error);
       }
@@ -129,7 +129,7 @@
     // #ifndef MP-ALIPAY
     onWorkerError({
       success: (error : any) => {
-        const errorMsg = (error as UTSJSONObject).getString('message');
+        const errorMsg = ((error as UTSJSONObject).message as string);
         addLog(`Worker错误: ${errorMsg}`, 'error');
         console.log("Worker错误:", error);
       }

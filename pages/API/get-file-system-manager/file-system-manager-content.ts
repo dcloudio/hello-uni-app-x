@@ -1,4 +1,4 @@
-import type { FileSystemManagerState } from './file-system-manager-state.uts'
+import type { FileSystemManagerState } from './file-system-manager-state.ts'
 
 export type ContentActions = {
   getFileInfoByContent : (event : UniPointerEvent) => void
