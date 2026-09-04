@@ -1,0 +1,21 @@
+export const isDarkMode = ref(false)
+
+// #ifdef APP && !VUE3-VAPOR
+export const themeRootClass = computed(() : string => {
+  return isDarkMode.value ? 'uni-theme-root uni-theme-root-dark' : 'uni-theme-root'
+})
+
+export function useDark() {
+  const deviceInfo = uni.getSystemInfoSync()
+  const osTheme = deviceInfo.osTheme!
+  const appTheme = deviceInfo.appTheme == "auto" ? osTheme : deviceInfo.appTheme!
+  isDarkMode.value = appTheme == 'dark'
+  uni.onAppThemeChange((res : AppThemeChangeResult) => {
+    isDarkMode.value = res.appTheme == 'dark';
+  })
+}
+// #endif
+
+// #ifdef VUE3-VAPOR || WEB || MP
+export const themeRootClass = 'uni-theme-root'
+// #endif

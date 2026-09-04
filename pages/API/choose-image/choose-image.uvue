@@ -1,6 +1,6 @@
 <template>
   <!-- #ifdef APP -->
-  <scroll-view class="page-scroll-view uni-theme-root">
+  <scroll-view class="page-scroll-view" :class="themeRootClass">
   <!-- #endif -->
     <page-head :title="title"></page-head>
     <view class="uni-common-mt uni-theme-root">
@@ -51,7 +51,14 @@
           </view>
         </view>
         <!-- #endif -->
-        <boolean-data :defaultValue="isCrop" title="图像裁剪" @change="switchCrop"></boolean-data>
+        <view class="uni-list-cell cell-pd">
+          <text class="uni-list-cell-left uni-label">
+            图像裁剪
+          </text>
+          <view class="uni-list-cell-right">
+            <switch :checked="isCrop" @change="switchCrop"></switch>
+          </view>
+        </view>
         <view ref="cropOptionNode" class="crop-option"
           :style="{'height':isCrop?'200px':'0px','margin-bottom':isCrop?'11px':'0px'}">
           <view class="uni-list-cell cell-pd">
@@ -78,7 +85,14 @@
               <input class="crop-option-input" :value="cropHeight" @confirm="cropHeightConfim" type="number" :maxlength="-1" />
             </view>
           </view>
-          <boolean-data :defaultValue="cropResize" title="保留原宽高" @change="cropResizeChange"></boolean-data>
+          <view class="uni-list-cell cell-pd">
+            <view class="uni-list-cell-left item_width crop-option-label">
+              保留原宽高
+            </view>
+            <view class="uni-list-cell-right">
+              <switch :checked="cropResize" @change="cropResizeChange"></switch>
+            </view>
+          </view>
         </view>
       </view>
 
@@ -105,6 +119,7 @@
 </template>
 
 <script setup lang="uts">
+  import { themeRootClass } from '@/composables/useDark.uts'
 
 const sourceTypeArray = [
   ['camera'],
@@ -205,12 +220,12 @@ const albumModeChange = () => {
   })
 }
 
-const cropResizeChange = (value : boolean) => {
-  cropResize.value = value
+const cropResizeChange = (e: UniSwitchChangeEvent) => {
+  cropResize.value = e.detail.value
 }
 
-const switchCrop = (value : boolean) => {
-  isCrop.value = value
+const switchCrop = (e: UniSwitchChangeEvent) => {
+  isCrop.value = e.detail.value
 }
 
 const removeImage = (index: number) => {
@@ -221,9 +236,7 @@ const chooseImageSource = () => {
   uni.showActionSheet({
     itemList: ['拍照', '相册', '拍照或相册'],
     success: (e) => {
-      if (e.tapIndex > 0) {
-        sourceTypeIndex.value = e.tapIndex
-      }
+      sourceTypeIndex.value = e.tapIndex
     }
   })
 }
@@ -232,9 +245,7 @@ const chooseImageType = () => {
   uni.showActionSheet({
     itemList: ['压缩', '原图', '压缩或原图'],
     success: (e) => {
-      if (e.tapIndex > 0) {
-        sizeTypeIndex.value = e.tapIndex
-      }
+      sizeTypeIndex.value = e.tapIndex
     }
   })
 }
@@ -365,4 +376,11 @@ const previewImage = (index: number) => {
       color: #ffffff;
     }
   }
+
+  /* #ifdef APP && !VUE3-VAPOR */
+  /* classic App dark mode */
+    .uni-theme-root-dark .crop-option-input {
+      color: #ffffff;
+    }
+  /* #endif */
 </style>
