@@ -1,6 +1,6 @@
 <template>
-	<uni-tab class="uni-theme-root" style="flex: 1" :active-index="activeIndex" :tab-bar-height="TAB_BAR_HEIGHT" :tab-content-height-full="tabContentHeightFull" @change="handleChange">
-		<uni-tab-content :style="tabContentStyle">
+	<uni-tab style="flex: 1" :active-index="activeIndex" :tab-bar-height="TAB_BAR_HEIGHT" :tab-content-height-full="tabContentHeightFull" @change="handleChange">
+		<uni-tab-content>
 			<scroll-view class="blur-scroll blur-scene-morning" direction="vertical">
 				<view class="blur-content-inner">
 					<text class="blur-title">精选</text>
@@ -42,7 +42,7 @@
 				</view>
 			</scroll-view>
 		</uni-tab-content>
-		<uni-tab-content :style="tabContentStyle">
+		<uni-tab-content>
 			<scroll-view class="blur-scroll blur-scene-coral" direction="vertical">
 				<view class="blur-content-inner">
 					<text class="blur-title">趋势</text>
@@ -84,7 +84,7 @@
 				</view>
 			</scroll-view>
 		</uni-tab-content>
-		<uni-tab-content :style="tabContentStyle">
+		<uni-tab-content>
 			<scroll-view class="blur-scroll blur-scene-ink" direction="vertical">
 				<view class="blur-content-inner">
 					<text class="blur-title">我的</text>
@@ -155,46 +155,32 @@
 	const activeIndex = ref<number>(0)
 	const tabBarStyle = ref<string>(buildTabBarStyle())
 	let tabContentHeightFull = true
-	let tabContentStyle = ''
-	// #ifdef MP-ALIPAY
-	tabContentHeightFull = false
-	tabContentStyle = 'flex: 1; min-height: 0px;'
-	// #endif
 
 	function syncTabBarStyle() : void {
 		tabBarStyle.value = buildTabBarStyle()
 	}
 
-	function isDarkTheme() : boolean {
-		// #ifdef APP
-		const systemInfo = uni.getSystemInfoSync()
-		return systemInfo.appTheme == 'dark' || (systemInfo.appTheme == 'auto' && systemInfo.osTheme == 'dark')
-		// #endif
-		return false
-	}
-
 	function syncNavigationBar(index : number) : void {
-		const dark = isDarkTheme()
 		switch (index) {
 			case 0:
 				uni.setNavigationBarTitle({ title: '精选' })
 				uni.setNavigationBarColor({
-					frontColor: dark ? '#ffffff' : '#000000',
-					backgroundColor: dark ? '#1a1a1a' : '#f2f7fb'
+					frontColor: '#000000',
+					backgroundColor: '#f2f7fb'
 				})
 				break
 			case 1:
 				uni.setNavigationBarTitle({ title: '趋势' })
 				uni.setNavigationBarColor({
-					frontColor: dark ? '#ffffff' : '#000000',
-					backgroundColor: dark ? '#1a1a1a' : '#fbf5eb'
+					frontColor: '#000000',
+					backgroundColor: '#fbf5eb'
 				})
 				break
 			case 2:
 				uni.setNavigationBarTitle({ title: '我的' })
 				uni.setNavigationBarColor({
-					frontColor: dark ? '#ffffff' : '#000000',
-					backgroundColor: dark ? '#1a1a1a' : '#f1f8f3'
+					frontColor: '#000000',
+					backgroundColor: '#f1f8f3'
 				})
 				break
 		}
@@ -212,10 +198,6 @@
 
 	onReady(() => {
 		syncTabBarStyle()
-	})
-
-	onShow(() => {
-		syncNavigationBar(activeIndex.value)
 	})
 </script>
 
@@ -331,30 +313,5 @@
 
 	.blur-tab-label-active {
 		color: #0f766e;
-	}
-
-	@media (prefers-color-scheme: dark) {
-		.blur-scene-morning,
-		.blur-scene-coral,
-		.blur-scene-ink {
-			background-color: #1a1a1a;
-		}
-
-		.blur-title,
-		.blur-card-title {
-			color: #ffffff;
-		}
-
-		.blur-desc,
-		.blur-card-desc,
-		.blur-tab-label {
-			color: rgba(255, 255, 255, 0.72);
-		}
-
-		.blur-card-blue { background-color: #18324d; }
-		.blur-card-green { background-color: #19382d; }
-		.blur-card-yellow { background-color: #493b18; }
-		.blur-card-coral { background-color: #492823; }
-		.blur-tab-label-active { color: #5eead4; }
 	}
 </style>
