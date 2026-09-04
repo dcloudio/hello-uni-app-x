@@ -12,7 +12,8 @@
     <button @click="resumeAnimate">恢复动画</button>
     <button @click="cancelAnimate">取消动画</button>
 
-    <image src="/static/test-image/logo.png" id="roll" class="roll-image"></image>
+    <image src="/static/test-image/logo.png" id="roll"
+      :class="'roll-image roll-image-' + data.rollAnimationState"></image>
 
     <view class="animation-item">
       <text class="animation-label">修改宽度</text>
@@ -97,6 +98,16 @@
         :class="'animation-box border-margin-box border-margin-animation-' + data.borderMarginAnimationState"
         @click="borderColorMarginLeftProperty" @animationend="onBorderMarginAnimationEnd"></view>
     </view>
+    <view class="css-test-item">
+      <text class="css-test-label">CSS 变量</text>
+      <view id="cssVariableProperty" :class="'css-variable-box css-variable-animation-' + data.cssVariableAnimationState"
+        @click="cssVariableProperty" @animationend="onCssVariableAnimationEnd"></view>
+    </view>
+    <view class="css-test-item">
+      <text class="css-test-label">calc() 计算宽度</text>
+      <view id="calcProperty" :class="'calc-box calc-animation-' + data.calcAnimationState"
+        @click="calcProperty" @animationend="onCalcAnimationEnd"></view>
+    </view>
   </view>
   <!-- #ifdef APP && !VUE3-VAPOR -->
   </scroll-view>
@@ -121,6 +132,9 @@
     backgroundAnimationState : string,
     opacityAnimationState : string,
     borderMarginAnimationState : string,
+    cssVariableAnimationState : string,
+    calcAnimationState : string,
+    rollAnimationState : string,
     testTriggerFinishEvent : boolean,
     testTriggerCancelEvent : boolean
   }
@@ -142,6 +156,9 @@
     backgroundAnimationState: '',
     opacityAnimationState: '',
     borderMarginAnimationState: '',
+    cssVariableAnimationState: '',
+    calcAnimationState: '',
+    rollAnimationState: '',
     testTriggerFinishEvent: false,
     testTriggerCancelEvent: false
   } as Data)
@@ -213,6 +230,28 @@
 
   function onMainAnimationEnd() {
     finishMainAnimation()
+  }
+
+  function cssVariableProperty() {
+    data.cssVariableAnimationState = ''
+    nextTick(() => { data.cssVariableAnimationState = 'running' })
+  }
+
+  function onCssVariableAnimationEnd() {
+    data.cssVariableAnimationState = 'finished'
+  }
+
+  function calcProperty() {
+    data.calcAnimationState = ''
+    nextTick(() => { data.calcAnimationState = 'running' })
+  }
+
+  function onCalcAnimationEnd() {
+    data.calcAnimationState = 'finished'
+  }
+
+  function stopRollAnimation() {
+    data.rollAnimationState = 'stopped'
   }
 
   function widthProperty() {
@@ -355,7 +394,8 @@
     startAnimate,
     pauseAnimate,
     resumeAnimate,
-    cancelAnimate
+    cancelAnimate,
+    stopRollAnimation
   })
 </script>
 
@@ -372,6 +412,52 @@
     transform: scale(1);
   }
 
+  .css-test-item {
+    margin: 4px;
+    padding: 8px;
+    background-color: var(--animation-panel-color, #eeeeee);
+  }
+
+  .css-test-label {
+    margin-bottom: 4px;
+    color: var(--animation-text-color, #333333);
+  }
+
+  .css-variable-box {
+    --animation-mid-size: 140px;
+    --animation-mid-color: #38bdf8;
+    --animation-mid-translate-x: 32px;
+    width: 80px;
+    height: 80px;
+    background-color: #0ea5e9;
+  }
+
+  .css-variable-animation-running {
+    animation: css-variable-animation 1s ease-in-out 1;
+  }
+
+  .css-variable-animation-finished {
+    width: 120px;
+    height: 120px;
+    background-color: #0284c7;
+    transform: translateX(0px);
+  }
+
+  .calc-box {
+    width: calc(100% - 32px);
+    height: 48px;
+    background-color: #f97316;
+  }
+
+  .calc-animation-running {
+    animation: calc-animation 1s ease-in-out 1;
+  }
+
+  .calc-animation-finished {
+    width: calc(100% - 80px);
+    background-color: #ea580c;
+  }
+
   .main-animation-running,
   .main-animation-paused {
     animation: main-scale 5s linear 1;
@@ -386,6 +472,11 @@
     height: 100px;
     margin: 10px;
     animation: roll-logo 2s ease-in-out infinite alternate;
+  }
+
+  .roll-image-stopped {
+    animation: none;
+    transform: translateX(0px) rotate(0deg);
   }
 
   .animation-item {
@@ -565,6 +656,44 @@
     100% {
       transform: scale(1);
       transform-origin: 100px 100px;
+    }
+  }
+
+  @keyframes css-variable-animation {
+    0% {
+      width: 80px;
+      height: 80px;
+      background-color: #0ea5e9;
+      transform: translateX(0px);
+    }
+
+    50% {
+      width: var(--animation-mid-size);
+      height: var(--animation-mid-size);
+      background-color: var(--animation-mid-color);
+      transform: translateX(var(--animation-mid-translate-x));
+    }
+
+    100% {
+      width: 120px;
+      height: 120px;
+      background-color: #0284c7;
+      transform: translateX(0px);
+    }
+  }
+
+  @keyframes calc-animation {
+    0% {
+      width: calc(100% - 32px);
+    }
+
+    50% {
+      width: calc(100% - 120px);
+    }
+
+    100% {
+      width: calc(100% - 80px);
+      background-color: #ea580c;
     }
   }
 

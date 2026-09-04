@@ -54,8 +54,13 @@ describe('/pages/CSS/animation/animation.uvue', () => {
       ['#backgroundAndTransformProperty', 'data.backgroundTransformAnimationState'],
       ['#backgroundProperty', 'data.backgroundAnimationState'],
       ['#opacityProperty', 'data.opacityAnimationState'],
-      ['#borderColorMarginLeftProperty', 'data.borderMarginAnimationState']
+      ['#borderColorMarginLeftProperty', 'data.borderMarginAnimationState'],
+      ['#cssVariableProperty', 'data.cssVariableAnimationState'],
+      ['#calcProperty', 'data.calcAnimationState']
     ]
+
+    expect(await page.$('#cssVariableProperty')).not.toBeNull()
+    expect(await page.$('#calcProperty')).not.toBeNull()
 
     for (const animation of animations) {
       const element = await page.$(animation[0])
@@ -70,6 +75,9 @@ describe('/pages/CSS/animation/animation.uvue', () => {
       animationEndStates.push(await page.data(animation[1]))
     }
     expect(animationEndStates).toEqual(animations.map(() => 'finished'))
+
+    await page.callMethod('stopRollAnimation')
+    expect(await page.data('data.rollAnimationState')).toEqual('stopped')
 
     const image = await program.screenshot({
       fullPage: true
