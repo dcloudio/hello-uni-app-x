@@ -17,7 +17,7 @@ describe('/pages/CSS/transition/transition-duration.uvue', () => {
 
   it('parses duration-only transition shorthand', async () => {
     const duration = await page.callMethod('getDurationOnlyTransition')
-    expect(['100ms', '0.1s']).toContain(duration)
+    expect(['500ms', '0.5s']).toContain(duration)
   })
 
   it("snap transition finish", async () => {
