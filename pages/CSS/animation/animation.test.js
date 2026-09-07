@@ -1,11 +1,14 @@
 const platformInfo = process.env.uniTestPlatformInfo.toLocaleLowerCase()
-const isMP = platformInfo.startsWith('mp')
+const isWeb = platformInfo.startsWith('web')
+const isApp = platformInfo.startsWith('android') || platformInfo.startsWith('ios') || platformInfo.startsWith('harmony')
+const isVapor = process.env.UNI_APP_X_DOM2 === 'true'
+const isSupported = isWeb || (isApp && isVapor)
 const hbuilderxVersion = (process.env.HX_Version || '').match(/^(\d+\.\d+)/)
 const supportsCalcAnimation = hbuilderxVersion != null && parseFloat(hbuilderxVersion[1]) >= 5.27
 
 describe('/pages/CSS/animation/animation.uvue', () => {
-  if (isMP) {
-    it('skip', () => {
+  if (!isSupported) {
+    it('web or app vapor only', () => {
       expect(1).toBe(1)
     })
     return
