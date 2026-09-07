@@ -1,5 +1,7 @@
 const platformInfo = process.env.uniTestPlatformInfo.toLocaleLowerCase()
 const isMP = platformInfo.startsWith('mp')
+const hbuilderxVersion = (process.env.HX_Version || '').match(/^(\d+\.\d+)/)
+const supportsCalcAnimation = hbuilderxVersion != null && parseFloat(hbuilderxVersion[1]) >= 5.27
 
 describe('/pages/CSS/animation/animation.uvue', () => {
   if (isMP) {
@@ -55,12 +57,12 @@ describe('/pages/CSS/animation/animation.uvue', () => {
       ['#backgroundProperty', 'data.backgroundAnimationState'],
       ['#opacityProperty', 'data.opacityAnimationState'],
       ['#borderColorMarginLeftProperty', 'data.borderMarginAnimationState'],
-      ['#cssVariableProperty', 'data.cssVariableAnimationState'],
-      ['#calcProperty', 'data.calcAnimationState']
+      ['#cssVariableProperty', 'data.cssVariableAnimationState']
     ]
 
-    expect(await page.$('#cssVariableProperty')).not.toBeNull()
-    expect(await page.$('#calcProperty')).not.toBeNull()
+    if (supportsCalcAnimation) {
+      animations.push(['#calcProperty', 'data.calcAnimationState'])
+    }
 
     for (const animation of animations) {
       const element = await page.$(animation[0])
