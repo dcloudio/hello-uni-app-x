@@ -31,7 +31,7 @@
   </scroll-view>
 </template>
 
-<script setup lang="uts">
+<script setup lang="ts">
   /**
    * @description: 支持顶部 Banner、横滑分页标签栏和长列表内容联动的嵌套滚动页面。
    * @logic: 页面顶部先展示 Banner 轮播图，再通过横向标签切换不同信息流列表；父级 scroll-view 与子级长列表通过嵌套滚动衔接滚动手势。
@@ -59,6 +59,16 @@
     currentName : string,
     currentPreload : boolean,
     nestedScrollChildId : string,
+  }
+
+  type JestLongListState = {
+    type : string,
+    renderedCount : number,
+    currentPage : number,
+    loading : boolean,
+    isEnded : boolean,
+    firstTitle : string,
+    mockEnabled : boolean,
   }
 
   /**
@@ -133,8 +143,8 @@
           event.consumed(event.deltaX, deltaY)
         } else {
           const top : number = deltaY + difference
-          event.consumed(event.deltaX, top.toFloat())
-          pageScrollView.value!.scrollBy(event.deltaX, top.toFloat())
+          event.consumed(event.deltaX, top)
+          pageScrollView.value!.scrollBy(event.deltaX, top)
         }
       }
     }
@@ -326,11 +336,11 @@
     } as JestTabsPageState
   }
 
-  function jest_getListState(index : number) : UTSJSONObject | null {
+  function jest_getListState(index : number) : JestLongListState | null {
     if (index < 0 || index >= swiperList.value.length || longPageRef.value == null) {
       return null
     }
-    return longPageRef.value[index].$callMethod('jest_getState', null) as UTSJSONObject | null
+    return longPageRef.value[index].$callMethod('jest_getState', null) as JestLongListState | null
   }
 
   defineExpose({
