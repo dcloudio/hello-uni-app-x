@@ -47,10 +47,16 @@
     value: string
   }
 
+  interface LogItem {
+    message: string
+    type: string
+    time: string
+  }
+
   const created_boolean = ref<boolean>(false)
   const workerStatus = ref<string>('none') // none, created, destroyed
   const isListening = ref<boolean>(false)
-  const logs = ref<Array<UTSJSONObject>>([])
+  const logs = ref([] as LogItem[])
   const inputValue = ref<string>('1') // 默认值为1
   const taskResult = reactive({ value: '' } as TaskResultType)
   const worker = ref<Worker | null>(null)
@@ -68,11 +74,11 @@
   function addLog(message : string, type : string = 'info') {
     const now = new Date();
     const timeStr = `${now.getHours().toString().padStart(2, '0')}:${now.getMinutes().toString().padStart(2, '0')}:${now.getSeconds().toString().padStart(2, '0')}`;
-    const logItem = {
+    const logItem: LogItem = {
       message: `[${timeStr}] ${message}`,
       type: type,
       time: timeStr
-    } as UTSJSONObject;
+    }
     logs.value.unshift(logItem);
     // 限制日志数量
     if (logs.value.length > 50) {
@@ -96,8 +102,7 @@
     worker.value!.onMessage((result) => {
       // 处理Worker返回的消息
       console.log(`收到Worker消息:`, result);
-      const res = result as UTSJSONObject;
-      const resultData = res['data'] as string;
+      const resultData = result.data as string;
       taskResult.value = resultData;
       inputValue.value = taskResult.value
       addLog(`收到WorkerTask返回: ${resultData}`, 'receive');
