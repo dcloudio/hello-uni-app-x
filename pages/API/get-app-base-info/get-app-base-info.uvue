@@ -22,7 +22,7 @@
     </view>
   </view>
 </template>
-<script setup lang="uts">
+<script setup lang="ts">
   type Item = {
     label : string,
     value : string,
@@ -39,17 +39,12 @@
 
   const getAppBaseInfo = () => {
     const res = uni.getAppBaseInfo();
-    const res_str = JSON.stringify(res);
-    const res_obj = JSON.parseObject(res_str);
-    const res_map = res_obj!.toMap();
-    let keys = [] as string[]
-    res_map.forEach((_, key) => {
-      keys.push(key);
-    });
+    const res_obj = JSON.parse(JSON.stringify(res));
+    const keys = Object.keys(res_obj);
 
     data.items = [] as Item[];
     keys.sort().forEach(key => {
-      const value = res[key];
+      const value = res_obj[key];
       if (value != null) {
         const item = {
           label: key,
