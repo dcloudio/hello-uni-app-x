@@ -1,5 +1,3 @@
-// 仅测试 console.log 时机问题
-import './test-main-console.ts'
 import App from './App.uvue'
 
 import { createSSRApp } from 'vue'
