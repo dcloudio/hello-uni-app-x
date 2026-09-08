@@ -7,7 +7,7 @@
   </canvas>
 </template>
 
-<script setup>
+<script setup lang="js">
   import WxCanvas from "./wx-canvas";
   import { echarts } from "./echarts";
 
