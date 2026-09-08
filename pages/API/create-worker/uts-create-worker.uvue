@@ -83,7 +83,6 @@
     workerStatus.value = 'created';
     addLog('Worker创建成功', 'success');
     created_boolean.value = true;
-    // #ifndef APP-IOS
     // 添加消息监听
     onWorkerMessage({
       success: (res : any) => {
@@ -104,7 +103,6 @@
       }
     } as UTSWorkerErrorOptions)
     // #endif
-    // #endif
   }
 
   // 向workerTask发送消息
@@ -114,29 +112,6 @@
       addLog('请输入有效的数字', 'warning');
       return;
     }
-    // #ifdef APP-IOS
-    // 添加消息监听
-    onWorkerMessage({
-      success: (res : any) => {
-        const result = res["result"];
-        const resultData = result["data"];
-        taskResult.value = resultData as string;
-        inputValue.value = taskResult.value
-        addLog(`收到WorkerTask返回: ${resultData}`, 'receive');
-      }
-    });
-
-    // 添加错误监听
-    // #ifndef MP-ALIPAY
-    onWorkerError({
-      success: (error : any) => {
-        const errorMsg = error.message
-        addLog(`Worker错误: ${errorMsg}`, 'error');
-        console.log("Worker错误:", error);
-      }
-    } as UTSWorkerErrorOptions);
-    // #endif
-    // #endif
 
     const options = {
       data: inputValue.value,
