@@ -1,0 +1,180 @@
+<template>
+	<view class="page">
+		<view class="header">
+			<text class="title">随机 Text 撑高</text>
+			<text class="subtitle">200 项 · key 唯一 · 每项 1-100 个不同底色 text</text>
+		</view>
+
+		<list-view id="item-list" class="list" show-scrollbar="false" :scroll-anchoring="true">
+			<list-item v-for="item in items" :key="item.id" class="list-item">
+				<view class="item-content">
+					<view class="item-head">
+						<text class="item-index">{{item.id + 1}}</text>
+						<text class="item-title">{{item.title}}</text>
+					</view>
+					<text class="item-summary">{{item.summary}}</text>
+					<view class="node-list">
+						<text
+							v-for="node in item.nodes"
+							:key="node.key"
+							class="node-text"
+							:style="{ backgroundColor: node.color }"
+						>{{node.text}}</text>
+					</view>
+				</view>
+			</list-item>
+		</list-view>
+	</view>
+</template>
+
+<script setup lang="uts">
+	import { SeededRandom } from './SeededRandom.uts'
+
+	type TextNode = {
+		key: string
+		text: string
+		color: string
+	}
+
+	type Item = {
+		id: number
+		title: string
+		nodes: TextNode[]
+		summary: string
+	}
+
+	const random = new SeededRandom(1005)
+
+	function randomColor(): string {
+		const r = random.int(0, 255)
+		const g = random.int(0, 255)
+		const b = random.int(0, 255)
+		return `rgb(${r},${g},${b})`
+	}
+
+	function createItems(): Item[] {
+		const items: Item[] = []
+		for (let index = 0; index < 200; index++) {
+			const count = random.int(1, 100)
+			const nodes: TextNode[] = []
+			for (let i = 0; i < count; i++) {
+				nodes.push({
+					key: `t-${index}-${i}`,
+					text: `文本 ${i + 1}`,
+					color: randomColor()
+				})
+			}
+			items.push({
+				id: index,
+				title: `条目 ${index + 1}`,
+				nodes: nodes,
+				summary: `共 ${nodes.length} 个 text`
+			})
+		}
+		return items
+	}
+
+	const items = reactive(createItems())
+
+	defineExpose({
+		items
+	})
+</script>
+
+<style>
+	.page {
+		flex: 1;
+		display: flex;
+		flex-direction: column;
+		min-height: 0;
+		background-color: #f5f7fb;
+		padding: 12px 12px 0;
+	}
+
+	.header {
+		display: flex;
+		flex-direction: column;
+		padding: 4px 4px 12px;
+	}
+
+	.title {
+		font-size: 20px;
+		font-weight: bold;
+		color: #1f2937;
+	}
+
+	.subtitle {
+		margin-top: 4px;
+		font-size: 12px;
+		color: #6b7280;
+	}
+
+	.list {
+		flex: 1;
+		background-color: #ffffff;
+		border-radius: 6px;
+	}
+
+	.list-item {
+		border-bottom-width: 1px;
+		border-bottom-style: solid;
+		border-bottom-color: #eef0f4;
+	}
+
+	.item-content {
+		display: flex;
+		flex-direction: column;
+		padding: 10px 12px;
+	}
+
+	.item-head {
+		display: flex;
+		flex-direction: row;
+		align-items: center;
+		margin-bottom: 6px;
+	}
+
+	.item-index {
+		width: 24px;
+		height: 24px;
+		display: flex;
+		flex-direction: column;
+		align-items: center;
+		justify-content: center;
+		border-radius: 12px;
+		background-color: #e8f0ff;
+		font-size: 12px;
+		font-weight: bold;
+		color: #2563eb;
+		text-align: center;
+		line-height: 24px;
+	}
+
+	.item-title {
+		font-size: 15px;
+		font-weight: bold;
+		color: #1f2937;
+		margin-left: 10px;
+	}
+
+	.item-summary {
+		font-size: 12px;
+		color: #6b7280;
+		margin-bottom: 8px;
+	}
+
+	.node-list {
+		display: flex;
+		flex-direction: row;
+		flex-wrap: wrap;
+		align-items: center;
+	}
+
+	.node-text {
+		padding: 5px 10px;
+		margin: 2px;
+		border-radius: 4px;
+		font-size: 12px;
+		color: #ffffff;
+	}
+</style>
