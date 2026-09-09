@@ -220,6 +220,18 @@
     items.value.splice(indexToDelete, 1)
     itemMetas.value.splice(indexToDelete, 1)
     resetAllItemMetas()
+
+    // #ifdef VUE3-VAPOR && APP-ANDROID
+    // hack写法，临时方案避免闪烁
+    requestAnimationFrame(() => {
+      const listItemElements = listRef.value!.querySelectorAll('.item-wrapper')
+      for (let i = 0; i < listItemElements.length; i++) {
+        const element = listItemElements[i]
+        element.style.setProperty('transition', 'none')
+        element.style.setProperty('transform', `translateY(0px)`)
+      }
+    })
+    // #endif
   }
 
   const applyDeleteAnimationMetas = () => {
@@ -265,21 +277,7 @@
       }
       // #endif
       setTimeout(() => {
-        const tempCurrentListItemElement = currentListItemElement
         finishDeleteAnimation()
-        // #ifdef VUE3-VAPOR && APP-ANDROID
-        // hack写法，临时方案避免闪烁
-        requestAnimationFrame(() => {
-          for (let i = 0; i < sortedListItems.length; i++) {
-            const element = sortedListItems[i]
-            if (tempCurrentListItemElement == element) {
-              continue
-            }
-            element.style.setProperty('transition', 'none')
-            element.style.setProperty('transform', `translateY(0px)`)
-          }
-        })
-        // #endif
       }, DELETE_ANIMATION_DURATION + 50)
     }
   }
