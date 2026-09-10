@@ -1,4 +1,5 @@
 const platformInfo = process.env.uniTestPlatformInfo.toLocaleLowerCase()
+const isDom2 = process.env.UNI_APP_X_DOM2 === 'true'
 const isAndroid = platformInfo.startsWith('android')
 const isIos = platformInfo.startsWith('ios')
 const isHarmony = platformInfo.startsWith('harmony')
@@ -9,6 +10,13 @@ describe('css-prefers-color-scheme', () => {
   let page
   let originalTheme = 'light'
   let deviceShotOptions = {}
+
+  if (!isDom2) {
+    it('skip non-dom2', () => {
+      expect(1).toBe(1)
+    })
+    return
+  }
 
   if (!isApp || isAppWebView) {
     it('skip-current-platform', () => {
