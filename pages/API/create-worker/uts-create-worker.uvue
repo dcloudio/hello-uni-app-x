@@ -1,5 +1,5 @@
 <template>
-  <scroll-view class="container uni-theme-root">
+  <scroll-view class="container">
     <view class="status-section">
       <text class="status-label">Worker状态: </text>
       <text class="status-text">{{statusText}}</text>
@@ -36,13 +36,19 @@
   </scroll-view>
 </template>
 
-<script setup lang="uts">
+<script setup lang="ts">
   import { onWorkerError, createWorkers, sendWorkerMessage, onWorkerMessage, destroyWorker, UTSWorkerAddListenerOptions, UTSWorkerReceiveEventCallback, UTSWorkerSendWorkerMessageOptions, UTSWorkerErrorOptions } from "@/uni_modules/uts-worker";
+
+  interface LogItem {
+    message: string
+    type: string
+    time: string
+  }
 
   const created_boolean = ref(false)
   const workerStatus = ref('none') // none, created, destroyed
   const isListening = ref(false)
-  const logs = ref([] as Array<UTSJSONObject>)
+  const logs = ref([] as LogItem[])
   const inputValue = ref('1') // 默认值为1
   const taskResult = ref('')
 
@@ -59,11 +65,11 @@
   function addLog(message: string, type: string = 'info') {
     const now = new Date();
     const timeStr = `${now.getHours().toString().padStart(2, '0')}:${now.getMinutes().toString().padStart(2, '0')}:${now.getSeconds().toString().padStart(2, '0')}`;
-    const logItem = {
+    const logItem: LogItem = {
       message: `[${timeStr}] ${message}`,
       type: type,
       time: timeStr
-    } as UTSJSONObject;
+    }
     logs.value.unshift(logItem);
     // 限制日志数量
     if (logs.value.length > 50) {
@@ -77,15 +83,13 @@
     workerStatus.value = 'created';
     addLog('Worker创建成功', 'success');
     created_boolean.value = true;
-    // #ifndef APP-IOS
     // 添加消息监听
     onWorkerMessage({
       success: (res : any) => {
-        const result = (JSON.parse(JSON.stringify(res)) as UTSJSONObject).getAny('result') as UTSJSONObject;
-        const resultData = result.getString('data');
-        taskResult.value = resultData as string;
+        const resultData = res.result.data as string
+        taskResult.value = resultData
         inputValue.value = taskResult.value
-        addLog(`收到WorkerTask返回: ${resultData}`, 'receive');
+        addLog(`收到WorkerTask返回: ${resultData}`, 'receive')
       }
     });
 
@@ -93,12 +97,11 @@
     // #ifndef MP-ALIPAY
     onWorkerError({
       success: (error : any) => {
-        const errorMsg = (error as UTSJSONObject).getString('message');
-        addLog(`Worker错误: ${errorMsg}`, 'error');
-        console.log("Worker错误:", error);
+        const errorMsg = error.message as string
+        addLog(`Worker错误: ${errorMsg}`, 'error')
+        console.log("Worker错误:", error)
       }
-    } as UTSWorkerErrorOptions);
-    // #endif
+    } as UTSWorkerErrorOptions)
     // #endif
   }
 
@@ -109,33 +112,6 @@
       addLog('请输入有效的数字', 'warning');
       return;
     }
-    // #ifdef APP-IOS
-    // 添加消息监听
-    onWorkerMessage({
-      success: (res : any) => {
-        // 临时注释后续需要排查 原生Object转UTSJSONObject无效的问题
-        // const result = (res as UTSJSONObject).getAny('result') as UTSJSONObject;
-        // const resultData = result.getString('data');
-
-        const result = res["result"];
-        const resultData = result["data"];
-        taskResult.value = resultData as string;
-        inputValue.value = taskResult.value
-        addLog(`收到WorkerTask返回: ${resultData}`, 'receive');
-      }
-    });
-
-    // 添加错误监听
-    // #ifndef MP-ALIPAY
-    onWorkerError({
-      success: (error : any) => {
-        const errorMsg = (error as UTSJSONObject).getString('message');
-        addLog(`Worker错误: ${errorMsg}`, 'error');
-        console.log("Worker错误:", error);
-      }
-    } as UTSWorkerErrorOptions);
-    // #endif
-    // #endif
 
     const options = {
       data: inputValue.value,

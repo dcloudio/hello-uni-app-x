@@ -16,7 +16,7 @@ async function screenshot(name) {
 }
 
 describe("rich-text-tags", () => {
-  if (isMP || isAppWebView) {
+  if (isMP) {
     it('skip', () => {
       expect(1).toBe(1)
     })

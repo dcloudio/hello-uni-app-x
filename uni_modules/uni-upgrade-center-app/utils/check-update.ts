@@ -1,5 +1,5 @@
 import callCheckVersion, { UniUpgradeCenterResult } from "./call-check-version"
-import { platform_iOS } from './utils'
+import { platform_iOS } from './'
 // #ifdef UNI-APP-X
 import { openSchema } from '@/uni_modules/uts-openSchema'
 // #endif

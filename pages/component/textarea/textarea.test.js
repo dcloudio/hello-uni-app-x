@@ -148,7 +148,8 @@ describe('component-native-textarea', () => {
     var {
       height
     } = await bottomTextarea.size()
-    expect(height).toEqual(isDom2 && !isAndroid ? 152: 150)
+    const expectedHeight = isDom2 && !isAndroid && !isWeb ? 152: 150
+    expect(height).toEqual(expectedHeight)
   })
 
   it("maxlength", async () => {

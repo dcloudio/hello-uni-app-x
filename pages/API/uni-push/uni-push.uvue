@@ -1,7 +1,4 @@
 <template>
-  <!-- #ifdef APP && !VUE3-VAPOR -->
-  <scroll-view style="flex: 1">
-  <!-- #endif -->
   <view>
     <!-- #ifdef APP-ANDROID -->
     <button class="normal-button" type="default" @click="handleCreateChannel(true)">
@@ -35,20 +32,17 @@
       获取cid | getPushClientId
     </button>
     <button class="normal-button" type="default" @click="handleOnPushMessage">
-      注册回调（默认申请通知权限） | onPushMessage
+      注册回调（默认不申请通知权限） | onPushMessage
     </button>
     <!-- #ifdef APP-ANDROID -->
-    <button class="normal-button" type="default" @click="handleOnPushMessageWithoutPermission">
-      注册回调（不申请通知权限） | onPushMessage
+    <button class="normal-button" type="default" @click="handleOnPushMessageWithPermission">
+      注册回调（申请通知权限） | onPushMessage
     </button>
     <!-- #endif -->
     <button class="normal-button" type="default" @click="handleOffPushMessage">
       注销回调 | offPushMessage
     </button>
   </view>
-  <!-- #ifdef APP && !VUE3-VAPOR -->
-  </scroll-view>
-  <!-- #endif -->
 </template>
 
 <script setup>
@@ -124,7 +118,7 @@
     })
   }
 
-  const handleOnPushMessageWithoutPermission = () => {
+  const handleOnPushMessageWithPermission = () => {
     if (isRegister.state) {
       uni.showToast({
         icon: "error",
@@ -133,7 +127,7 @@
       return
     }
     uni.onPushMessage(onPushMessageCallback, {
-      requestPermission: false
+      requestPermission: true
     })
     isRegister.state = true
     uni.showToast({

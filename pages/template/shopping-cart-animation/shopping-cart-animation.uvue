@@ -1,5 +1,5 @@
 <template>
-	<list-view class="food-list uni-theme-root">
+	<list-view class="food-list">
 			<list-item :type="0">
 				<view class="page-header">
 					<text class="header-kicker">FAST ORDER</text>
@@ -57,9 +57,9 @@
 		</view>
 
 		<page-container :show="cartPopupVisible" position="bottom" :overlay="true"
-			overlay-style="background-color: rgba(8, 16, 28, 0.48);" @beforeleave="onCartPopupBeforeLeave"
+			:overlay-style="overlayStyle" @beforeleave="onCartPopupBeforeLeave"
 			@clickoverlay="closeCartPopup" @afterleave="onCartPopupAfterLeave">
-			<view class="popup-panel uni-theme-root">
+			<view class="popup-panel">
 				<view class="popup-header">
 					<text class="popup-title">{{ popupTitle }}</text>
 					<view class="popup-actions">
@@ -99,7 +99,7 @@
 
 </template>
 
-<script setup lang="uts">
+<script setup lang="ts">
 	import foodListRaw from './foods.json'
 
 	type FoodSeed = {
@@ -135,11 +135,16 @@
 	const cartPopupVisible = ref(false)
 	const flyBallImage = ref(initialFoods[0].cover)
 	const displayedBadgeCount = ref(0)
-	// #ifdef MP-WEIXIN
+	let overlayStyle = 'background-color: rgba(0, 0, 0, 0.4);'
+	// #ifdef MP
 	const flyBallDuration = 260
 	// #endif
-	// #ifndef MP-WEIXIN
+	// #ifndef MP
 	const flyBallDuration = 100
+	// #endif
+
+	// #ifdef MP-ALIPAY
+	overlayStyle += ' z-index: 0;'
 	// #endif
 
 	let cartTargetElement: UniElement | null = null
@@ -320,7 +325,7 @@
 		if (latestFlyAnimationRequestId != requestId) {
 			return true
 		}
-		// #ifdef MP-WEIXIN
+		// #ifdef MP
 		const firstLegDuration = 110
 		const secondLegDuration = flyBallDuration - firstLegDuration
 		setTimeout((): void => {
@@ -348,7 +353,7 @@
 		return true
 		// #endif
 		let animation: UniAnimation | null = null
-		// #ifndef MP-WEIXIN
+		// #ifndef MP
 		animation = ballElement.animate([
 			{
 				offset: 0,
@@ -380,7 +385,7 @@
 			resetFlyBall()
 			return false
 		}
-		// #ifndef MP-WEIXIN
+		// #ifndef MP
 		animation.onfinish = (_event: UniAnimationPlaybackEvent) => {
 			if(animation != null) {
 				finalizeFlyBallAnimation(animation)
@@ -435,7 +440,7 @@
 			pendingBadgeCount += safeCount - previousCount
 			flyBallImage.value = targetFood.cover
 			const animationStarted = await playFlyFromFood(foodId)
-			// #ifdef MP-WEIXIN
+			// #ifdef MP
 			// TODO 微信小程序上动画finish事件未支持，暂时需条件编译，改成不等动画结束就加角标
 			if (animationStarted) {
 				flushPendingBadgeCount()
@@ -806,6 +811,12 @@
 		flex: 1;
 		background-color: var(--shopping-surface-background, #ffffff);
 	}
+
+	/* #ifdef MP-ALIPAY */
+	.popup-scroll::-webkit-scrollbar {
+		display: none;
+	}
+	/* #endif */
 
 	.popup-list {
 		padding: 0px 12px;

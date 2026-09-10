@@ -1,0 +1,152 @@
+<template>
+	<view class="page">
+		<view class="header">
+			<text class="title">出屏后高度变化</text>
+			<text class="subtitle">200 项 · 切换内容后 item 高度变化</text>
+			<button id="toggle-content" class="toggle-button" type="primary" @click="toggleContent">
+				{{expanded ? '收起内容' : '展开内容'}}
+			</button>
+		</view>
+
+		<list-view id="item-list" class="list" show-scrollbar="false">
+			<list-item v-for="item in items" :key="item.id" class="list-item">
+				<view class="item-content">
+					<view class="item-head">
+						<text class="item-index">{{item.id + 1}}</text>
+						<text class="item-title">{{item.title}}</text>
+					</view>
+					<text class="item-description" v-if="expanded">{{item.description}}</text>
+				</view>
+			</list-item>
+		</list-view>
+	</view>
+</template>
+
+<script setup lang="uts">
+	type Item = {
+		id: number
+		title: string
+		description: string
+	}
+
+	function createItems(): Item[] {
+		const items: Item[] = []
+		for (let index = 0; index < 200; index++) {
+			const lines = (index % 8) + 1
+			let description = ''
+			for (let line = 0; line < lines; line++) {
+				description += `展开第 ${line + 1} 行：内容行数随 item 变化，展开后每个 item 高度不同。`
+				if (line < lines - 1) {
+					description += '\n'
+				}
+			}
+			items.push({
+				id: index,
+				title: `条目 ${index + 1}`,
+				description: description
+			})
+		}
+		return items
+	}
+
+	const items = reactive(createItems())
+	const expanded = ref(false)
+
+	function toggleContent() {
+		expanded.value = !expanded.value
+	}
+
+	defineExpose({
+		items,
+		expanded,
+		toggleContent
+	})
+</script>
+
+<style>
+	.page {
+		flex: 1;
+		display: flex;
+		flex-direction: column;
+		min-height: 0;
+		background-color: #f5f7fb;
+		padding: 12px 12px 0;
+	}
+
+	.header {
+		display: flex;
+		flex-direction: column;
+		padding: 4px 4px 12px;
+	}
+
+	.title {
+		font-size: 20px;
+		font-weight: bold;
+		color: #1f2937;
+	}
+
+	.subtitle {
+		margin-top: 4px;
+		font-size: 12px;
+		color: #6b7280;
+	}
+
+	.toggle-button {
+		margin: 10px 0 0 0;
+		font-size: 13px;
+	}
+
+	.list {
+		flex: 1;
+		background-color: #ffffff;
+		border-radius: 6px;
+	}
+
+	.list-item {
+		border-bottom-width: 1px;
+		border-bottom-style: solid;
+		border-bottom-color: #eef0f4;
+	}
+
+	.item-content {
+		display: flex;
+		flex-direction: column;
+		padding: 12px 14px;
+	}
+
+	.item-head {
+		display: flex;
+		flex-direction: row;
+		align-items: center;
+	}
+
+	.item-index {
+		width: 24px;
+		height: 24px;
+		display: flex;
+		flex-direction: column;
+		align-items: center;
+		justify-content: center;
+		border-radius: 12px;
+		background-color: #e8f0ff;
+		font-size: 12px;
+		font-weight: bold;
+		color: #2563eb;
+		text-align: center;
+		line-height: 24px;
+	}
+
+	.item-title {
+		font-size: 15px;
+		font-weight: bold;
+		color: #1f2937;
+		margin-left: 10px;
+	}
+
+	.item-description {
+		margin-top: 8px;
+		font-size: 13px;
+		line-height: 22px;
+		color: #4b5563;
+	}
+</style>

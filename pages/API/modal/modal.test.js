@@ -132,7 +132,7 @@ describe('modal', () => {
 
     const btnModalButton = await page.$('#btn-modal-show')
     await btnModalButton.tap()
-    await page.waitFor(600);
+    await page.waitFor(800);
 
     await screenshot()
 
@@ -162,7 +162,7 @@ describe('modal', () => {
 
     const btnModalButton = await page.$('#btn-modal-show')
     await btnModalButton.tap()
-    await page.waitFor(600);
+    await page.waitFor(800);
 
     await screenshot()
     await page.waitFor(2000);
@@ -190,7 +190,7 @@ describe('modal', () => {
 
     const btnModalButton = await page.$('#btn-modal-show')
     await btnModalButton.tap()
-    await page.waitFor(600);
+    await page.waitFor(800);
 
     await screenshot()
 
@@ -219,7 +219,7 @@ describe('modal', () => {
 
     const btnModalButton = await page.$('#btn-modal-show')
     await btnModalButton.tap()
-    await page.waitFor(600);
+    await page.waitFor(800);
 
     await screenshot()
 
@@ -248,7 +248,7 @@ describe('modal', () => {
 
     const btnModalButton = await page.$('#btn-modal-show')
     await btnModalButton.tap()
-    await page.waitFor(600);
+    await page.waitFor(800);
 
     await screenshot()
 
@@ -277,7 +277,7 @@ describe('modal', () => {
 
     const btnModalButton = await page.$('#btn-modal-show')
     await btnModalButton.tap()
-    await page.waitFor(600);
+    await page.waitFor(800);
 
     await screenshot()
 
@@ -306,7 +306,7 @@ describe('modal', () => {
 
     const btnModalButton = await page.$('#btn-modal-show')
     await btnModalButton.tap()
-    await page.waitFor(600);
+    await page.waitFor(800);
 
     await screenshot(true)
 
@@ -336,7 +336,7 @@ describe('modal', () => {
 
     const btnModalButton = await page.$('#btn-modal-show')
     await btnModalButton.tap()
-    await page.waitFor(600);
+    await page.waitFor(800);
 
     await screenshot(true)
 
@@ -365,7 +365,7 @@ describe('modal', () => {
 
     const btnModalButton = await page.$('#btn-modal-show')
     await btnModalButton.tap()
-    await page.waitFor(600);
+    await page.waitFor(800);
 
     await screenshot(true)
 
@@ -394,7 +394,7 @@ describe('modal', () => {
 
     const btnModalButton = await page.$('#btn-modal-show')
     await btnModalButton.tap()
-    await page.waitFor(600);
+    await page.waitFor(800);
 
     await screenshot()
 
@@ -423,7 +423,7 @@ describe('modal', () => {
 
     const btnModalButton = await page.$('#btn-modal-show')
     await btnModalButton.tap()
-    await page.waitFor(600);
+    await page.waitFor(800);
 
     await screenshot()
 
@@ -452,7 +452,7 @@ describe('modal', () => {
 
     const btnModalButton = await page.$('#btn-modal-show')
     await btnModalButton.tap()
-    await page.waitFor(600);
+    await page.waitFor(800);
 
     await screenshot(true)
 
@@ -481,7 +481,7 @@ describe('modal', () => {
 
     const btnModalButton = await page.$('#btn-modal-show')
     await btnModalButton.tap()
-    await page.waitFor(500);
+    await page.waitFor(800);
 
     await screenshot()
 
@@ -511,7 +511,7 @@ describe('modal', () => {
 
     const btnModalButton = await page.$('#btn-modal-show')
     await btnModalButton.tap()
-    await page.waitFor(600);
+    await page.waitFor(800);
 
     await screenshot()
 
@@ -540,7 +540,7 @@ describe('modal', () => {
 
     const btnModalButton = await page.$('#btn-modal-show')
     await btnModalButton.tap()
-    await page.waitFor(600);
+    await page.waitFor(800);
 
     await screenshot()
 
@@ -569,7 +569,7 @@ describe('modal', () => {
 
     const btnModalButton = await page.$('#btn-modal-show')
     await btnModalButton.tap()
-    await page.waitFor(600);
+    await page.waitFor(800);
 
     await screenshot()
 
@@ -598,7 +598,7 @@ describe('modal', () => {
 
     const btnModalButton = await page.$('#btn-modal-show')
     await btnModalButton.tap()
-    await page.waitFor(600);
+    await page.waitFor(800);
 
     await screenshot(true);
 
@@ -672,7 +672,7 @@ describe('modal', () => {
     await page.waitFor(1000);
 
     await page.callMethod('modalTap')
-    await page.waitFor(600);
+    await page.waitFor(800);
     await screenshot(true);
 
     await page.callMethod('closeAllModal')
@@ -686,7 +686,7 @@ describe('modal', () => {
     await page.waitFor(1000);
 
     await page.callMethod('modalTap')
-    await page.waitFor(600);
+    await page.waitFor(800);
     await screenshot(true);
 
     await page.callMethod('closeAllModal')

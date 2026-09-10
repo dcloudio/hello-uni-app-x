@@ -1,8 +1,5 @@
 <template>
-  <!-- #ifdef APP && !VUE3-VAPOR -->
-  <scroll-view style="flex: 1;" enable-back-to-top="true">
-  <!-- #endif -->
-    <view class="uni-container uni-theme-root">
+    <view class="uni-container">
       <view v-if="!hasLeftWin" class="uni-header-logo">
         <image class="uni-header-image" src="/static/templateIndex.png"></image>
       </view>
@@ -38,12 +35,9 @@
         </template>
       </uni-collapse>
     </view>
-  <!-- #ifdef APP && !VUE3-VAPOR -->
-  </scroll-view>
-  <!-- #endif -->
 </template>
 
-<script setup lang="uts">
+<script setup lang="ts">
   // #ifdef VUE3-VAPOR && APP || WEB
   import { generateMockList as generateListViewMockList } from '../template/long-list-perf/mock-data'
   import { generateMockList as generateWaterflowMockList } from '../template/waterflow-perf/mock-data'
@@ -70,7 +64,7 @@
     url ?: string
     enable ?: boolean
   }
-  import { state } from '@/store/index.uts'
+  import { state } from '@/store/index.ts'
 
   const list = ref<ListItem[]>([
     // #ifdef APP && VUE3-VAPOR
@@ -162,9 +156,57 @@
     {
       id: 'news-feed-list',
       url: 'news-feed-list',
-      name: '新闻资讯列表',
+      name: '新闻资讯列表（宽屏左右分栏）',
       open: false,
       pages: [] as Page[],
+    },
+    {
+      id: 'list-view-special-tests',
+      url: 'list-view-special-tests',
+      name: 'list-view 专项测试',
+      open: false,
+      pages: [
+        {
+          name: '作用域插槽列表',
+          url: 'list-view-special-tests/scoped-list-view'
+        },
+        {
+          name: '多列表并存',
+          url: 'list-view-special-tests/multi-list-view'
+        },
+        {
+          name: 'view+text 撑高 item',
+          url: 'list-view-special-tests/item-view-text'
+        },
+        {
+          name: '随机 text 撑高 item',
+          url: 'list-view-special-tests/item-text-random'
+        },
+        {
+          name: 'rich-text 撑高 item',
+          url: 'list-view-special-tests/item-rich-text'
+        },
+        {
+          name: 'item 高度变化',
+          url: 'list-view-special-tests/item-size-changes'
+        },
+        {
+          name: 'SVG 图片撑高 item',
+          url: 'list-view-special-tests/item-image-svg'
+        },
+        {
+          name: 'SVG 单图撑高 item',
+          url: 'list-view-special-tests/item-image-single'
+        },
+        {
+          name: 'PNG 图片撑高 item',
+          url: 'list-view-special-tests/item-image-png'
+        },
+        {
+          name: 'PNG 单图撑高 item',
+          url: 'list-view-special-tests/item-image-png-single'
+        }
+      ] as Page[],
     },
     // #ifdef APP && VUE3-VAPOR || WEB
     {
@@ -283,7 +325,6 @@
       open: false,
       pages: [] as Page[],
     },
-    // #ifndef MP-ALIPAY
     {
       id: 'shopping-cart-animation',
       url: 'shopping-cart-animation',
@@ -291,7 +332,6 @@
       open: false,
       pages: [] as Page[],
     },
-    // #endif
     // #ifdef APP && !VUE3-VAPOR
     {
       id: 'calendar',
@@ -345,6 +385,8 @@
       open: false,
       pages: [] as Page[],
     },
+    // #endif
+    // #ifdef MP
     {
       id: 'wxs-drag-interaction',
       url: 'wxs-drag-interaction',
@@ -484,6 +526,10 @@
 </script>
 
 <style>
+  page {
+    background-color: var(--tabbar-background-color);
+  }
+
   .uni-panel-h {
     flex-direction: row;
     align-items: center;

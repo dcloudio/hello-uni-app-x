@@ -1,0 +1,138 @@
+<template>
+	<view class="page">
+		<view class="header">
+			<text class="title">Image (SVG) 单图</text>
+			<text class="subtitle">200 项 · key 唯一 · 每项仅一张图片</text>
+		</view>
+
+		<list-view id="item-list" class="list" show-scrollbar="false" :scroll-anchoring="true">
+			<list-item v-for="item in items" :key="item.id" class="list-item">
+				<view class="item-content">
+					<view class="item-head">
+						<text class="item-index">{{item.id + 1}}</text>
+						<text class="item-title">{{item.title}}</text>
+					</view>
+					<image
+						class="item-image"
+						:src="item.src"
+						mode="widthFix"
+						:style="{ width: item.width + 'px' }"
+					></image>
+				</view>
+			</list-item>
+		</list-view>
+	</view>
+</template>
+
+<script setup lang="uts">
+	import { SeededRandom } from './SeededRandom.uts'
+
+	type Item = {
+		id: number
+		title: string
+		src: string
+		width: number
+	}
+
+	const random = new SeededRandom(1003)
+
+	function createItems(): Item[] {
+		const items: Item[] = []
+		for (let index = 0; index < 200; index++) {
+			items.push({
+				id: index,
+				title: `条目 ${index + 1}`,
+				src: `/static/recycle-list/svg/list-${(index % 4) + 1}.svg`,
+				width: 60 + random.int(0, 160)
+			})
+		}
+		return items
+	}
+
+	const items = reactive(createItems())
+
+	defineExpose({
+		items
+	})
+</script>
+
+<style>
+	.page {
+		flex: 1;
+		display: flex;
+		flex-direction: column;
+		min-height: 0;
+		background-color: #f5f7fb;
+		padding: 12px 12px 0;
+	}
+
+	.header {
+		display: flex;
+		flex-direction: column;
+		padding: 4px 4px 12px;
+	}
+
+	.title {
+		font-size: 20px;
+		font-weight: bold;
+		color: #1f2937;
+	}
+
+	.subtitle {
+		margin-top: 4px;
+		font-size: 12px;
+		color: #6b7280;
+	}
+
+	.list {
+		flex: 1;
+		background-color: #ffffff;
+		border-radius: 6px;
+	}
+
+	.list-item {
+		border-bottom-width: 1px;
+		border-bottom-style: solid;
+		border-bottom-color: #eef0f4;
+	}
+
+	.item-content {
+		display: flex;
+		flex-direction: column;
+		padding: 10px 12px;
+	}
+
+	.item-head {
+		display: flex;
+		flex-direction: row;
+		align-items: center;
+		margin-bottom: 8px;
+	}
+
+	.item-index {
+		width: 24px;
+		height: 24px;
+		display: flex;
+		flex-direction: column;
+		align-items: center;
+		justify-content: center;
+		border-radius: 12px;
+		background-color: #e8f0ff;
+		font-size: 12px;
+		font-weight: bold;
+		color: #2563eb;
+		text-align: center;
+		line-height: 24px;
+	}
+
+	.item-title {
+		font-size: 15px;
+		font-weight: bold;
+		color: #1f2937;
+		margin-left: 10px;
+	}
+
+	.item-image {
+		border-radius: 6px;
+	}
+</style>
