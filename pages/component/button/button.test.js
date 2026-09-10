@@ -1,7 +1,7 @@
 const platformInfo = process.env.uniTestPlatformInfo.toLocaleLowerCase()
 const isWeb = platformInfo.startsWith('web')
 const isMP = platformInfo.startsWith('mp')
-const isDom2 = process.env.UNI_APP_X_DOM2 === "true"
+const isVapor = process.env.UNI_APP_X_DOM2 === "true"
 const isAndroid = platformInfo.startsWith('android')
 const isIos = platformInfo.startsWith('ios')
 const isHarmony = platformInfo.startsWith('harmony')
@@ -194,7 +194,7 @@ describe('Button.uvue', () => {
 //   })
 
 //   test('loading-class', async () => {
-//     if (!isDom2 || isMP) {
+//     if (!isVapor || isMP) {
 //       expect(1).toBe(1)
 //       return
 //     }
@@ -223,7 +223,7 @@ describe('Button.uvue', () => {
 //       const rect = await page.callMethod('getHoverButtonRect')
 //       const tapPoint = {
 //         x: Math.round(rect.left + rect.width / 2.0),
-//         y: Math.round(rect.y + rect.height - (isDom2 ? 20 : 10))
+//         y: Math.round(rect.y + rect.height - (isVapor ? 20 : 10))
 //       }
 //       console.log('button rect', rect)
 //       console.log('button tap point', tapPoint)

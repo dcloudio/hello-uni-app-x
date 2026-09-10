@@ -29,7 +29,7 @@ export type GlobalData = {
 }
 
 type State = {
-  // app global data 兼容 dom2
+  // app global data 兼容 vapor
   globalData: GlobalData
   lifeCycleNum: number
   // 状态栏高度

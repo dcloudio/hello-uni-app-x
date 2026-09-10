@@ -13,7 +13,7 @@ describe('slider', () => {
   const isAndroid = platformInfo.startsWith('android')
   const isIOS = platformInfo.startsWith('ios')
   const isHarmony = platformInfo.startsWith('harmony')
-  const isDom2 = process.env.UNI_APP_X_DOM2 == 'true'
+  const isVapor = process.env.UNI_APP_X_DOM2 == 'true'
 
   let page
   beforeAll(async () => {
@@ -38,12 +38,12 @@ describe('slider', () => {
     expect(newValue.toString()).toBe(sliderValue + '')
   })
   it('color', async () => {
-    if (isHarmony && isDom2) {
+    if (isHarmony && isVapor) {
       console.log('Slider Harmony Dom2 not support props backgroundColor、activeColor、blockColor、activeBackgroundColor、foreColor')
       expect(1).toBe(1)
       return
     }
-    if (isIOS && isDom2) {
+    if (isIOS && isVapor) {
       console.log('Slider Harmony Dom2 not support props backgroundColor、activeColor、blockColor、activeBackgroundColor、foreColor')
       expect(1).toBe(1)
       return
@@ -73,19 +73,19 @@ describe('slider', () => {
   })
 
   it('block-size', async () => {
-    if (isHarmony && isDom2) {
+    if (isHarmony && isVapor) {
       console.log('Slider Harmony Dom2 not support props block-size')
       expect(1).toBe(1)
       return
     }
 
-    if (isIOS && isDom2) {
+    if (isIOS && isVapor) {
       console.log('Slider iOS Dom2 not support props block-size')
       expect(1).toBe(1)
       return
     }
 
-    if (isAndroid && isDom2) {
+    if (isAndroid && isVapor) {
       console.log('Slider Android  Dom2 not support props block-size')
       expect(1).toBe(1)
       return

@@ -1,7 +1,7 @@
 const PAGE_PATH = '/pages/API/get-uni-verify-manager/get-uni-verify-manager'
 const platformInfo = process.env.uniTestPlatformInfo.toLocaleLowerCase()
 const isHarmony = platformInfo.startsWith('harmony')
-const isDom2 = process.env.UNI_APP_X_DOM2 === 'true'
+const isVapor = process.env.UNI_APP_X_DOM2 === 'true'
 
 describe('uni-verify', () => {
   if (!isHarmony) {

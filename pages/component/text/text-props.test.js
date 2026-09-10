@@ -3,7 +3,7 @@ const PAGE_PATH = '/pages/component/text/text-props'
 const platformInfo = process.env.uniTestPlatformInfo.toLocaleLowerCase()
 const isMP = platformInfo.startsWith('mp')
 const isWeb = platformInfo.startsWith('web')
-const isDom2 = process.env.UNI_APP_X_DOM2 === "true"
+const isVapor = process.env.UNI_APP_X_DOM2 === "true"
 
 describe('text-props', () => {
   if (isMP) {
@@ -58,7 +58,7 @@ describe('text-props', () => {
       await page.waitFor(100)
       const element = await page.$('#nested-text')
       if (!isMP && element != null) {
-        if(isDom2){
+        if(isVapor){
           //Dom2为多线程等render之后再获取值
           await page.waitFor('view');
         }

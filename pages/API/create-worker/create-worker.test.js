@@ -2,10 +2,10 @@ const platformInfo = process.env.uniTestPlatformInfo.toLocaleLowerCase()
 const isIOS = platformInfo.startsWith('ios')
 const isMP = platformInfo.startsWith('mp')
 const isAndroid = platformInfo.startsWith('android')
-const isDom2 = process.env.UNI_APP_X_DOM2 === 'true'
+const isVapor = process.env.UNI_APP_X_DOM2 === 'true'
 
 describe('Api-createWorker', () => {
-  if(isIOS || isMP || (isAndroid && isDom2)) {
+  if(isIOS || isMP || (isAndroid && isVapor)) {
     it('skip Api-createWorker', async () => {
       expect(1).toBe(1)
     })
