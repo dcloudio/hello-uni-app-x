@@ -21,11 +21,31 @@ describe('/pages/CSS/selector/selector.uvue', () => {
   }
 
   let page
+  let originalTheme = 'light'
+
+  const pageBackgroundColors = {
+    light: '#f0eff4',
+    dark: '#1a1a1b',
+  }
 
   beforeAll(async () => {
     page = await program.reLaunch('/pages/CSS/selector/selector')
     await page.waitFor('view')
+    const systemInfo = await program.systemInfo()
+    originalTheme = systemInfo.appTheme ?? 'light'
   })
+
+  const expectPageBackgroundColor = async (theme) => {
+    const pageBackgroundColorContent = await page.callMethod('getPageBackgroundColorContent')
+    expect(pageBackgroundColorContent.toLowerCase()).toBe(pageBackgroundColors[theme])
+  }
+
+  const setAppThemeAndReLaunch = async (theme) => {
+    await program.callUniMethod('setAppTheme', { theme })
+    await page.waitFor(600)
+    page = await program.reLaunch('/pages/CSS/selector/selector')
+    await page.waitFor('view')
+  }
 
   const expectPagePadding = async (expectedPadding) => {
     const pageElement = await page.$('page')
@@ -50,5 +70,19 @@ describe('/pages/CSS/selector/selector.uvue', () => {
     await button.tap()
     await page.waitFor(500)
     await expectPagePadding('20px')
+  })
+
+  it('page selector background color has priority over pages.json in light theme', async () => {
+    await setAppThemeAndReLaunch('light')
+    await expectPageBackgroundColor('light')
+  })
+
+  it('page selector background color has priority over pages.json in dark theme', async () => {
+    await setAppThemeAndReLaunch('dark')
+    await expectPageBackgroundColor('dark')
+  })
+
+  afterAll(async () => {
+    await program.callUniMethod('setAppTheme', { theme: originalTheme })
   })
 })
