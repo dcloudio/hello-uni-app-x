@@ -196,4 +196,32 @@ describe('API-toast', () => {
       await showToastAndScreenShot('toast2Tap', `toast-position-${pageData.position_enum[i].value}`)
     }
   })
+
+  if (isHarmony) {
+    it("system-toast-hide-test", async () => {
+      await resetToastOptions()
+      await page.callMethod('toast4Tap')
+      await page.waitFor(TOAST_SHOW_SETTLE_TIME)
+
+      let pageData = await page.data('data')
+      expect(pageData.exeRet).toContain('success:')
+
+      await page.callMethod('hideSystemToast')
+      await page.waitFor(TOAST_HIDE_SETTLE_TIME)
+
+      pageData = await page.data('data')
+      expect(pageData.exeRet).toContain('complete:')
+    })
+    it("system-toast-close-race-test", async () => {
+      await resetToastOptions()
+      await page.callMethod('toast2Tap')
+      await page.callMethod('toast2Tap')
+      await page.waitFor(TOAST_SHOW_SETTLE_TIME)
+      await page.callMethod('hideSystemToast')
+      await page.waitFor(TOAST_HIDE_SETTLE_TIME)
+
+      const pageData = await page.data('data')
+      expect(pageData.exeRet).toContain('complete:')
+    })
+  }
 });

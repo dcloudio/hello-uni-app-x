@@ -21,6 +21,12 @@
       @change="radioChangePosition"></enum-data>
     <button class="uni-btn uni-common-mb" type="default" @tap="toast2Tap">点击弹出设置position的toast</button>
     <!-- #endif -->
+    <!-- #ifdef APP-HARMONY || APP-ANDROID -->
+    <button class="uni-btn uni-common-mb" type="default" @tap="toast4Tap">显示系统toast和原生toast</button>
+    <!-- #endif -->
+    <!-- #ifdef APP-HARMONY -->
+    <button class="uni-btn uni-common-mb" type="default" @tap="hideSystemToast">关闭所有toast</button>
+    <!-- #endif -->
     <text>{{data.exeRet}}</text>
   </view>
 </template>
@@ -189,6 +195,42 @@
     })
   }
 
+  const toast4Tap = () => {
+    uni.showToast({
+      title: '系统toast',
+      position: 'bottom',
+      duration: 5000
+    })
+    uni.showToast({
+      title: '原生toast',
+      icon: 'none',
+      duration: 5000,
+      success: (res) => {
+        data.exeRet = "success:" + JSON.stringify(res)
+      },
+      fail: (res) => {
+        data.exeRet = "fail:" + JSON.stringify(res)
+      }
+    })
+  }
+
+  // #ifdef APP-HARMONY
+  const hideSystemToast = () => {
+    uni.hideToast({
+      allType: true,
+      success: (res) => {
+        data.exeRet = "success:" + JSON.stringify(res)
+      },
+      fail: (res) => {
+        data.exeRet = "fail:" + JSON.stringify(res)
+      },
+      complete: (res) => {
+        data.exeRet = "complete:" + JSON.stringify(res)
+      }
+    })
+  }
+  // #endif
+
   // #ifdef APP
   const toast2Tap = () => {
     let positionValue = data.position_enum[data.position_current].value
@@ -214,6 +256,10 @@
     data,
     toast1Tap,
     toast3Tap,
+    // #ifdef APP-HARMONY || APP-ANDROID
+    toast4Tap,
+    hideSystemToast,
+    // #endif
     // #ifdef APP
     toast2Tap,
     // #endif
