@@ -47,6 +47,7 @@
     position_enum: PositionItemType[];
     icon_current: number;
     icon_enum: IconItemType[];
+    onMountedToastShown: boolean;
   }
 
   // 使用reactive包装数据，避免ref数据在自动化测试中无法获取
@@ -89,6 +90,7 @@
         name: '不显示图标',
       },
     ],
+    onMountedToastShown: false,
   } as DataType)
 
   const iconOptions = computed(() : ItemType[] => {
@@ -121,7 +123,10 @@
     const duration = isAutoTest ? 10000 : 3000
     uni.showToast({
       title: 'onMounted 调用示例,3秒后消失',
-      duration: duration
+      duration: duration,
+      success: () => {
+        data.onMountedToastShown = true
+      }
     })
     if (!isAutoTest) {
       setTimeout(function () {

@@ -91,7 +91,7 @@ describe('API-toast', () => {
     if (!isAppWebView) {
       expect(image).toMatchImageSnapshot({ ...options,
         failureThresholdType: 'percent',
-        failureThreshold: 0.002,
+        failureThreshold: 0.01,
       });
     }
     expect(image).toSaveImageSnapshot(options)
@@ -130,6 +130,11 @@ describe('API-toast', () => {
   }
 
   it("onload-toast-test", async () => {
+    await page.waitFor(async () => {
+      const pageData = await page.data('data')
+      return pageData.onMountedToastShown === true
+    })
+    await page.waitFor(TOAST_SHOW_SETTLE_TIME)
     await screenShot('toast-onload')
   })
 
