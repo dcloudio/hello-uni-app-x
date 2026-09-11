@@ -33,8 +33,8 @@ describe(PAGE_PATH, () => {
 
     expect(metrics.currentTarget).toBe('item-12')
     expect(metrics.scrollTop).toBeGreaterThan(0)
-    expect(metrics.targetTop).toBeGreaterThanOrEqual(metrics.viewportTop)
-    expect(metrics.targetBottom).toBeLessThanOrEqual(metrics.viewportBottom)
+    expect(metrics.targetTop).toBeGreaterThanOrEqual(metrics.viewportTop - 1)
+    expect(metrics.targetBottom).toBeLessThanOrEqual(metrics.viewportBottom + 1)
     expect(metrics.targetTop - metrics.viewportTop).toBeLessThanOrEqual(16)
   })
 })

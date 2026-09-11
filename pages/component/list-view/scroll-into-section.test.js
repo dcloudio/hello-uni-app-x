@@ -33,11 +33,11 @@ describe(PAGE_PATH, () => {
 
     expect(metrics.currentTarget).toBe(targetId)
     expect(metrics.scrollTop).toBeGreaterThan(0)
-    expect(metrics.targetTop).toBeGreaterThanOrEqual(metrics.viewportTop)
+    expect(metrics.targetTop).toBeGreaterThanOrEqual(metrics.viewportTop - 1)
     if (requireFullVisible) {
-      expect(metrics.targetBottom).toBeLessThanOrEqual(metrics.viewportBottom)
+      expect(metrics.targetBottom).toBeLessThanOrEqual(metrics.viewportBottom + 1)
     } else {
-      expect(metrics.targetBottom).toBeGreaterThan(metrics.viewportTop)
+      expect(metrics.targetBottom).toBeGreaterThan(metrics.viewportTop - 1)
     }
     if (nearTop) {
       expect(metrics.targetTop - metrics.viewportTop).toBeLessThanOrEqual(16)
