@@ -28,6 +28,20 @@ describe('text-props', () => {
     expect(image).toSaveImageSnapshot()
   })
 
+  it('max-lines v-if dynamic text', async () => {
+    await setPageData({ autoTest: true, maxLinesText: '' })
+    expect(await page.$('#max-lines-v-if-text')).toBeNull()
+    // 首次渲染后再赋值，覆盖 v-if 动态创建单行截断文本的场景。
+    await page.waitFor(2000)
+    await setPageData({ maxLinesText: '终极跨平台方案123' })
+    await page.waitFor('#max-lines-v-if-text')
+    await page.waitFor(300)
+    const image = await program.screenshot({ fullPage: true })
+    expect(image).toSaveImageSnapshot()
+    await setPageData({ autoTest: false, maxLinesText: '' })
+    await page.waitFor(100)
+  })
+
   it('empty text', async () => {
       await setPageData({ autoTest: true })
       const element = await page.$('#empty-text')
