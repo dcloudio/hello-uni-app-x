@@ -14,7 +14,9 @@ const {
   unsupportedTest
 } = require('./file-system-manager-test-utils')
 
+const platformInfo = process.env.uniTestPlatformInfo.toLocaleLowerCase()
 const isVapor = process.env.UNI_APP_X_DOM2 === 'true'
+const isHarmony = platformInfo.startsWith('harmony')
 
 async function arrangeSavedFile(context, dir) {
   const { page } = context
@@ -134,17 +136,20 @@ describe('FileSystemManager storage actions', () => {
     }
   })
 
-  it('reads a Brotli-compressed file asynchronously', async () => {
-    const { page } = context
-    await tapAndWait(page, '#btn-compressed-file')
-    expect(await readData(page, 'compressedFileRet')).toEqual('fdsafds')
-  })
+  if (!isHarmony) {
+    // 鸿蒙暂不支持这两个 API
+    it('reads a Brotli-compressed file asynchronously', async () => {
+      const { page } = context
+      await tapAndWait(page, '#btn-compressed-file')
+      expect(await readData(page, 'compressedFileRet')).toEqual('fdsafds')
+    })
 
-  it('reads a Brotli-compressed file synchronously', async () => {
-    const { page } = context
-    await tapAndWait(page, '#btn-compressed-file-sync')
-    expect(await readData(page, 'compressedFileRet')).toEqual('fdsafds')
-  })
+    it('reads a Brotli-compressed file synchronously', async () => {
+      const { page } = context
+      await tapAndWait(page, '#btn-compressed-file-sync')
+      expect(await readData(page, 'compressedFileRet')).toEqual('fdsafds')
+    })
+  }
 
   it('unzips a bundled archive asynchronously', async () => {
     const { page, paths } = context
