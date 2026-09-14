@@ -42,7 +42,7 @@ describe('nodes-info', () => {
     const btnGetNodeInfo = await page.$('.btn-get-node-info')
 
     await btnGetNodeInfo.tap()
-    await page.waitFor(50)
+    await page.waitFor(100)
 
     const data = await page.data('data')
 
@@ -56,7 +56,7 @@ describe('nodes-info', () => {
     const btnGetAllNodeInfo = await page.$('.btn-get-all-node-info')
 
     await btnGetAllNodeInfo.tap()
-    await page.waitFor(50)
+    await page.waitFor(100)
 
     const data = await page.data('data')
 
