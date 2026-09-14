@@ -213,14 +213,40 @@ export const createStorageActions = (data : FileSystemManagerState, writeFileSyn
   // #ifdef VUE3-VAPOR
   const unzipFileSyncTest = (_ : any) => {
     const fileManager = uni.getFileSystemManager()
+    const targetPath = `${data.basePath}${data.targetZip}-sync`
     const options : UnzipSyncOptions = {
       zipFilePath: '/static/filemanager/to.zip',
-      targetPath: `${data.basePath}${data.targetZip}-sync`
+      targetPath
     }
+    data.readFileRet = ''
     try {
+      // 确保测试从不存在的目标目录开始。
+      try {
+        fileManager.accessSync(targetPath)
+        fileManager.rmdirSync(targetPath, true)
+      } catch (_) {}
+
       const success = fileManager.unzipSync(options)
+      if (!success) {
+        throw new Error('unzipSync returned false')
+      }
+      const entries = fileManager.readdirSync(targetPath)
+      if (!entries.includes('1.txt') || !entries.includes('2.txt')) {
+        throw new Error(`unexpected entries: ${JSON.stringify(entries)}`)
+      }
+      const file1 = fileManager.readFileSync(`${targetPath}/1.txt`, 'utf-8').toString()
+      const file2 = fileManager.readFileSync(`${targetPath}/2.txt`, 'utf-8').toString()
+      if (file1 !== 'fdsafds' || file2 !== 'fdsafds') {
+        throw new Error(`unexpected file contents: ${file1}, ${file2}`)
+      }
+      data.readFileRet = 'unzipFileSyncTest:ok'
       if (data.logAble) {
         data.log += `unzipFileSyncTest result:${success}\n\n`
+      }
+    } catch (e) {
+      data.readFileRet = `unzipFileSyncTest:fail:${e}`
+      if (data.logAble) {
+        data.log += `unzipFileSyncTest fail:${e}\n\n`
       }
     } finally {
       data.done = true
