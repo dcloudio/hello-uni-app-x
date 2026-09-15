@@ -10,9 +10,6 @@ export type FileSystemManagerState = {
   readFileRet : string
   writeFileContent : string
   appendFileContent : string
-  getFileInfoAlgorithm : string
-  getFileInfoSize : number
-  getFileInfoDigest : string
   unlinkFile : string
   accessFile : string
   writeFile : string
@@ -23,7 +20,6 @@ export type FileSystemManagerState = {
   copyToFile : string
   renameFromFile : string
   renameToFile : string
-  getFileInfoFile : string
   statFile : string
   rmDirFile : string
   mkdirFile : string
@@ -73,9 +69,6 @@ export const createFileSystemManagerState = () : FileSystemManagerState => {
     readFileRet: "",
     writeFileContent: "中文 en.\r\n\t换行",
     appendFileContent: "append content",
-    getFileInfoAlgorithm: "md5",
-    getFileInfoSize: -1,
-    getFileInfoDigest: "",
     unlinkFile: 'a/1.txt',
     accessFile: 'a/1.txt',
     writeFile: 'a/1.txt',
@@ -86,7 +79,6 @@ export const createFileSystemManagerState = () : FileSystemManagerState => {
     copyToFile: 'a/2.txt',
     renameFromFile: 'a/2.txt',
     renameToFile: 'a/3.txt',
-    getFileInfoFile: 'a/1.txt',
     statFile: '',
     rmDirFile: 'a',
     mkdirFile: 'a',
