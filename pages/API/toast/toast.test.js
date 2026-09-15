@@ -217,8 +217,7 @@ describe('API-toast', () => {
       pageData = await page.data('data')
       expect(pageData.exeRet).toContain('complete:')
     })
-  }
-  if (isHarmony) {
+
     it("system-toast-close-race-test", async () => {
       await resetToastOptions()
       await page.callMethod('toast2Tap')
