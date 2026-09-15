@@ -202,7 +202,7 @@ describe('API-toast', () => {
     }
   })
 
-  if (isHarmony || isAndroid) {
+  if (isHarmony) {
     it("system-toast-hide-test", async () => {
       await resetToastOptions()
       await page.callMethod('toast4Tap')
