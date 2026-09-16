@@ -1,51 +1,45 @@
 <template>
-  <!-- #ifdef APP -->
-  <scroll-view style="flex: 1;" enable-back-to-top="true">
-  <!-- #endif -->
-    <view class="uni-container" :class="isDarkMode ? 'theme-dark' : 'theme-light'">
-      <view v-if="!hasLeftWin" class="uni-header-logo">
-        <image class="uni-header-image" src="/static/extuiIndex.png"></image>
-      </view>
-      <view v-if="!hasLeftWin" class="uni-text-box">
-        <text class="hello-text">uni-ui x 扩展组件示例，文档详见：</text>
-        <uni-link class="hello-text" href="https://doc.dcloud.net.cn/uni-app-x/component/uni-ui-x"
-        <!-- #ifndef MP -->
-        target="_blank"
-        <!-- #endif -->
-        >
-          https://doc.dcloud.net.cn/uni-app-x/component/uni-ui-x
-        </uni-link>
-      </view>
-      <uni-collapse>
-        <template v-for="(item, index) in list" :key="item.id">
-          <uni-collapse-item v-if="item.pages.length > 0" class="uni-panel" :open="item.open" :title="item.name"
-            title-wrap-class="component-collapse-title-wrap" title-class="component-collapse-title"
-            content-wrap-class="component-collapse-content-wrap" arrow-class="component-collapse-arrow"
-            @change="syncCollapseState(index, $event as boolean)">
-            <view style="padding-left: 18px;" class="uni-navigate-item"
-              :hover-class="page.enable == false ? '' : 'is--active'" v-for="(page, key) in item.pages" :key="key"
-              @click="goDetailPage(page)">
-              <text class="uni-navigate-text"
-                :class="{'left-win-active': leftWinActive === getPageKey(page.url) && hasLeftWin,'text-disabled' : page.enable == false}">{{ page.name }}</text>
-              <view class="right_arrow"></view>
-            </view>
-          </uni-collapse-item>
-          <view v-else class="uni-panel">
-            <view hover-class="is--active" class="uni-panel-h" @click="triggerCollapse(index, item)">
-              <text class="uni-panel-text"
-                :class="{
-                  'text-disabled': item.enable == false || item.open == true,
-                  'left-win-active': getPageKey(item.url!) == leftWinActive && hasLeftWin
-                }">{{ item.name }}</text>
-              <view class="right_arrow"></view>
-            </view>
-          </view>
-        </template>
-      </uni-collapse>
+  <view class="uni-container uni-theme-root">
+    <view v-if="!hasLeftWin" class="uni-header-logo">
+      <image class="uni-header-image" src="/static/extuiIndex.png"></image>
     </view>
-  <!-- #ifdef APP -->
-  </scroll-view>
-  <!-- #endif -->
+    <view v-if="!hasLeftWin" class="uni-text-box">
+      <text class="hello-text">uni-ui x 扩展组件示例，文档详见：</text>
+      <uni-link class="hello-text" href="https://doc.dcloud.net.cn/uni-app-x/component/uni-ui-x"
+      <!-- #ifndef MP -->
+      target="_blank"
+      <!-- #endif -->
+      >
+        https://doc.dcloud.net.cn/uni-app-x/component/uni-ui-x
+      </uni-link>
+    </view>
+    <uni-collapse>
+      <template v-for="(item, index) in list" :key="item.id">
+        <uni-collapse-item v-if="item.pages.length > 0" class="uni-panel" :open="item.open" :title="item.name"
+          title-wrap-class="component-collapse-title-wrap" title-class="component-collapse-title"
+          content-wrap-class="component-collapse-content-wrap" arrow-class="component-collapse-arrow"
+          @change="syncCollapseState(index, $event as boolean)">
+          <view style="padding-left: 18px;" class="uni-navigate-item"
+            :hover-class="page.enable == false ? '' : 'is--active'" v-for="(page, key) in item.pages" :key="key"
+            @click="goDetailPage(page)">
+            <text class="uni-navigate-text"
+              :class="{'left-win-active': leftWinActive === getPageKey(page.url) && hasLeftWin,'text-disabled' : page.enable == false}">{{ page.name }}</text>
+            <view class="right_arrow"></view>
+          </view>
+        </uni-collapse-item>
+        <view v-else class="uni-panel">
+          <view hover-class="is--active" class="uni-panel-h" @click="triggerCollapse(index, item)">
+            <text class="uni-panel-text"
+              :class="{
+                'text-disabled': item.enable == false || item.open == true,
+                'left-win-active': getPageKey(item.url!) == leftWinActive && hasLeftWin
+              }">{{ item.name }}</text>
+            <view class="right_arrow"></view>
+          </view>
+        </view>
+      </template>
+    </uni-collapse>
+  </view>
 </template>
 
 <script setup lang="uts">
@@ -101,6 +95,7 @@
       url: '/pages/uni-ui/fab-button/fab-button',
       pages: [] as Page[]
     },
+    // #ifndef MP-ALIPAY
     {
       id: 'index-bar',
       name: 'uni-index-bar 索引栏',
@@ -108,6 +103,7 @@
       url: '/pages/uni-ui/index-bar/index-bar',
       pages: [] as Page[]
     },
+    // #endif
     {
       id: 'link',
       name: 'uni-link 链接',
@@ -136,6 +132,7 @@
       url: '/pages/uni-ui/rate/rate',
       pages: [] as Page[]
     },
+    // #ifndef MP-ALIPAY
     {
       id: 'refresh-box',
       name: 'uni-refresh-box 下拉刷新组件',
@@ -143,6 +140,7 @@
       url: '/pages/uni-ui/refresh-box/refresh-box',
       pages: [] as Page[]
     },
+    // #endif
     {
       id: 'tab-bar',
       name: 'uni-tab-bar 底部选项卡',
@@ -160,6 +158,12 @@
           name: '自定义样式',
           url: '/pages/uni-ui/tab-bar/tab-bar-custom'
         },
+        // #ifndef APP && !VUE3-VAPOR
+        {
+          name: '半透明毛玻璃',
+          url: '/pages/uni-ui/tab-bar/tab-bar-blur'
+        },
+        // #endif
         {
           name: '中间按钮',
           url: '/pages/uni-ui/tab-bar/tab-bar-midbutton'
@@ -188,10 +192,6 @@
     })
     return parts.length > 0 ? parts[parts.length - 1] : ''
   })
-  const isDarkMode = computed(() : boolean => {
-    return state.isDarkMode
-  })
-
   function getPageKey(url : string) : string {
     const parts = url.split('/').filter((item) : boolean => {
       return item.length > 0

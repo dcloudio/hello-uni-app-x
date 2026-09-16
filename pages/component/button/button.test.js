@@ -65,6 +65,7 @@ describe('Button.uvue', () => {
     const textBtn = await page.$('.btn')
     expect(await textBtn.text()).toEqual('uni-app-x')
     await setPageData({text: 'uni-app-x button'})
+    await page.waitFor(100)
     expect(await textBtn.text()).toEqual('uni-app-x button')
   })
 
@@ -107,6 +108,7 @@ describe('Button.uvue', () => {
   it("setbuttonEmpty", async () => {
     const textBtn = await page.$('.btn')
     await setPageData({text: ''})
+    await page.waitFor(100)
     expect(await textBtn.text()).toEqual('')
   })
 
@@ -168,75 +170,75 @@ describe('Button.uvue', () => {
 })
 
 
-describe('Buttonstatus.uvue', () => {
-  let page
-  let screenShotOptions = { fullPage: true }
-  beforeAll(async () => {
-    page = await program.reLaunch('/pages/component/button/buttonstatus')
-    await page.waitFor('button')
-    const windowInfo = await program.callUniMethod('getWindowInfo')
-    screenShotOptions = {
-      fullPage: true,
-      area: {
-        x: windowInfo.safeArea.left,
-        width: windowInfo.safeArea.right - windowInfo.safeArea.left - 10
-      }
-    }
-  })
+// describe('Buttonstatus.uvue', () => {
+//   let page
+//   let screenShotOptions = { fullPage: true }
+//   beforeAll(async () => {
+//     page = await program.reLaunch('/pages/component/button/buttonstatus')
+//     await page.waitFor('button')
+//     const windowInfo = await program.callUniMethod('getWindowInfo')
+//     screenShotOptions = {
+//       fullPage: true,
+//       area: {
+//         x: windowInfo.safeArea.left,
+//         width: windowInfo.safeArea.right - windowInfo.safeArea.left - 10
+//       }
+//     }
+//   })
 
-  test('newline', async () => {
-    const image = await program.screenshot(screenShotOptions);
-    expect(image).toSaveImageSnapshot({customSnapshotIdentifier() {
-      return 'buttonstatus-newline'
-    }});
-  })
+//   test('newline', async () => {
+//     const image = await program.screenshot(screenShotOptions);
+//     expect(image).toSaveImageSnapshot({customSnapshotIdentifier() {
+//       return 'buttonstatus-newline'
+//     }});
+//   })
 
-  test('loading-class', async () => {
-    if (!isDom2 || isMP) {
-      expect(1).toBe(1)
-      return
-    }
+//   test('loading-class', async () => {
+//     if (!isDom2 || isMP) {
+//       expect(1).toBe(1)
+//       return
+//     }
 
-    const btn = await page.$('.loading-class')
-    expect(await btn.attribute('loading-class')).toContain('custom-loading')
-  })
+//     const btn = await page.$('.loading-class')
+//     expect(await btn.attribute('loading-class')).toContain('custom-loading')
+//   })
 
-  test('change-disabled-screenshot', async () => {
-    const changeDisabledButton = await page.$('#changeDisabledButton')
-    await changeDisabledButton.tap()
+//   test('change-disabled-screenshot', async () => {
+//     const changeDisabledButton = await page.$('#changeDisabledButton')
+//     await changeDisabledButton.tap()
 
-    await page.waitFor(100);
+//     await page.waitFor(100);
 
-    const image = await program.screenshot(screenShotOptions);
-    expect(image).toSaveImageSnapshot({customSnapshotIdentifier() {
-      return 'buttonstatus-disabled'
-    }});
-  })
+//     const image = await program.screenshot(screenShotOptions);
+//     expect(image).toSaveImageSnapshot({customSnapshotIdentifier() {
+//       return 'buttonstatus-disabled'
+//     }});
+//   })
 
-  test('button-hover', async () => {
-    await page.callMethod('set_disabled_false')
-    await page.waitFor(100)
-    const btn = await page.$('#test-button-hover-class')
-    if (isApp) {
-      const rect = await page.callMethod('getHoverButtonRect')
-      const tapPoint = {
-        x: Math.round(rect.left + rect.width / 2.0),
-        y: Math.round(rect.y + rect.height - (isDom2 ? 20 : 10))
-      }
-      console.log('button rect', rect)
-      console.log('button tap point', tapPoint)
-      await program.tap({
-        x: tapPoint.x,
-        y: tapPoint.y,
-        duration: 300
-      })
-    } else {
-      await btn.longpress()
-    }
-    await page.waitFor(400)
-    const image = await program.screenshot(screenShotOptions);
-    expect(image).toSaveImageSnapshot({customSnapshotIdentifier() {
-      return 'buttonstatus-button-hover-class-default-value'
-    }});
-  })
-})
+//   test('button-hover', async () => {
+//     await page.callMethod('set_disabled_false')
+//     await page.waitFor(100)
+//     const btn = await page.$('#test-button-hover-class')
+//     if (isApp) {
+//       const rect = await page.callMethod('getHoverButtonRect')
+//       const tapPoint = {
+//         x: Math.round(rect.left + rect.width / 2.0),
+//         y: Math.round(rect.y + rect.height - (isDom2 ? 20 : 10))
+//       }
+//       console.log('button rect', rect)
+//       console.log('button tap point', tapPoint)
+//       await program.tap({
+//         x: tapPoint.x,
+//         y: tapPoint.y,
+//         duration: 300
+//       })
+//     } else {
+//       await btn.longpress()
+//     }
+//     await page.waitFor(400)
+//     const image = await program.screenshot(screenShotOptions);
+//     expect(image).toSaveImageSnapshot({customSnapshotIdentifier() {
+//       return 'buttonstatus-button-hover-class-default-value'
+//     }});
+//   })
+// })

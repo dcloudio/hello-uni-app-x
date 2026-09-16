@@ -1,7 +1,11 @@
 const platformInfo = process.env.uniTestPlatformInfo.toLocaleLowerCase()
+const isMpAlipay = platformInfo === 'mp-alipay'
 const isAppWebView = process.env.UNI_AUTOMATOR_APP_WEBVIEW == 'true'
 
 const PAGE_PATH = '/pages/template/scroll-fade-navbar/scroll-fade-navbar'
+
+// 支付宝 Web 模拟器暂不支持 deviceShot，后续实现完整设备屏幕截图后恢复这些用例。
+const deviceShotIt = isMpAlipay ? it.skip : it
 
 describe('scroll-fade-navbar', () => {
   let page
@@ -45,23 +49,23 @@ describe('scroll-fade-navbar', () => {
     expect(image).toSaveImageSnapshot()
   }
 
-  it('screenshot at top transparent state', async () => {
+  deviceShotIt('screenshot at top transparent state', async () => {
     const title = await page.$('.content-inner-text')
     expect((await title.text()).trim()).toBe('标题')
     await expectNavbarSnapshot()
   })
 
-  it('screenshot at scroll 50 half-faded state', async () => {
+  deviceShotIt('screenshot at scroll 50 half-faded state', async () => {
     await scrollTo(50)
     await expectNavbarSnapshot()
   })
 
-  it('screenshot at scroll 100 fully-visible state', async () => {
+  deviceShotIt('screenshot at scroll 100 fully-visible state', async () => {
     await scrollTo(100)
     await expectNavbarSnapshot()
   })
 
-  it('screenshot after back-to-top restored state', async () => {
+  deviceShotIt('screenshot after back-to-top restored state', async () => {
     await scrollTo(120)
     await scrollTo(0)
     await expectNavbarSnapshot()

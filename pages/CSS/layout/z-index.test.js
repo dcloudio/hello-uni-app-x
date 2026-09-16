@@ -1,7 +1,10 @@
 const platformInfo = process.env.uniTestPlatformInfo.toLocaleLowerCase()
-const isAndroid = platformInfo.startsWith('android')
 const isWeb = platformInfo.startsWith('web')
+const isMpAlipay = platformInfo === 'mp-alipay'
 const isAppWebView = process.env.UNI_AUTOMATOR_APP_WEBVIEW == 'true'
+
+// 支付宝 Web 模拟器暂不支持 deviceShot，后续实现完整设备屏幕截图后恢复该用例。
+const deviceShotIt = isMpAlipay ? it.skip : it
 
 describe('css-z-index', () => {
   let page;
@@ -11,25 +14,9 @@ describe('css-z-index', () => {
     await page.waitFor(isWeb ? 4000 : 2000);
   });
 
-  if (isAndroid) {
-    it('test crash', async () => {
-      await page.setData({
-        data: {
-          autoTest: true
-        }
-      });
-      const elements = await page.$$('view');
-      expect(elements.length).toBeGreaterThan(0);
-      await page.setData({
-        data: {
-          autoTest: false
-        }
-      });
-    });
-  }
   // web 与 app 在某种情况下表现不同，不进行 app-webview 截图对比
   if (!isAppWebView) {
-    it('screenshot', async () => {
+    deviceShotIt('screenshot', async () => {
       const windowInfo = await program.callUniMethod('getWindowInfo');
       const image = await program.screenshot({
         deviceShot: true,

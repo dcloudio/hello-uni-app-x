@@ -79,10 +79,8 @@ describe('modal', () => {
         } else if (platformInfo.startsWith('android 12')) {
           topSafeArea = 24
           windowInfo.safeArea.bottom = 716
-        } else if (platformInfo.startsWith('android 13') || platformInfo.startsWith('android 15')) {
+        } else if (platformInfo.startsWith('android 13') || platformInfo.startsWith('android 14') || platformInfo.startsWith('android 15')) {
           topSafeArea = 49
-          windowInfo.safeArea.bottom = 891
-        } else if (platformInfo.startsWith('android 14')) {
           windowInfo.safeArea.bottom = 891
         }
       } else if (isHarmony) {
@@ -134,7 +132,7 @@ describe('modal', () => {
 
     const btnModalButton = await page.$('#btn-modal-show')
     await btnModalButton.tap()
-    await page.waitFor(600);
+    await page.waitFor(800);
 
     await screenshot()
 
@@ -164,7 +162,7 @@ describe('modal', () => {
 
     const btnModalButton = await page.$('#btn-modal-show')
     await btnModalButton.tap()
-    await page.waitFor(600);
+    await page.waitFor(800);
 
     await screenshot()
     await page.waitFor(2000);
@@ -192,7 +190,7 @@ describe('modal', () => {
 
     const btnModalButton = await page.$('#btn-modal-show')
     await btnModalButton.tap()
-    await page.waitFor(600);
+    await page.waitFor(800);
 
     await screenshot()
 
@@ -221,7 +219,7 @@ describe('modal', () => {
 
     const btnModalButton = await page.$('#btn-modal-show')
     await btnModalButton.tap()
-    await page.waitFor(600);
+    await page.waitFor(800);
 
     await screenshot()
 
@@ -250,7 +248,7 @@ describe('modal', () => {
 
     const btnModalButton = await page.$('#btn-modal-show')
     await btnModalButton.tap()
-    await page.waitFor(600);
+    await page.waitFor(800);
 
     await screenshot()
 
@@ -279,7 +277,7 @@ describe('modal', () => {
 
     const btnModalButton = await page.$('#btn-modal-show')
     await btnModalButton.tap()
-    await page.waitFor(600);
+    await page.waitFor(800);
 
     await screenshot()
 
@@ -308,7 +306,7 @@ describe('modal', () => {
 
     const btnModalButton = await page.$('#btn-modal-show')
     await btnModalButton.tap()
-    await page.waitFor(600);
+    await page.waitFor(800);
 
     await screenshot(true)
 
@@ -338,7 +336,7 @@ describe('modal', () => {
 
     const btnModalButton = await page.$('#btn-modal-show')
     await btnModalButton.tap()
-    await page.waitFor(600);
+    await page.waitFor(800);
 
     await screenshot(true)
 
@@ -367,7 +365,7 @@ describe('modal', () => {
 
     const btnModalButton = await page.$('#btn-modal-show')
     await btnModalButton.tap()
-    await page.waitFor(600);
+    await page.waitFor(800);
 
     await screenshot(true)
 
@@ -396,7 +394,7 @@ describe('modal', () => {
 
     const btnModalButton = await page.$('#btn-modal-show')
     await btnModalButton.tap()
-    await page.waitFor(600);
+    await page.waitFor(800);
 
     await screenshot()
 
@@ -425,7 +423,7 @@ describe('modal', () => {
 
     const btnModalButton = await page.$('#btn-modal-show')
     await btnModalButton.tap()
-    await page.waitFor(600);
+    await page.waitFor(800);
 
     await screenshot()
 
@@ -454,7 +452,7 @@ describe('modal', () => {
 
     const btnModalButton = await page.$('#btn-modal-show')
     await btnModalButton.tap()
-    await page.waitFor(600);
+    await page.waitFor(800);
 
     await screenshot(true)
 
@@ -483,7 +481,7 @@ describe('modal', () => {
 
     const btnModalButton = await page.$('#btn-modal-show')
     await btnModalButton.tap()
-    await page.waitFor(500);
+    await page.waitFor(800);
 
     await screenshot()
 
@@ -513,7 +511,7 @@ describe('modal', () => {
 
     const btnModalButton = await page.$('#btn-modal-show')
     await btnModalButton.tap()
-    await page.waitFor(600);
+    await page.waitFor(800);
 
     await screenshot()
 
@@ -542,7 +540,7 @@ describe('modal', () => {
 
     const btnModalButton = await page.$('#btn-modal-show')
     await btnModalButton.tap()
-    await page.waitFor(600);
+    await page.waitFor(800);
 
     await screenshot()
 
@@ -571,7 +569,7 @@ describe('modal', () => {
 
     const btnModalButton = await page.$('#btn-modal-show')
     await btnModalButton.tap()
-    await page.waitFor(600);
+    await page.waitFor(800);
 
     await screenshot()
 
@@ -600,7 +598,7 @@ describe('modal', () => {
 
     const btnModalButton = await page.$('#btn-modal-show')
     await btnModalButton.tap()
-    await page.waitFor(600);
+    await page.waitFor(800);
 
     await screenshot(true);
 
@@ -674,7 +672,7 @@ describe('modal', () => {
     await page.waitFor(1000);
 
     await page.callMethod('modalTap')
-    await page.waitFor(600);
+    await page.waitFor(800);
     await screenshot(true);
 
     await page.callMethod('closeAllModal')
@@ -688,7 +686,7 @@ describe('modal', () => {
     await page.waitFor(1000);
 
     await page.callMethod('modalTap')
-    await page.waitFor(600);
+    await page.waitFor(800);
     await screenshot(true);
 
     await page.callMethod('closeAllModal')

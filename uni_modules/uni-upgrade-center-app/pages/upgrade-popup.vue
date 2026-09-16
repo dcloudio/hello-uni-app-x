@@ -28,7 +28,7 @@
 						<template v-if="!downloadSuccess">
 							<view class="progress-box flex-column" v-if="downloading">
 								<progress class="progress" :percent="downLoadPercent" activeColor="#3DA7FF" show-info stroke-width="10" />
-								<view style="width: 100%; font-size: 28rpx; display: flex; justify-content: space-around">
+								<view style="width: 100%; font-size: 26rpx; display: flex; justify-content: space-around">
 									<text>{{ downLoadingText }}</text>
 									<text>({{ downloadedSize }}/{{ packageFileSize }}M)</text>
 								</view>
@@ -75,7 +75,7 @@
 // #ifdef APP-PLUS
 import { createNotificationProgress, cancelNotificationProgress, finishNotificationProgress } from '@/uni_modules/uts-progressNotification';
 // #endif
-import { compare, platform_iOS, platform_Android, platform_Harmony } from '../utils/utils'
+import { compare, platform_iOS, platform_Android, platform_Harmony, createUpgradeDownloadTask } from '../utils'
 const localFilePathKey = 'UNI_ADMIN_UPGRADE_CENTER_LOCAL_FILE_PATH';
 
 let downloadTask = null;
@@ -301,7 +301,7 @@ export default {
 		downloadPackage() {
 			this.downloading = true;
 			//下载包
-			downloadTask = uni.downloadFile({
+			downloadTask = createUpgradeDownloadTask({
 				url: this.url,
 				success: (res) => {
 					if (res.statusCode == 200) {
