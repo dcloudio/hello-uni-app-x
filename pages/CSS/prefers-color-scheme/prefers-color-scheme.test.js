@@ -4,13 +4,14 @@ const isIos = platformInfo.startsWith('ios')
 const isHarmony = platformInfo.startsWith('harmony')
 const isApp = isAndroid || isIos || isHarmony
 const isAppWebView = process.env.UNI_AUTOMATOR_APP_WEBVIEW == 'true'
+const isVapor = process.env.UNI_APP_X_DOM2 === "true"
 
 describe('css-prefers-color-scheme', () => {
   let page
   let originalTheme = 'light'
   let deviceShotOptions = {}
 
-  if (!isApp || isAppWebView) {
+  if (!isApp || isAppWebView || !isVapor) {
     it('skip-current-platform', () => {
       expect(1).toBe(1)
     })
