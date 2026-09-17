@@ -71,6 +71,11 @@
     }
   }
 
+  // #ifdef MP-ALIPAY
+  let canvasLayoutWidth = 0
+  let canvasLayoutHeight = 0
+  // #endif
+
   class BallAnimation {
     private ctx : CanvasRenderingContext2D
     private canvasContext : CanvasContext
@@ -100,8 +105,12 @@
     }
 
     private initBall() {
-      const canvasWidth = this.ctx.canvas.offsetWidth;
-      const canvasHeight = this.ctx.canvas.offsetHeight;
+      let canvasWidth = this.ctx.canvas.offsetWidth;
+      let canvasHeight = this.ctx.canvas.offsetHeight;
+      // #ifdef MP-ALIPAY
+      canvasWidth = canvasLayoutWidth
+      canvasHeight = canvasLayoutHeight
+      // #endif
       const twoPI = 2 * Math.PI;
       for (let i = 0; i < this._layer; i++) {
         let radius = this.getDistance(canvasWidth / 2, canvasHeight / 2) / this._layer * i
@@ -148,7 +157,13 @@
     }
 
     public animate() {
-      this.ctx.clearRect(0, 0, this.ctx.canvas.offsetWidth, this.ctx.canvas.offsetHeight)
+      let canvasWidth = this.ctx.canvas.offsetWidth
+      let canvasHeight = this.ctx.canvas.offsetHeight
+      // #ifdef MP-ALIPAY
+      canvasWidth = canvasLayoutWidth
+      canvasHeight = canvasLayoutHeight
+      // #endif
+      this.ctx.clearRect(0, 0, canvasWidth, canvasHeight)
       this.ballList.forEach((item) => {
         item.move()
         this.ctx.beginPath()
@@ -190,6 +205,31 @@
 
   let animation : BallAnimation | null = null
   onReady(() => {
+    // #ifdef MP-ALIPAY
+    uni.createCanvasContextAsync({
+      id: 'canvas',
+      // component: this,
+      success: (context : CanvasContext) => {
+        const renderingContext = context.getContext('2d')!;
+        const canvas = renderingContext.canvas;
+
+        uni.createSelectorQuery().select('#canvas').boundingClientRect().exec((ret) => {
+          const rect = ret.length > 0 ? ret[0] as NodeInfo : null
+          canvasLayoutWidth = rect != null ? rect.width : 0
+          canvasLayoutHeight = rect != null ? rect.height : 0
+          const dpr = uni.getWindowInfo().pixelRatio;
+          canvas.width = canvasLayoutWidth * dpr
+          canvas.height = canvasLayoutHeight * dpr
+          renderingContext.scale(dpr, dpr)
+
+          animation = new BallAnimation(context)
+          animation?.start()
+        })
+      }
+    })
+    // #endif
+
+    // #ifndef MP-ALIPAY
     uni.createCanvasContextAsync({
       id: 'canvas',
       // component: this,
@@ -206,6 +246,7 @@
         animation?.start()
       }
     })
+    // #endif
   })
 
   let lessClick = (type : string) => {

@@ -4,9 +4,11 @@ const isWeb = platformInfo.startsWith('web')
 const isIos = platformInfo.startsWith('ios')
 const isHarmony = platformInfo.startsWith('harmony')
 const isAndroid = platformInfo.startsWith('android')
+const isApp = isAndroid || isIos || isHarmony
 const isAppWebView = process.env.UNI_AUTOMATOR_APP_WEBVIEW == 'true'
 
 const PAGE_PATH = '/pages/component/rich-text/rich-text'
+const DEFAULT_RICH_TEXT_STYLE = 'border: 1px; border-style: solid; border-color: red; font-size: 16px; color: var(--text-color, #333333); line-height: 1.5; font-family: -apple-system, HelveticaNeue;'
 
 describe('rich-text-test', () => {
   if (isMP) {
@@ -45,10 +47,8 @@ describe('rich-text-test', () => {
           } else if (platformInfo.startsWith('android 12')) {
             topSafeArea = 24
             windowInfo.safeArea.bottom = 716
-          } else if (platformInfo.startsWith('android 13') || platformInfo.startsWith('android 15')) {
+          } else if (platformInfo.startsWith('android 13') || platformInfo.startsWith('android 14') || platformInfo.startsWith('android 15')) {
             topSafeArea = 49
-            windowInfo.safeArea.bottom = 891
-          } else if (platformInfo.startsWith('android 14')) {
             windowInfo.safeArea.bottom = 891
           }
         } else if (isHarmony) {
@@ -76,6 +76,77 @@ describe('rich-text-test', () => {
 
   async function setPageData(newData) {
     return await page.setData({ data: newData });
+  }
+
+  async function resetRichTextStyle() {
+    await setPageData({
+      currentFontSize: '16px',
+      currentColor: 'var(--text-color, #333333)',
+      currentLineHeight: '1.5',
+      currentFontFamily: '-apple-system, HelveticaNeue',
+      fontSizeIndex: 0,
+      colorIndex: 0,
+      lineHeightIndex: 0,
+      fontFamilyIndex: 0,
+      richTextStyle: DEFAULT_RICH_TEXT_STYLE
+    })
+    await page.waitFor(300)
+  }
+
+  if (isApp && !isAppWebView) {
+    it('rich-text user-select true', async () => {
+      await setPageData({ userSelect: true })
+      await page.waitFor(300)
+      await program.pageScrollTo(99999)
+      await page.waitFor(500)
+      await page.callMethod('queryUserSelectRect')
+      await page.waitFor(500)
+      const rectX = await page.data('data.userSelectRectX')
+      const rectY = await page.data('data.userSelectRectY')
+      const rectWidth = await page.data('data.userSelectRectWidth')
+      const rectHeight = await page.data('data.userSelectRectHeight')
+      console.log('user-select true rect:', { rectX, rectY, rectWidth, rectHeight })
+      const tapPoint = {
+        x: Math.round(rectX + 20),
+        y: Math.round(rectY + 10)
+      }
+      console.log('user-select true tap point:', tapPoint)
+      await program.tap({
+        x: tapPoint.x,
+        y: tapPoint.y,
+        duration: 3000,
+      })
+      await page.waitFor(500)
+      const image = await program.screenshot({ fullPage: true })
+      expect(image).toSaveImageSnapshot()
+    })
+
+    it('rich-text user-select false', async () => {
+      await setPageData({ userSelect: false })
+      await page.waitFor(300)
+      await program.pageScrollTo(99999)
+      await page.waitFor(500)
+      await page.callMethod('queryUserSelectRect')
+      await page.waitFor(500)
+      const rectX = await page.data('data.userSelectRectX')
+      const rectY = await page.data('data.userSelectRectY')
+      const rectWidth = await page.data('data.userSelectRectWidth')
+      const rectHeight = await page.data('data.userSelectRectHeight')
+      console.log('user-select false rect:', { rectX, rectY, rectWidth, rectHeight })
+      const tapPoint = {
+        x: Math.round(rectX + 20),
+        y: Math.round(rectY + 10)
+      }
+      console.log('user-select false tap point:', tapPoint)
+      await program.tap({
+        x: tapPoint.x,
+        y: tapPoint.y,
+        duration: 3000,
+      })
+      await page.waitFor(500)
+      const image = await program.screenshot({ fullPage: true })
+      expect(image).toSaveImageSnapshot()
+    })
   }
 
   it('richt-text-height', async () => {
@@ -120,18 +191,7 @@ describe('rich-text-test', () => {
     const image = await program.screenshot({ fullPage: true })
     expect(image).toSaveImageSnapshot()
     // 重置为默认
-    await setPageData({
-      currentFontSize: "默认",
-      currentColor: "默认",
-      currentLineHeight: "默认",
-      currentFontFamily: "默认",
-      fontSizeIndex: 0,
-      colorIndex: 0,
-      lineHeightIndex: 0,
-      fontFamilyIndex: 0,
-      richTextStyle: 'border: 1px; border-style: solid; border-color: red;'
-    })
-    await page.waitFor(300)
+    await resetRichTextStyle()
   })
 
   it('test style color-red', async () => {
@@ -147,18 +207,7 @@ describe('rich-text-test', () => {
     const image = await program.screenshot({ fullPage: true })
     expect(image).toSaveImageSnapshot()
     // 重置为默认
-    await setPageData({
-      currentFontSize: "默认",
-      currentColor: "默认",
-      currentLineHeight: "默认",
-      currentFontFamily: "默认",
-      fontSizeIndex: 0,
-      colorIndex: 0,
-      lineHeightIndex: 0,
-      fontFamilyIndex: 0,
-      richTextStyle: 'border: 1px; border-style: solid; border-color: red;'
-    })
-    await page.waitFor(300)
+    await resetRichTextStyle()
   })
 
   it('test style line-height-1', async () => {
@@ -174,18 +223,7 @@ describe('rich-text-test', () => {
     const image = await program.screenshot({ fullPage: true })
     expect(image).toSaveImageSnapshot()
     // 重置为默认
-    await setPageData({
-      currentFontSize: "默认",
-      currentColor: "默认",
-      currentLineHeight: "默认",
-      currentFontFamily: "默认",
-      fontSizeIndex: 0,
-      colorIndex: 0,
-      lineHeightIndex: 0,
-      fontFamilyIndex: 0,
-      richTextStyle: 'border: 1px; border-style: solid; border-color: red;'
-    })
-    await page.waitFor(300)
+    await resetRichTextStyle()
   })
 
   it('test style font-family-serif', async () => {
@@ -201,18 +239,7 @@ describe('rich-text-test', () => {
     const image = await program.screenshot({ fullPage: true })
     expect(image).toSaveImageSnapshot()
     // 重置为默认
-    await setPageData({
-      currentFontSize: "默认",
-      currentColor: "默认",
-      currentLineHeight: "默认",
-      currentFontFamily: "默认",
-      fontSizeIndex: 0,
-      colorIndex: 0,
-      lineHeightIndex: 0,
-      fontFamilyIndex: 0,
-      richTextStyle: 'border: 1px; border-style: solid; border-color: red;'
-    })
-    await page.waitFor(300)
+    await resetRichTextStyle()
   })
 
   it('test dialogPage', async () => {

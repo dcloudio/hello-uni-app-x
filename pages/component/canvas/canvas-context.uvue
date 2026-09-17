@@ -1,7 +1,7 @@
 <template>
-  <view class="page" id="page-canvas">
+  <view class="page" id="page-canvas-context">
     <page-intro content="本页演示 CanvasContext 2D API：arc、路径、描边填充、drawImage、createPattern、getSetImageData 等绘图与导出能力。"></page-intro>
-    <canvas id="canvas" class="canvas-element"></canvas>
+    <canvas id="canvasContext" class="canvas-element"></canvas>
     <scroll-view class="scroll-view">
       <view class="grid-view">
     <view class="grid-item" v-for="(name, index) in names" :key="index">
@@ -13,6 +13,7 @@
 </template>
 
 <script setup lang="uts">
+  const CANVAS_ID = 'canvasContext'
 
   function hidpi(canvas : UniCanvasElement) {
     const context = canvas.getContext("2d")!;
@@ -21,6 +22,22 @@
     canvas.height = canvas.offsetHeight * dpr;
     context.scale(dpr, dpr);
   }
+
+  // #ifdef MP-ALIPAY
+  function hidpiAlipay(canvas : UniCanvasElement, context : CanvasRenderingContext2D) {
+    uni.createSelectorQuery().select('#' + CANVAS_ID).boundingClientRect().exec((ret) => {
+      const rect = ret.length > 0 ? ret[0] as NodeInfo : null
+      const canvasLayoutWidth = rect != null ? rect.width : 0
+      const canvasLayoutHeight = rect != null ? rect.height : 0
+      const dpr = uni.getWindowInfo().pixelRatio
+      canvas.width = canvasLayoutWidth * dpr
+      canvas.height = canvasLayoutHeight * dpr
+      context.scale(dpr, dpr)
+      canvasWidth = canvas.width
+      canvasHeight = canvas.height
+    })
+  }
+  // #endif
 
   const API_PATH = ["arc", "arcTo", "bezierCurveTo", "quadraticCurve", "moveTo", "lineTo", "rect", "clip", "createPattern", "getSetImageData"]
   const API_DRAW = ["stroke", "strokeRect", "strokeText", "fill", "fillRect", "fillText", "drawImage", "drawImageLocal", "clearRect"]
@@ -34,28 +51,51 @@
   let canvasWidth = 0
   let canvasHeight = 0
   let fontLoaded = false
+  // #ifdef MP
+  const apiImageSrc = '../../../static/api.png'
+  const testImageSrc = '../../../static/test-image/logo.png'
+  // #endif
+  // #ifndef MP
+  const apiImageSrc = '/static/api.png'
+  const testImageSrc = '/static/test-image/logo.png'
+  // #endif
   const names = ref([...API_PATH, ...API_DRAW, ...API_STATE, ...API_PROPERTIES, "measureText", "path2D"].sort() as string[])
   const instance = getCurrentInstance()!.proxy!
 
   onReady(() => {
     // HBuilderX 4.25+
     // 异步调用方式, 跨平台写法
+    // #ifdef MP-ALIPAY
     uni.createCanvasContextAsync({
-      id: 'canvas',
-      component: instance,
+      id: CANVAS_ID,
       success: (context : CanvasContext) => {
-    canvasContext = context;
-    renderingContext = context.getContext('2d')!;
-    canvas = renderingContext!.canvas;
+        canvasContext = context;
+        renderingContext = context.getContext('2d')!;
+        canvas = renderingContext!.canvas;
 
-    hidpi(canvas!);
-    canvasWidth = canvas!.width;
-    canvasHeight = canvas!.height;
+        hidpiAlipay(canvas!, renderingContext!);
       }
     })
+    // #endif
+
+    // #ifndef MP-ALIPAY
+    uni.createCanvasContextAsync({
+      id: CANVAS_ID,
+      component: instance,
+      success: (context : CanvasContext) => {
+        canvasContext = context;
+        renderingContext = context.getContext('2d')!;
+        canvas = renderingContext!.canvas;
+
+        hidpi(canvas!);
+        canvasWidth = canvas!.width;
+        canvasHeight = canvas!.height;
+      }
+    })
+    // #endif
 
     // 同步调用方式，仅支持 app/web
-    // let canvas = uni.getElementById("canvas") as UniCanvasElement
+    // let canvas = uni.getElementById(CANVAS_ID) as UniCanvasElement
     // renderingContext = canvas.getContext("2d")
     // hidpi(canvas);
     // canvas = canvas;
@@ -234,7 +274,7 @@
     const context = renderingContext!
 
     const image = canvasContext!.createImage()
-    image.src = '/static/api.png';
+    image.src = apiImageSrc
     image.onload = () => {
       context.save()
       clearCanvasRect()
@@ -467,7 +507,7 @@
   function drawImageLocal() {
     const context = renderingContext!
     const image = canvasContext!.createImage();
-    image.src = '/static/test-image/logo.png'
+    image.src = testImageSrc
     image.onload = () => {
       context.drawImage(image, 0, 0, 100, 100)
     }

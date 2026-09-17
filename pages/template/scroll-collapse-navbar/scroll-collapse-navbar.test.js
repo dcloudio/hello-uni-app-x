@@ -1,10 +1,14 @@
 const platformInfo = process.env.uniTestPlatformInfo.toLocaleLowerCase()
+const isMpAlipay = platformInfo === 'mp-alipay'
 const isAppWebView = process.env.UNI_AUTOMATOR_APP_WEBVIEW == 'true'
 const isIos = platformInfo.startsWith('ios')
 const isAndroid = platformInfo.startsWith('android')
 const isHarmony = platformInfo.startsWith('harmony')
 
 const PAGE_PATH = '/pages/template/scroll-collapse-navbar/scroll-collapse-navbar'
+
+// 支付宝 Web 模拟器暂不支持 deviceShot，后续实现完整设备屏幕截图后恢复相关截图断言。
+const deviceShotIt = isMpAlipay ? it.skip : it
 
 describe('scroll-collapse-navbar', () => {
   let page
@@ -35,10 +39,8 @@ describe('scroll-collapse-navbar', () => {
         } else if (platformInfo.startsWith('android 12')) {
           topSafeArea = 24
           windowInfo.safeArea.bottom = 716
-        } else if (platformInfo.startsWith('android 13') || platformInfo.startsWith('android 15')) {
+        } else if (platformInfo.startsWith('android 13') || platformInfo.startsWith('android 14') || platformInfo.startsWith('android 15')) {
           topSafeArea = 49
-          windowInfo.safeArea.bottom = 891
-        } else if (platformInfo.startsWith('android 14')) {
           windowInfo.safeArea.bottom = 891
         }
       } else if (isHarmony) {
@@ -64,7 +66,7 @@ describe('scroll-collapse-navbar', () => {
       },
     }
   })
-  it('screenshot before scroll', async () => {
+  deviceShotIt('screenshot before scroll', async () => {
     const image = await program.screenshot(screenShotOptions);
     expect(image).toSaveImageSnapshot();
   });
@@ -74,6 +76,10 @@ describe('scroll-collapse-navbar', () => {
     const currentScrollTop = await page.callMethod('jest_getScrollTop')
     expect(currentScrollTop).toBeGreaterThan(399)
 
+    // 保留支付宝的滚动行为验证，仅在 deviceShot 可用后恢复设备截图。
+    if (isMpAlipay) {
+      return
+    }
     const image = await program.screenshot(screenShotOptions);
     expect(image).toSaveImageSnapshot();
   });

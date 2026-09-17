@@ -1,5 +1,5 @@
 <template>
-  <scroll-view ref="pageScrollView" class="page" :bounces="false"
+  <scroll-view ref="pageScrollView" class="page uni-theme-root" :bounces="false"
   <!-- #ifndef VUE3-VAPOR -->
   @startnestedscroll="onStartNestedScroll" @nestedprescroll="onNestedPreScroll"
   :nested-scroll-child="nestedScrollChildId"
@@ -152,6 +152,9 @@
   function updateTabIndicator(current_index : number, move_to_index : number, percentage : number) {
     const current_size = swiperTabsRect[current_index]
     const move_to_size = swiperTabsRect[move_to_index]
+    if (current_size == null || move_to_size == null) {
+      return
+    }
 
     // 计算指示线 左边距 和 宽度 在移动过程中的线性值
     const indicator_line_x = lerpNumber(current_size.x, move_to_size.x, percentage)
@@ -354,18 +357,19 @@
 
   .swiper-list {
     height: 100%;
+    background-color: var(--background-color, #f8f8f8);
     /* #ifdef WEB */
     flex: 1;
     /* #endif */
   }
 
   .swiper-tabs {
-    background-color: #ffffff;
+    background-color: var(--list-background-color, #ffffff);
     flex-direction: column;
   }
 
   .swiper-tabs-item {
-    color: #555;
+    color: var(--text-color, #555555);
     font-size: 16px;
     padding: 12px 25px;
     white-space: nowrap;
