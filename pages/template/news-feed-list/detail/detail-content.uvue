@@ -1,5 +1,5 @@
 <template>
-  <scroll-view class="uni-theme-root" style="flex: 1">
+  <scroll-view :class="themeRootClass" style="flex: 1">
     <!-- 宽屏时不使用共享元素组件 -->
     <view v-if="isWideScreen" class="banner">
       <image class="banner-img" :src="cover"></image>
@@ -31,6 +31,7 @@
 </template>
 
 <script setup lang="uts">
+  import { themeRootClass } from '@/composables/useDark.uts'
   /**
    * @description: 支持新闻详情内容展示，并兼容宽屏分栏预览和窄屏独立详情页两种使用方式。
    * @logic: 接收新闻封面、标题、详情内容或文章 ID，优先复用预加载内容；无预加载内容时再请求接口拉取详情正文。
@@ -204,13 +205,13 @@
     display: none;
   }
 
-  @media (prefers-color-scheme: dark) {
-    .rich-text-light {
-      display: none;
-    }
+  .rich-text-light.uni-theme-root-dark,
+  .uni-theme-root-dark .rich-text-light {
+    display: none;
+  }
 
-    .rich-text-dark {
-      display: flex;
-    }
+  .rich-text-dark.uni-theme-root-dark,
+  .uni-theme-root-dark .rich-text-dark {
+    display: flex;
   }
 </style>

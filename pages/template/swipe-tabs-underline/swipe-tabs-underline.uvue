@@ -1,11 +1,6 @@
 <template>
-  <view class="swiper-list uni-theme-root">
-    <scroll-view ref="tabScroll" class="swiper-tabs"
-      <!-- #ifdef MP-ALIPAY -->
-      :scroll-left="scrollLeft" 
-      <!-- #endif -->
-      direction="horizontal" 
-      :show-scrollbar="false">
+  <view class="swiper-list" :class="themeRootClass">
+    <scroll-view ref="tabScroll" class="swiper-tabs" direction="horizontal" :show-scrollbar="false">
       <view class="flex-row">
         <text ref="swipertab" class="swiper-tabs-item" :style="textSpace"
           :class="swiperIndex==index ? 'swiper-tabs-item-active' : ''" v-for="(item, index) in swiperList" :key="index"
@@ -26,6 +21,7 @@
 </template>
 
 <script setup lang="uts">
+  import { themeRootClass } from '@/composables/useDark.uts'
   /**
    * @description: 支持点击标签和左右滑动内容页切换的横向分页标签栏，并用下划线指示当前标签。
    * @logic: 页面顶部渲染可横向滚动的标签栏，底部使用 swiper 切换内容页；在切换过程中实时计算下划线位置和宽度。
@@ -68,7 +64,6 @@ const swiperTargetIndex = ref(-1)
 const isTestFinishGuardEnabled = ref(false)
 const swiperWidth = ref(0)
 const swiperTabsRect = ref<SwiperTabsItem[]>([])
-const scrollLeft = ref(0)
 
 function updateTabIndicator(current_index : number, move_to_index : number, percentage : number) {
   const current_size = swiperTabsRect.value[current_index]
@@ -89,7 +84,6 @@ function updateTabIndicator(current_index : number, move_to_index : number, perc
   // app 平台后续支持 scrollTo()
   // #ifndef MP-WEIXIN
   tabScroll.value!.scrollLeft = scroll_x > 0 ? scroll_x : 0
-  scrollLeft.value = scroll_x > 0 ? scroll_x : 0
   // #endif
   // #ifdef MP-WEIXIN
   tabScroll.value!.scrollTo({
@@ -208,16 +202,7 @@ defineExpose({
 
   .swiper-tabs {
     background-color: var(--list-background-color, #ffffff);
-    /* #ifdef MP-ALIPAY */
-    scrollbar-width: none;
-    /* #endif */
   }
-  
-  /* #ifdef MP-ALIPAY */
-  .swiper-tabs::-webkit-scrollbar {
-    display: none;
-  }
-  /* #endif */
 
   .swiper-tabs-item {
     color: var(--text-color, #555555);
