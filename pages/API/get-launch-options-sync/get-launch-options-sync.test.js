@@ -1,4 +1,3 @@
-const isVapor = process.env.UNI_APP_X_DOM2 === "true"
 const platformInfo = process.env.uniTestPlatformInfo.toLocaleLowerCase()
 const isMP = platformInfo.startsWith('mp')
 

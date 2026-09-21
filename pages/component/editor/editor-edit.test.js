@@ -2,7 +2,6 @@ const platformInfo = process.env.uniTestPlatformInfo.toLocaleLowerCase()
 const isMP = platformInfo.startsWith('mp')
 const isIos = platformInfo.startsWith('ios')
 const isVapor = process.env.UNI_APP_X_DOM2 === 'true'
-const isHarmony = platformInfo.startsWith('harmony')
 const isWeb = platformInfo.startsWith('web')
 const isAndroid = platformInfo.startsWith('android')
 

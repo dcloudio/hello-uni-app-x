@@ -1,7 +1,6 @@
 const PAGE_PATH = '/pages/API/get-uni-verify-manager/get-uni-verify-manager'
 const platformInfo = process.env.uniTestPlatformInfo.toLocaleLowerCase()
 const isHarmony = platformInfo.startsWith('harmony')
-const isVapor = process.env.UNI_APP_X_DOM2 === 'true'
 
 describe('uni-verify', () => {
   if (!isHarmony) {
@@ -12,7 +11,6 @@ describe('uni-verify', () => {
   }
 
   async function waitForData(path, matcher) {
-    const start = Date.now()
     await page.waitFor(async () => {
       const value = await page.data(path)
       return matcher(value)
@@ -20,7 +18,6 @@ describe('uni-verify', () => {
   }
 
   let page;
-  let res;
   beforeAll(async () => {
     page = await program.reLaunch(PAGE_PATH)
     await page.waitFor(1000)

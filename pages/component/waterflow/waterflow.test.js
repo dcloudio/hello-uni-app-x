@@ -4,7 +4,6 @@ const isWeb = platformInfo.startsWith('web')
 const isHarmony = platformInfo.startsWith('harmony')
 const isAppWebView = process.env.UNI_AUTOMATOR_APP_WEBVIEW == 'true'
 const isVapor = process.env.UNI_APP_X_DOM2 === "true"
-const isIOS = platformInfo.startsWith('ios')
 
 describe('component-native-waterflow', () => {
   if (isMP || isWeb || isAppWebView) {

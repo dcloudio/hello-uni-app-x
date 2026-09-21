@@ -1,6 +1,5 @@
 const platformInfo = process.env.uniTestPlatformInfo.toLocaleLowerCase()
 const isMP = platformInfo.startsWith('mp')
-const isHarmony = platformInfo.startsWith('harmony')
 const isVapor = process.env.UNI_APP_X_DOM2 === "true"
 
 describe('list-view-children-in-slot', () => {
