@@ -9,7 +9,6 @@ const isAndroid = platformInfo.startsWith('android')
 const isAPP = isIOS || isAndroid || isHarmony
 const isAppWebView = process.env.UNI_AUTOMATOR_APP_WEBVIEW == 'true'
 const isVapor = process.env.UNI_APP_X_DOM2 === "true"
-const isPad = process.env.UNI_AUTOMATOR_IS_PAD == 'true'
 
 describe('component-native-input', () => {
   if (isMP) {

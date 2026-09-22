@@ -310,12 +310,12 @@ export const createFdActions = (data : FileSystemManagerState) : FdActions => {
           data.log += 'readZipEntry success:size=' + res.result + '\n\n'
         }
         console.log("success", res)
-        // #ifdef APP-ANDROID && !VUE3-VAPOR
+        // #ifdef (APP-ANDROID && !VUE3-VAPOR) || APP-HARMONY
         res.entries.forEach((_ : ZipFileItem, key : string) => {
           data.zipEntryNames.push(key)
         })
         // #endif
-        // #ifndef APP-ANDROID && !VUE3-VAPOR
+        // #ifndef (APP-ANDROID && !VUE3-VAPOR) && APP-HARMONY
         Object.keys(res.result as UTSJSONObject).forEach((key : string) => {
           data.zipEntryNames.push(key)
         })

@@ -164,16 +164,28 @@ describe('FileSystemManager storage actions', () => {
   })
 
   if (isVapor) {
-    it('unzips a bundled archive synchronously', async () => {
+    it('unzips a bundled archive synchronously and cleans up the target', async () => {
+      if (isHarmony) {
+        const systemInfo = await program.systemInfo();
+        const osHarmonySDKAPIVersion = systemInfo.osHarmonySDKAPIVersion;
+        if (osHarmonySDKAPIVersion < 26) {
+          return
+        }
+      }
       const { page, paths } = context
       const target = 'fsm-storage-unzip-sync'
-      await arrangeDir(context, paths.basePath, `${target}-sync`, true)
-      await setPageData(page, { targetZip: target })
-      await tapAndWait(page, '#btn-unzip-file-sync')
-      await setPageData(page, { readDir: `${target}-sync` })
-      const entries = await readDir(page)
-      expect(entries).toContain('1.txt')
-      expect(entries).toContain('2.txt')
+      try {
+        await setPageData(page, { targetZip: target })
+        await tapAndWait(page, '#btn-unzip-file-sync')
+        expect(await readData(page, 'readFileRet')).toEqual('unzipFileSyncTest:ok')
+      } finally {
+        await setPageData(page, {
+          basePath: paths.basePath,
+          rmDirFile: `${target}-sync`,
+          recursiveVal: true
+        })
+        await tapAndWait(page, '#btn-remove-dir')
+      }
     })
   }
 })

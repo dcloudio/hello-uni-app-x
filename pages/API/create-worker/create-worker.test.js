@@ -14,7 +14,6 @@ describe('Api-createWorker', () => {
 
   const PAGE_PATH = '/pages/API/create-worker/create-worker'
   let page;
-  let res;
   beforeAll(async () => {
     page = await program.reLaunch(PAGE_PATH)
     await page.waitFor(1000);

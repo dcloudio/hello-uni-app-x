@@ -1,7 +1,6 @@
 import type { FileSystemManagerState } from './file-system-manager-state.ts'
 
 export type ContentActions = {
-  getFileInfoByContent : (event : UniPointerEvent) => void
   // #ifdef APP
   testReadFileEncoding : (encoding : string) => void
   testReadFileArrayBuffer : () => void
@@ -125,21 +124,6 @@ export const createContentActions = (data : FileSystemManagerState) : ContentAct
     })
   }
   // #endif
-  const getFileInfoByContent = (event : UniPointerEvent) => {
-    uni.chooseFile({
-      count: 1,
-      success(e) {
-        console.log(JSON.stringify(e.tempFiles[0].path))
-        uni.getFileSystemManager().getFileInfo({
-          filePath: e.tempFiles[0].path,
-          success(e2) {
-            console.log('success:', (e2))
-          }
-        })
-      }
-    })
-  }
-
   // #ifndef MP-ALIPAY
   const testOpenFlagWrite = () => {
     try {
@@ -193,7 +177,6 @@ export const createContentActions = (data : FileSystemManagerState) : ContentAct
   // #endif
 
   return {
-    getFileInfoByContent,
     // #ifdef APP
     testReadFileEncoding,
     testReadFileArrayBuffer,

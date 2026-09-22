@@ -2,7 +2,6 @@ import type { FileSystemManagerState } from './file-system-manager-state.ts'
 
 export type BasicAsyncActions = {
   statFileInfoTest : (_ : any) => void
-  getFileInfoTest : () => void
   copyFileTest : () => void
   renameFileTest : () => void
   readDirTest : () => void
@@ -52,37 +51,6 @@ export const createBasicAsyncActions = (data : FileSystemManagerState) : BasicAs
     fileManager.stat(options)
   }
 
-  const getFileInfoTest = () => {
-    const fileManager = uni.getFileSystemManager()
-
-    const options : GetFileInfoOptions = {
-      filePath: `${data.basePath}${data.getFileInfoFile}`,
-      digestAlgorithm: data.getFileInfoAlgorithm,
-      success: (res : GetFileInfoSuccessResult) => {
-        if (data.logAble) {
-          data.log += 'getFileInfoTest success:' + JSON.stringify(res) + '\n\n'
-        }
-        console.log('success', res)
-        data.getFileInfoSize = res.size
-        data.getFileInfoDigest = res.digest
-      },
-      fail: (res : IUniError) => {
-        if (data.logAble) {
-          data.log += 'getFileInfoTest fail:' + JSON.stringify(res) + '\n\n'
-        }
-        console.log('fail', res)
-        data.lastFailError = new UniError(res.errSubject, res.errCode, res.errMsg)
-      },
-      complete: (res : any) => {
-        console.log("complete", res)
-        data.done = true
-        if (res instanceof UniError) {
-          data.lastCompleteError = res
-        }
-      }
-    }
-    fileManager.getFileInfo(options)
-  }
   const copyFileTest = () => {
     const fileManager = uni.getFileSystemManager()
 
@@ -494,7 +462,6 @@ export const createBasicAsyncActions = (data : FileSystemManagerState) : BasicAs
   // #endif
   return {
     statFileInfoTest,
-    getFileInfoTest,
     copyFileTest,
     renameFileTest,
     readDirTest,

@@ -82,6 +82,28 @@ describe('/pages/CSS/selector/selector.uvue', () => {
     await expectPageBackgroundColor('dark')
   })
 
+  it('class selector applies', async () => {
+    const el = await page.$('#selector-class')
+    const borderColor = await el.style('border-top-color')
+    expect(borderColor).not.toBe('')
+  })
+
+  it('compound class selector overrides single class', async () => {
+    const base = await page.$('#selector-base')
+    const compound = await page.$('#selector-compound')
+    const baseColor = await base.style('border-top-color')
+    const compoundColor = await compound.style('border-top-color')
+    expect(compoundColor).not.toBe(baseColor)
+  })
+
+  it('group selector applies to both classes', async () => {
+    const a = await page.$('#selector-group-a')
+    const b = await page.$('#selector-group-b')
+    const aColor = await a.style('border-top-color')
+    const bColor = await b.style('border-top-color')
+    expect(bColor).toBe(aColor)
+  })
+
   afterAll(async () => {
     await program.callUniMethod('setAppTheme', { theme: originalTheme })
   })

@@ -1,6 +1,6 @@
 <template>
   <web-view id="web-view" class="uni-flex-item" :style="webViewStyle" :src="data.src"
-    :webview-styles="{ progress: {color:data.webview_progress_color} }"
+    :webview-styles="webViewStyles"
     :horizontalScrollBarAccess="data.horizontalScrollBarAccess" :verticalScrollBarAccess="data.verticalScrollBarAccess"
     :bounces="data.bounces" :disable-user-select-menu="data.disableUserSelectMenu" @message="message" @error="error"
     @loading="loading" @load="load" @download="download" @contentheightchange="contentheightchange"
@@ -50,6 +50,7 @@
     <boolean-data :value="true" title="开启bounces" @change="changeBounces"></boolean-data>
     <!-- #ifdef APP-ANDROID || APP-IOS-->
     <boolean-data :value="false" title="禁用选择菜单" @change="changeDisableUserSelectMenu"></boolean-data>
+    <boolean-data :value="true" title="显示web-view进度条" @change="changeShowWebViewProgress"></boolean-data>
     <!-- #endif -->
     <!-- #endif -->
     <!-- #ifdef APP-IOS -->
@@ -80,6 +81,7 @@
     verticalScrollBarAccess : boolean;
     bounces : boolean;
     disableUserSelectMenu : boolean;
+    showWebViewProgress : boolean;
     canGoBack : boolean;
     canGoForward : boolean;
     autoTest : boolean;
@@ -92,7 +94,7 @@
     loadingCount : number;
   }
   // 使用reactive避免ref数据在自动化测试中无法访问
-  const data = reactive({
+  const data = reactive<DataType>({
     src: 'https://www.dcloud.io',
     webview_progress_color: '#FF3333',
     halfWindowMode: false,
@@ -102,6 +104,7 @@
     verticalScrollBarAccess: true,
     bounces: true,
     disableUserSelectMenu: false,
+    showWebViewProgress: true,
     canGoBack: false,
     canGoForward: false,
     autoTest: false,
@@ -112,7 +115,7 @@
     pointerEvents: 'auto',
     isTouchEnable: false,
     loadingCount: 0
-  } as DataType)
+  })
 
   let webviewElement = null as UniWebViewElement | null
   let webviewContext = null as WebViewContext | null
@@ -124,6 +127,12 @@
     return {
       width: data.halfWindowMode ? '50%' : '100%',
       'pointer-events': data.pointerEvents
+    }
+  })
+
+  const webViewStyles = computed(() : WebViewStyles => {
+    return {
+      progress: data.showWebViewProgress ? { color: data.webview_progress_color } : false
     }
   })
 
@@ -292,6 +301,10 @@
 
   const changeDisableUserSelectMenu = (value : boolean) => {
     data.disableUserSelectMenu = value;
+  }
+
+  const changeShowWebViewProgress = (value : boolean) => {
+    data.showWebViewProgress = value;
   }
 
   const touchstart = (event : UniTouchEvent) => {

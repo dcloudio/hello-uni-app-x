@@ -4,7 +4,6 @@ const platformInfo = process.env.uniTestPlatformInfo.toLocaleLowerCase()
 const isAndroid = platformInfo.startsWith('android')
 const isIos = platformInfo.startsWith('ios')
 const isHarmony = platformInfo.startsWith('harmony')
-const isApp = isAndroid || isIos || isHarmony
 const isWeb = platformInfo.startsWith('web')
 const isAppWebView = process.env.UNI_AUTOMATOR_APP_WEBVIEW == 'true'
 const isMP = platformInfo.startsWith('mp')
@@ -217,6 +216,7 @@ describe('API-toast', () => {
       pageData = await page.data('data')
       expect(pageData.exeRet).toContain('complete:')
     })
+
     it("system-toast-close-race-test", async () => {
       await resetToastOptions()
       await page.callMethod('toast2Tap')

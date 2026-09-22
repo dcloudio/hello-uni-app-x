@@ -1,7 +1,6 @@
 const platformInfo = process.env.uniTestPlatformInfo.toLocaleLowerCase()
 const isMP = platformInfo.startsWith('mp')
 const isWeb = platformInfo.startsWith('web')
-const isIOS = platformInfo.startsWith('ios')
 
 describe('/pages/API/element-request-fullscreen/element-request-fullscreen', () => {
 
