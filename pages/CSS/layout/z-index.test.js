@@ -3,9 +3,6 @@ const isWeb = platformInfo.startsWith('web')
 const isMpAlipay = platformInfo === 'mp-alipay'
 const isAppWebView = process.env.UNI_AUTOMATOR_APP_WEBVIEW == 'true'
 
-// 支付宝 Web 模拟器暂不支持 deviceShot，后续实现完整设备屏幕截图后恢复该用例。
-const deviceShotIt = isMpAlipay ? it.skip : it
-
 describe('css-z-index', () => {
   let page;
   beforeAll(async () => {
@@ -16,7 +13,7 @@ describe('css-z-index', () => {
 
   // web 与 app 在某种情况下表现不同，不进行 app-webview 截图对比
   if (!isAppWebView) {
-    deviceShotIt('screenshot', async () => {
+    it('screenshot', async () => {
       const windowInfo = await program.callUniMethod('getWindowInfo');
       // 支付宝 deviceShot 使用设备屏幕坐标，页面 viewport 从 screenTop 开始。
       const area = isMpAlipay

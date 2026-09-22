@@ -1415,25 +1415,6 @@ describe('set css', () => {
     throw new Error(`[WAIT FAILED] ${label}\nexpected ${stringifyLogData(expectedValue)}\nreceived ${stringifyLogData(afterData)}`)
   }
 
-  const waitForExpectedValue = async (page, expectedValue, label, timeout = 3000, interval = 100) => {
-    const entries = Object.entries(expectedValue ?? {})
-    if (entries.length === 0) {
-      return
-    }
-
-    const start = Date.now()
-    while (Date.now() - start < timeout) {
-      const afterData = await page.data('data')
-      if (entries.every(([key, value]) => afterData[key] === value)) {
-        return
-      }
-      await page.waitFor(interval)
-    }
-
-    const afterData = await page.data('data')
-    throw new Error(`[WAIT FAILED] ${label}\nexpected ${stringifyLogData(expectedValue)}\nreceived ${stringifyLogData(afterData)}`)
-  }
-
   const mergeOverride = (testCase, override) => {
     if ('expectedValue' in testCase || 'expectedValue' in override) {
       return {

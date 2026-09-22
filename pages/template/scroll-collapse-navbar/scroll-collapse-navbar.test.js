@@ -7,9 +7,6 @@ const isHarmony = platformInfo.startsWith('harmony')
 
 const PAGE_PATH = '/pages/template/scroll-collapse-navbar/scroll-collapse-navbar'
 
-// 支付宝 Web 模拟器暂不支持 deviceShot，后续实现完整设备屏幕截图后恢复相关截图断言。
-const deviceShotIt = isMpAlipay ? it.skip : it
-
 describe('scroll-collapse-navbar', () => {
   let page
   let screenShotOptions = {};
@@ -69,7 +66,7 @@ describe('scroll-collapse-navbar', () => {
       },
     }
   })
-  deviceShotIt('screenshot before scroll', async () => {
+  it('screenshot before scroll', async () => {
     const image = await program.screenshot(screenShotOptions);
     expect(image).toSaveImageSnapshot();
   });
@@ -79,10 +76,6 @@ describe('scroll-collapse-navbar', () => {
     const currentScrollTop = await page.callMethod('jest_getScrollTop')
     expect(currentScrollTop).toBeGreaterThan(399)
 
-    // 保留支付宝的滚动行为验证，仅在 deviceShot 可用后恢复设备截图。
-    if (isMpAlipay) {
-      return
-    }
     const image = await program.screenshot(screenShotOptions);
     expect(image).toSaveImageSnapshot();
   });
