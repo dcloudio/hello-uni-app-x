@@ -1,5 +1,5 @@
 <template>
-	<view class="calendar-container uni-theme-root">
+	<view class="calendar-container">
 		<!-- 顶部选中日期展示 -->
 		<view class="header-selected">
 			<text class="header-year">{{ selectedYear }}年</text>
@@ -49,7 +49,7 @@
 	</view>
 </template>
 
-<script setup lang="uts">
+<script setup lang="ts">
 	/* var startTime = Date.now(); */
 	// #ifdef APP && VUE3-VAPOR
 	/* const insPage = getCurrentInstance().proxy.$page;
@@ -417,12 +417,13 @@
 		}
 		const valueAsString = value as string
 		if (valueAsString.length > 2) {
-			const parts = valueAsString.split('-')
-			if (parts.length >= 2) {
+			const parts = valueAsString.split('/').join('-').split('-')
+			const date = new Date(parseInt(parts[0]), parseInt(parts[1]) - 1, 1)
+			if (!isNaN(date.getTime())) {
 				// 先归位，后更新数据，因为需要保持当前月在中间
 				swiperCurrent.value = 1
 				nextTick(() => {
-					switchToMonth(parseInt(parts[0]), parseInt(parts[1]), 1)
+					switchToMonth(date.getFullYear(), date.getMonth() + 1, 1)
 				})
 			}
 		}
@@ -474,7 +475,6 @@
 
   // 自动化测试
 	function jest_getState() : CalendarVaporState {
-		const currentItem = swiperItems.value[lastItemIndex]
 		let visibleDayCount = 0
 		let selectedDayCount = 0
 

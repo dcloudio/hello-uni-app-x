@@ -28,7 +28,7 @@
   </scroll-view>
 </template>
 
-<script setup lang="uts">
+<script setup lang="ts">
 
   import { UTSWorkerAddListenerOptions, UTSWorkerReceiveEventCallback, UTSWorkerSendWorkerMessageOptions, UTSSendableWorkerImpl } from "@/uni_modules/uts-worker-sendable-transfer";
 
@@ -39,10 +39,16 @@
     sendableNumber: number,
   }
 
+  interface LogItem {
+    message: string
+    type: string
+    time: string
+  }
+
   const created_boolean = ref(false)
   const workerStatus = ref('none') // none, created, destroyed
   const isListening = ref(false)
-  const logs = ref([] as Array<UTSJSONObject>)
+  const logs = ref([] as LogItem[])
   const myBuf = ref(new ArrayBuffer(8))
   const data = reactive({
     myBufLength: -1,
@@ -66,11 +72,11 @@
   function addLog(message : string, type : string = 'info') {
     const now = new Date();
     const timeStr = `${now.getHours().toString().padStart(2, '0')}:${now.getMinutes().toString().padStart(2, '0')}:${now.getSeconds().toString().padStart(2, '0')}`;
-    const logItem = {
+    const logItem: LogItem = {
       message: `[${timeStr}] ${message}`,
       type: type,
       time: timeStr
-    } as UTSJSONObject;
+    }
     logs.value.unshift(logItem);
     // 限制日志数量
     if (logs.value.length > 50) {

@@ -32,11 +32,11 @@
       获取cid | getPushClientId
     </button>
     <button class="normal-button" type="default" @click="handleOnPushMessage">
-      注册回调（默认申请通知权限） | onPushMessage
+      注册回调（默认不申请通知权限） | onPushMessage
     </button>
     <!-- #ifdef APP-ANDROID -->
-    <button class="normal-button" type="default" @click="handleOnPushMessageWithoutPermission">
-      注册回调（不申请通知权限） | onPushMessage
+    <button class="normal-button" type="default" @click="handleOnPushMessageWithPermission">
+      注册回调（申请通知权限） | onPushMessage
     </button>
     <!-- #endif -->
     <button class="normal-button" type="default" @click="handleOffPushMessage">
@@ -118,7 +118,7 @@
     })
   }
 
-  const handleOnPushMessageWithoutPermission = () => {
+  const handleOnPushMessageWithPermission = () => {
     if (isRegister.state) {
       uni.showToast({
         icon: "error",
@@ -127,7 +127,7 @@
       return
     }
     uni.onPushMessage(onPushMessageCallback, {
-      requestPermission: false
+      requestPermission: true
     })
     isRegister.state = true
     uni.showToast({
@@ -230,7 +230,7 @@
 
   async function getPushClientId(): Promise<string>{
     let pushClientId = '';
-    let res:void = await new Promise<void>(resolve => {
+    await new Promise<void>(resolve => {
       uni.getPushClientId({
         success: (res: GetPushClientIdSuccess) => {
           console.log(res.cid)

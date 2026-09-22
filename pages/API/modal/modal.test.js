@@ -3,7 +3,6 @@ const isMP = platformInfo.startsWith('mp')
 const isHarmony = platformInfo.startsWith('harmony')
 const isIos = platformInfo.startsWith('ios')
 const isAndroid = platformInfo.startsWith('android')
-const isApp = isIos || isAndroid || isHarmony
 const isAppWebView = process.env.UNI_AUTOMATOR_APP_WEBVIEW == 'true'
 
 const PAGE_PATH = '/pages/API/modal/modal'

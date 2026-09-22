@@ -9,7 +9,6 @@ const DETAIL_PAGE_PATH = '/pages/CSS/page-body-scope/page-body-scope-detail'
 // #00cbbb -> rgb(0, 203, 187) (teal, normal: App scoped CSS variable applied)
 // #dc2626 -> rgb(220, 38, 38) (red, broken: fallback value, uni-page-body missing App scopeId)
 const NORMAL_COLOR = 'rgb(0, 203, 187)'
-const BROKEN_COLOR = 'rgb(220, 38, 38)'
 
 describe('page-body-scope', () => {
   if (!isWeb) {

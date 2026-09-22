@@ -1,5 +1,5 @@
 <template>
-  <view class="uni-padding-wrap uni-theme-root">
+  <view class="uni-padding-wrap">
     <view class="container">
       <page-head :title="title"></page-head>
       <button class="button" @click="setTabBarBadge">{{ !hasSetTabBarBadge ? '设置tab徽标' : '移除tab徽标' }}</button>
@@ -18,7 +18,7 @@
   </view>
 </template>
 
-<script lang="uts" setup>
+<script lang="ts" setup>
   const title = ref('tababr')
   const hasSetTabBarBadge = ref(false)
   const hasShownTabBarRedDot = ref(false)
@@ -84,8 +84,10 @@
 
     if (!hasSetLongTitle.value) {
       tabBarOptions.text = "超长标题内容超长标题内容超长标题内容超长标题测试";
+      // #ifndef MP_ALIPAY
       tabBarOptions.iconPath = "";
       tabBarOptions.selectedIconPath = "";
+      // #endif
     } else {
       tabBarOptions.text = "接口";
       tabBarOptions.iconPath = "/static/api.png";

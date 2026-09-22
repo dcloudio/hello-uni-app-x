@@ -1,11 +1,10 @@
-// uni-app自动化测试教程: uni-app自动化测试教程: https://uniapp.dcloud.net.cn/worktile/auto/hbuilderx-extension/
 const platformInfo = process.env.uniTestPlatformInfo.toLocaleLowerCase()
 const isIOS = platformInfo.startsWith('ios')
 const isAndroid = platformInfo.startsWith('android')
 const isHarmony = platformInfo.startsWith('harmony')
 const isApp = isIOS || isAndroid || isHarmony
 const isMP = platformInfo.startsWith('mp')
-const isDom2 = process.env.UNI_APP_X_DOM2 === "true"
+const isVapor = process.env.UNI_APP_X_DOM2 === "true"
 
 describe('test title', () => {
   if (!(isApp || isMP)) {
@@ -60,7 +59,7 @@ describe('test title', () => {
     });
   }
 
-  if (isApp && !(isHarmony && !isDom2)) {
+  if (isApp && !(isHarmony && !isVapor)) {
     it('finish event', async () => {
       await page.callMethod('startAnimate');
       await page.waitFor(5100);
@@ -69,7 +68,7 @@ describe('test title', () => {
     });
   }
 
-  if (!(isHarmony && !isDom2) || isMP) {
+  if (!(isHarmony && !isVapor) || isMP) {
     it('cancel event', async () => {
       await page.callMethod('startAnimate');
       await page.waitFor(1100);

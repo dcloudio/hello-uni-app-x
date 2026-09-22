@@ -30,7 +30,19 @@ describe('scroll-fade-navbar', () => {
     await page.waitFor(800)
 
     const windowInfo = await program.callUniMethod('getWindowInfo')
-    deviceShotOptions.area.y = windowInfo.safeAreaInsets.top
+    if (isMpAlipay) {
+      // 支付宝透明导航页的 windowHeight 包含原生区域，页面下边界需扣除 screenTop。
+      const top = windowInfo.statusBarHeight
+      const bottom = windowInfo.screenHeight - windowInfo.screenTop
+      deviceShotOptions.area = {
+        x: 0,
+        y: top,
+        width: windowInfo.windowWidth,
+        height: bottom - top,
+      }
+    } else {
+      deviceShotOptions.area.y = windowInfo.safeAreaInsets.top
+    }
   })
 
   async function scrollTo(scrollTop) {

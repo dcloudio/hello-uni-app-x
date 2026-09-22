@@ -4,7 +4,7 @@ const isMpAlipay = platformInfo === 'mp-alipay'
 const isHarmony = platformInfo.startsWith('harmony')
 const isIOS = platformInfo.startsWith('ios')
 const isAndroid = platformInfo.startsWith('android')
-const isDom2 = process.env.UNI_APP_X_DOM2 == 'true'
+const isVapor = process.env.UNI_APP_X_DOM2 == 'true'
 
 describe('Checkbox.uvue', () => {
   let page
@@ -38,7 +38,7 @@ describe('Checkbox.uvue', () => {
   })
   it('length', async () => {
     const checkboxGroupElements = await page.$$('.checkbox-group')
-    if ((isHarmony || isIOS || isAndroid) && isDom2) {
+    if ((isHarmony || isIOS || isAndroid) && isVapor) {
       expect(checkboxGroupElements.length).toBe(5)
     } else {
       expect(checkboxGroupElements.length).toBe(4)
@@ -92,7 +92,7 @@ describe('Checkbox.uvue', () => {
   }
   if(!isMP) {
     it('color', async () => {
-      if ((isHarmony || isIOS || isAndroid) && isDom2) {
+      if ((isHarmony || isIOS || isAndroid) && isVapor) {
         console.log('Checkbox Harmony or iOS or Android Dom2 not support props color、iconColor、foreColor')
         expect(1).toBe(1)
         return
@@ -104,7 +104,7 @@ describe('Checkbox.uvue', () => {
     })
 
     it('icon color', async () => {
-      if ((isHarmony || isIOS || isAndroid) && isDom2) {
+      if ((isHarmony || isIOS || isAndroid) && isVapor) {
         console.log('Checkbox Harmony or iOS || Android Dom2 not support props color、iconColor、foreColor')
         expect(1).toBe(1)
         return
@@ -115,7 +115,7 @@ describe('Checkbox.uvue', () => {
       expect(await cb.attribute('iconColor')).toBe('#63acfc')
     })
     it('foreColor', async () => {
-      if ((isHarmony || isIOS || isAndroid) && isDom2) {
+      if ((isHarmony || isIOS || isAndroid) && isVapor) {
         console.log('Checkbox Harmony or iOS || Android Dom2 not support props color、iconColor、foreColor')
         expect(1).toBe(1)
         return
@@ -135,7 +135,7 @@ describe('Checkbox.uvue', () => {
     })
   }
 
-  if (isDom2 && !isMP) {
+  if (isVapor && !isMP) {
     it('externalClasses', async () => {
       const checkbox = await page.$('#checkbox-vapor')
       expect(await checkbox.attribute('checkbox-class')).toContain('custom-checkbox')

@@ -1,4 +1,4 @@
-import { Lunar, LunarInfoType } from './calendar.uts'
+import { Lunar, LunarInfoType } from './calendar.ts'
 
 export type DateType = {
 	fullDate : string;

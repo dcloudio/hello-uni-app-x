@@ -4,7 +4,6 @@ const platformInfo = process.env.uniTestPlatformInfo.toLocaleLowerCase()
 const isAndroid = platformInfo.startsWith('android')
 const isIos = platformInfo.startsWith('ios')
 const isHarmony = platformInfo.startsWith('harmony')
-const isApp = isAndroid || isIos || isHarmony
 const isWeb = platformInfo.startsWith('web')
 const isAppWebView = process.env.UNI_AUTOMATOR_APP_WEBVIEW == 'true'
 const isMP = platformInfo.startsWith('mp')
@@ -201,4 +200,33 @@ describe('API-toast', () => {
       await showToastAndScreenShot('toast2Tap', `toast-position-${pageData.position_enum[i].value}`)
     }
   })
+
+  if (isHarmony) {
+    it("system-toast-hide-test", async () => {
+      await resetToastOptions()
+      await page.callMethod('toast4Tap')
+      await page.waitFor(TOAST_SHOW_SETTLE_TIME)
+
+      let pageData = await page.data('data')
+      expect(pageData.exeRet).toContain('success:')
+
+      await page.callMethod('hideSystemToast')
+      await page.waitFor(TOAST_HIDE_SETTLE_TIME)
+
+      pageData = await page.data('data')
+      expect(pageData.exeRet).toContain('complete:')
+    })
+
+    it("system-toast-close-race-test", async () => {
+      await resetToastOptions()
+      await page.callMethod('toast2Tap')
+      await page.callMethod('toast2Tap')
+      await page.waitFor(TOAST_SHOW_SETTLE_TIME)
+      await page.callMethod('hideSystemToast')
+      await page.waitFor(TOAST_HIDE_SETTLE_TIME)
+
+      const pageData = await page.data('data')
+      expect(pageData.exeRet).toContain('complete:')
+    })
+  }
 });

@@ -120,7 +120,7 @@ export function generateMenu(tabBarType : string) : MenuItem[] {
 
 function hasPageGroup(value ?: string | null) : boolean {
   // #ifdef APP-ANDROID
-  return value !== null
+  return value != null
   // #endif
   // #ifndef APP-ANDROID
   return !!value

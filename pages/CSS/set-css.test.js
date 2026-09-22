@@ -1,11 +1,11 @@
 jest.setTimeout(50000);
-const isDom2 = process.env.UNI_APP_X_DOM2 === "true"
+const isVapor = process.env.UNI_APP_X_DOM2 === "true"
 const platformInfo = (process.env.uniTestPlatformInfo || '').toLocaleLowerCase()
 const isHarmony = platformInfo.includes('harmony')
 const isMP = platformInfo.startsWith('mp')
 const isWeb = platformInfo.startsWith('web')
 const currentPlatform = isWeb ? 'web' : (isMP ? 'mp' : 'app')
-const currentMode = isDom2 ? 'dom2' : `dom1-${currentPlatform}`
+const currentMode = isVapor ? 'dom2' : `dom1-${currentPlatform}`
 
 describe('set css', () => {
   if (isMP) {
@@ -1378,7 +1378,7 @@ describe('set css', () => {
         expectedValue: testCase.expectedValue ?? {}
       }
     }
-    if (isDom2) {
+    if (isVapor) {
       const dom2Config = testCase.expectdom2 ?? {}
       return {
         skipAssert: dom2Config.skipAssert ?? false,
@@ -1394,6 +1394,25 @@ describe('set css', () => {
     } catch (e) {
       return String(value)
     }
+  }
+
+  const waitForExpectedValue = async (page, expectedValue, label, timeout = 3000, interval = 100) => {
+    const entries = Object.entries(expectedValue ?? {})
+    if (entries.length === 0) {
+      return
+    }
+
+    const start = Date.now()
+    while (Date.now() - start < timeout) {
+      const afterData = await page.data('data')
+      if (entries.every(([key, value]) => afterData[key] === value)) {
+        return
+      }
+      await page.waitFor(interval)
+    }
+
+    const afterData = await page.data('data')
+    throw new Error(`[WAIT FAILED] ${label}\nexpected ${stringifyLogData(expectedValue)}\nreceived ${stringifyLogData(afterData)}`)
   }
 
   const waitForExpectedValue = async (page, expectedValue, label, timeout = 3000, interval = 100) => {
