@@ -1,17 +1,46 @@
 <template>
-  <detail-content
-    :post_id="postId"
-    :cover="cover"
-    :title="title"
-    :isWideScreen="isWideScreen"
-    :shareKey="shareKey"
-    :firstDetailContent="firstDetailContent"
-  />
+  <!-- #ifdef APP -->
+  <scroll-view class="detail-container" :class="themeRootClass" style="flex: 1">
+  <!-- #endif -->
+    <!-- 宽屏时不使用共享元素组件 -->
+    <view v-if="isWideScreen">
+      <image class="banner-img" :src="cover"></image>
+      <text class="banner-title">{{title}}</text>
+    </view>
+    <!-- #ifndef VUE3-VAPOR -->
+    <share-element v-else :share-key="shareKey">
+      <view>
+        <image class="banner-img" :src="btCover"></image>
+        <text class="banner-title">{{title}}</text>
+      </view>
+    </share-element>
+    <!-- #endif -->
+    <!-- #ifdef VUE3-VAPOR -->
+    <view v-else>
+      <image class="banner-img" :src="btCover"></image>
+      <text class="banner-title">{{title}}</text>
+    </view>
+    <!-- #endif -->
+
+    <!-- #ifdef APP -->
+    <rich-text v-if="htmlNodes" class="rich-text rich-text-light" :nodes="htmlNodes" mode="native"></rich-text>
+    <rich-text v-if="darkHtmlNodes" class="rich-text rich-text-dark" :nodes="darkHtmlNodes" mode="native"></rich-text>
+    <!-- #endif -->
+    <!-- #ifndef APP -->
+    <rich-text v-if="htmlNodes" class="rich-text" :nodes="htmlNodes" mode="native"></rich-text>
+    <!-- #endif -->
+  <!-- #ifdef APP -->
+  </scroll-view>
+  <!-- #endif -->
 </template>
 
 <script setup lang="uts">
-  import DetailContent from './detail-content.uvue'
-
+  import { themeRootClass } from '@/composables/useDark.uts'
+  /**
+   * @description: 支持新闻详情内容展示，并兼容宽屏分栏预览和窄屏独立详情页两种使用方式。
+   * @logic: 页面接收新闻封面、标题、详情内容或文章 ID，优先复用预加载内容；无预加载内容时再请求接口拉取详情正文。
+   * @optimization: 宽屏场景下优先复用列表页传入的首条详情内容，减少首屏重复请求；同时预处理深色正文，由媒体查询切换显示。
+   */
   // 作为页面渲染时，props会接收url中的参数
   const props = defineProps({
     post_id: { type: String, default: '' },
@@ -30,3 +59,48 @@
   const shareKey = computed(() : string => props.shareKey ?? '')
   const firstDetailContent = computed(() : string => props.firstDetailContent ?? '')
 </script>
+
+<style>
+  .banner {
+    height: 180px;
+    overflow: hidden;
+    position: relative;
+    background-color: var(--background-color,#f8f8f8);
+  }
+
+  .banner-img {
+    width: 100%;
+  }
+
+  .banner-title {
+    max-height: 42px;
+    overflow: hidden;
+    position: absolute;
+    left: 15px;
+    bottom: 15px;
+    width: 90%;
+    font-size: 16px;
+    font-weight: 400;
+    line-height: 21px;
+    color: white;
+  }
+
+  .rich-text {
+    padding: 3px 3px 0px;
+    color: var(--text-color,#333333);
+  }
+
+  .rich-text-dark {
+    display: none;
+  }
+
+  /* classic App dark mode */
+    .uni-theme-root-dark .rich-text-light {
+      display: none;
+    }
+
+    .uni-theme-root-dark .rich-text-dark {
+      display: flex;
+    }
+  
+</style>

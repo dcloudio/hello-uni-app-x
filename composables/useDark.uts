@@ -1,0 +1,23 @@
+export const isDarkMode = ref(false)
+
+export const themeRootClass = computed(() : string => {
+  return isDarkMode.value ? 'uni-theme-root uni-theme-root-dark' : 'uni-theme-root'
+})
+
+export function useDark() {
+  // #ifdef APP
+  const appTheme = uni.getAppBaseInfo().appTheme
+  isDarkMode.value = appTheme == 'auto'
+    ? uni.getDeviceInfo().osTheme == 'dark'
+    : appTheme == 'dark'
+  uni.onAppThemeChange((res : AppThemeChangeResult) => {
+    isDarkMode.value = res.appTheme == 'dark'
+  })
+  // #endif
+  // #ifdef WEB || MP
+  isDarkMode.value = uni.getAppBaseInfo().hostTheme == 'dark'
+  uni.onHostThemeChange((res : OnHostThemeChangeCallbackResult) => {
+    isDarkMode.value = res.hostTheme == 'dark'
+  })
+  // #endif
+}

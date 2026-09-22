@@ -52,10 +52,13 @@ describe('scroll-collapse-navbar', () => {
     }
     // navigationStyle is custom, so only exclude the system status bar.
     // The collapsing navbar itself is page content covered by this test.
-    const top = topSafeArea
-    const bottom = windowInfo.safeArea.bottom
-    const left = windowInfo.safeArea.left
-    const right = windowInfo.safeArea.right
+    // 支付宝透明导航页的 windowHeight 包含原生区域，页面下边界需扣除 screenTop。
+    const top = isMpAlipay ? windowInfo.statusBarHeight : topSafeArea
+    const bottom = isMpAlipay
+      ? windowInfo.screenHeight - windowInfo.screenTop
+      : windowInfo.safeArea.bottom
+    const left = isMpAlipay ? 0 : windowInfo.safeArea.left
+    const right = isMpAlipay ? windowInfo.windowWidth : windowInfo.safeArea.right
     screenShotOptions = {
       deviceShot: true,
       area: {

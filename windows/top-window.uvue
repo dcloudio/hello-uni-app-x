@@ -1,5 +1,5 @@
 <template>
-  <view class="top-window-header uni-theme-root">
+  <view class="top-window-header" :class="themeRootClass">
     <view class="left-header">
       <navigator class="left-header" open-type="reLaunch" url="/pages/component/view/view">
         <image src="/static/test-image/logo.png" class="logo" mode="heightFix"></image>
@@ -12,6 +12,8 @@
 </template>
 
 <script lang="uts">
+  import { isDarkMode } from '@/composables/useDark.uts'
+
   type IndexPageItem = {
     tabBar : string.PageURIString;
     indexPageUrl : string.PageURIString;
@@ -78,6 +80,11 @@
         }
       }
     },
+    computed: {
+      themeRootClass() : string {
+        return isDarkMode.value ? 'uni-theme-root uni-theme-root-dark' : 'uni-theme-root'
+      }
+    },
     methods: {
       toSecondMenu(e : OnTabItemTapOption) {
         const activeTabBar = '/' + e.pagePath
@@ -122,12 +129,17 @@
     width: 360px;
   }
 
-  @media (prefers-color-scheme: dark) {
-    .top-window-header {
-      color: #ffffff;
-      background-color: #2d2d2d;
-      border-bottom-color: rgba(255, 255, 255, 0.1);
-    }
+  /* #ifdef WEB */
+  .tab-bar-flex .uni-tabbar {
+    background-color: #fff !important;
+  }
+  /* #endif */
+
+  .top-window-header.uni-theme-root-dark,
+  .uni-theme-root-dark .top-window-header {
+    color: #ffffff;
+    background-color: #2d2d2d;
+    border-bottom-color: rgba(255, 255, 255, 0.1);
   }
 
 </style>

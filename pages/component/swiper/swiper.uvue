@@ -1,8 +1,8 @@
 <template>
   <!-- #ifdef APP && !VUE3-VAPOR -->
-  <scroll-view class="page-scroll-view uni-theme-root">
+  <scroll-view class="page-scroll-view" :class="themeRootClass">
   <!-- #endif -->
-    <view class="swiper-page uni-common-mb uni-common-pb uni-theme-root">
+    <view class="swiper-page uni-common-mb uni-common-pb" :class="themeRootClass">
       <page-head title="swiper,可滑动视图"></page-head>
       <view>
         <!-- 微信小程序自身Bug，autoplay为false时更新interval会导致swiper启用自动播放 -->
@@ -34,7 +34,7 @@
       <view class="uni-list">
         <boolean-data :defaultValue="data.dotsSelect" title="显示面板指示点" @change="dotsChange"></boolean-data>
         <boolean-data :defaultValue="data.indicatorColorSelect" title="定制指示器颜色"
-            <!-- #ifndef (APP && VUE3-VAPOR) -->
+            <!-- #ifndef (APP && VUE3-VAPOR) || MP-ALIPAY -->
             :disabled="true"
             <!-- #endif -->
             @change="indicatorColorChange"></boolean-data>
@@ -117,6 +117,7 @@
 </template>
 
 <script setup lang="uts">
+  import { themeRootClass } from '@/composables/useDark.uts'
   type SwiperEventTest = {
     type : string;
     target : UniElement | null;
@@ -357,6 +358,14 @@
       data.indicatorColor = ""
       data.indicatorColorActive = ""
     }
+  }
+
+  const autoplayForDefaultChange = (value : boolean) => {
+    data.autoplayForDefault = value
+  }
+
+  const circularForDefaultChange = (value : boolean) => {
+    data.circularForDefault = value
   }
 
   const autoplayForDefaultChange = (value : boolean) => {
