@@ -1,0 +1,140 @@
+<template>
+  <view class="page">
+    <text class="title">test uasm performance</text>
+
+    <button class="btn" @click="test_number">number(a + b) * 1_000_000</button>
+    <button class="btn" @click="test_string">string(a + b) * 1_000_000</button>
+
+    <view class="line"></view>
+
+    <text class="result">{{ result }}</text>
+
+    <text class="error-message">{{ errorMessage }}</text>
+  </view>
+</template>
+
+<script setup lang="ts">
+  const result = ref("")
+  const errorMessage = ref("")
+
+  let libtestuasm = null
+
+  function ensureLibLoaded() : boolean {
+    if (libtestuasm == null) {
+      errorMessage.value = "请先加载 libtestuasm"
+      return false
+    }
+    return true
+  }
+
+  function resetError() {
+    errorMessage.value = ""
+  }
+
+  function displayError(err : any | null) {
+    if (err == null) {
+      errorMessage.value = "未知错误"
+      return
+    }
+    if (err.code) {
+      errorMessage.value = err.code + " :\n" + err.message
+    } else {
+      errorMessage.value = err.message
+    }
+  }
+
+  // Warmup lets V8 optimize the JavaScript call site before timing it.
+  const WARMUP_CALLS = 10_000;
+  // One million calls gives a stable aggregate duration without making the test slow.
+  const BENCHMARK_CALLS = 1_000_000;
+
+  function benchmark(name, callback) {
+    // 预热
+    for (let i = 0; i < WARMUP_CALLS; i++) callback(i)
+
+    // 累积结果
+    let sink = 0
+    const start = Date.now()
+    for (let i = 0; i < BENCHMARK_CALLS; i++) sink += callback(i)
+    const elapsedMilliseconds = Date.now() - start
+
+    result.value = `${name}: ${BENCHMARK_CALLS.toLocaleString()} calls in ` + `${elapsedMilliseconds.toFixed(2)} ms `
+  }
+
+  // number
+  function test_number() {
+    if (!ensureLibLoaded()) {
+      return
+    }
+
+    resetError()
+
+    try {
+      benchmark('add', () => libtestuasm.add(1, 2))
+    } catch (e) {
+      displayError(e)
+    }
+  }
+
+  // string
+  function test_string() {
+    if (!ensureLibLoaded()) {
+      return
+    }
+
+    resetError()
+
+    try {
+      benchmark('concat', () => libtestuasm.concat('uni', '-app').length)
+    } catch (e) {
+      displayError(e)
+    }
+  }
+
+  function assert_equal(a, b) {
+    if (a != b) {
+      errorMessage.value = "libtestuasm error"
+    }
+  }
+
+  onReady(() => {
+    try {
+      libtestuasm = uni.loadUasmSync("uni_modules/test-uasm")
+    } catch (e) {
+      displayError(e)
+    }
+
+    // 前置检查
+    assert_equal(libtestuasm.add(1, 2), 3)
+    assert_equal(libtestuasm.concat('uni', '-app'), 'uni-app')
+  })
+</script>
+
+<style>
+  .page {
+    padding: 15px;
+  }
+
+  .title {
+    font-size: 18px;
+    font-weight: bold;
+    margin-bottom: 10px;
+  }
+
+  .btn {
+    flex: 1;
+    margin-top: 15px;
+  }
+
+  .line {
+    margin-top: 10px;
+    margin-bottom: 10px;
+    height: 1px;
+    background-color: #f0f0f0;
+  }
+
+  .error-message {
+    color: red;
+    margin-top: 20px;
+  }
+</style>
