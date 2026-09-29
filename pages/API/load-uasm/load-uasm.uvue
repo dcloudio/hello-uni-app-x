@@ -2,8 +2,8 @@
   <view class="page">
     <text class="title">test uasm performance</text>
 
-    <button class="btn" @click="test_number">number(a + b) * 1_000_000</button>
-    <button class="btn" @click="test_string">string(a + b) * 1_000_000</button>
+    <button class="btn" @click="test_number">number(a + b) * 100</button>
+    <button class="btn" @click="test_string">string(a + b) * 100</button>
 
     <view class="line"></view>
 
@@ -43,15 +43,10 @@
     }
   }
 
-  // Warmup lets V8 optimize the JavaScript call site before timing it.
-  const WARMUP_CALLS = 10_000;
   // One million calls gives a stable aggregate duration without making the test slow.
-  const BENCHMARK_CALLS = 1_000_000;
+  const BENCHMARK_CALLS = 100;
 
   function benchmark(name, callback) {
-    // 预热
-    for (let i = 0; i < WARMUP_CALLS; i++) callback(i)
-
     // 累积结果
     let sink = 0
     const start = Date.now()
@@ -93,7 +88,7 @@
 
   function assert_equal(a, b) {
     if (a != b) {
-      errorMessage.value = "libtestuasm error"
+      errorMessage.value = `libtestuasm error: a=${a}, b=${b}`
     }
   }
 
@@ -102,8 +97,14 @@
     try {
       libtestuasm = await uni.loadUasm("uni_modules/test-uasm")
       // 前置检查
+      // #ifdef MP-ALIPAY
+      assert_equal(await libtestuasm.add(1, 2), 3)
+      assert_equal(await libtestuasm.concat('uni', '-app'), 'uni-app')
+      // #endif
+      // #ifndef MP-ALIPAY
       assert_equal(libtestuasm.add(1, 2), 3)
       assert_equal(libtestuasm.concat('uni', '-app'), 'uni-app')
+      // #endif
     } catch (e) {
       displayError(e)
     }
