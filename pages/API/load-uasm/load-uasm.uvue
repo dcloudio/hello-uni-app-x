@@ -97,16 +97,20 @@
     }
   }
 
-  onReady(() => {
+  async function load_uasm() {
+    resetError()
     try {
-      libtestuasm = uni.loadUasmSync("uni_modules/test-uasm")
+      libtestuasm = await uni.loadUasm("uni_modules/test-uasm")
+      // 前置检查
+      assert_equal(libtestuasm.add(1, 2), 3)
+      assert_equal(libtestuasm.concat('uni', '-app'), 'uni-app')
     } catch (e) {
       displayError(e)
     }
+  }
 
-    // 前置检查
-    assert_equal(libtestuasm.add(1, 2), 3)
-    assert_equal(libtestuasm.concat('uni', '-app'), 'uni-app')
+  onReady(() => {
+    load_uasm()
   })
 </script>
 
