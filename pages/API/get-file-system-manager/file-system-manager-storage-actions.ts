@@ -226,6 +226,9 @@ export const createStorageActions = (data : FileSystemManagerState, writeFileSyn
         fileManager.rmdirSync(targetPath, true)
       } catch (_) {}
 
+      try {
+        fileManager.mkdirSync(targetPath, true)
+      } catch(_){}
       const success = fileManager.unzipSync(options)
       if (!success) {
         throw new Error('unzipSync returned false')
