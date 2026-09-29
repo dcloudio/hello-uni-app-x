@@ -181,14 +181,10 @@ export const createStorageActions = (data : FileSystemManagerState, writeFileSyn
   // #endif
   const unzipFileTest = (_ : any) => {
     const fileManager = uni.getFileSystemManager()
-    try {
-      fileManager.mkdirSync(`${data.basePath}${data.targetZip}`, true)
-    } catch (e) {
-      console.error(e)
-    }
+    const targetPath = `${data.basePath}${data.targetZip}`
     const options : UnzipFileOptions = {
       zipFilePath: '/static/filemanager/to.zip',
-      targetPath: `${data.basePath}${data.targetZip}`,
+      targetPath,
       success: (res : FileManagerSuccessResult) => {
         if (data.logAble) {
           data.log += 'unzipFileTest success:' + JSON.stringify(res) + '\n\n'
@@ -207,7 +203,34 @@ export const createStorageActions = (data : FileSystemManagerState, writeFileSyn
         data.done = true
       }
     }
-    fileManager.unzip(options)
+    const startUnzip = () => {
+      fileManager.unzip(options)
+    }
+    const accessOptions : AccessOptions = {
+      path: targetPath,
+      success: () => {
+        startUnzip()
+      },
+      fail: () => {
+        const mkdirOptions : MkDirOptions = {
+          dirPath: targetPath,
+          recursive: true,
+          success: () => {
+            startUnzip()
+          },
+          fail: (res : IUniError) => {
+            if (data.logAble) {
+              data.log += 'unzipFileTest mkdir fail:' + JSON.stringify(res) + '\n\n'
+            }
+            console.log('mkdir fail', res)
+            data.lastFailError = new UniError(res.errSubject, res.errCode, res.errMsg)
+            data.done = true
+          }
+        }
+        fileManager.mkdir(mkdirOptions)
+      }
+    }
+    fileManager.access(accessOptions)
   }
 
   // #ifdef VUE3-VAPOR
