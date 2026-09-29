@@ -5,7 +5,7 @@ const isAndroid = platformInfo.startsWith('android')
 const isVapor = process.env.UNI_APP_X_DOM2 === 'true'
 
 describe('Api-createWorker', () => {
-  if(isIOS || isMP || (isAndroid && isVapor)) {
+  if(isIOS || (isAndroid && isVapor)) {
     it('skip Api-createWorker', async () => {
       expect(1).toBe(1)
     })
