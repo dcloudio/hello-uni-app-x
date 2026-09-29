@@ -1,7 +1,7 @@
 const platformInfo = process.env.uniTestPlatformInfo.toLocaleLowerCase()
 const isWeb = platformInfo.startsWith('web')
 const isMpAlipay = platformInfo === 'mp-alipay'
-const isMpWeixin = platformInfo === 'mp-weixin'
+const isMpWeixin = platformInfo.startsWith('mp-weixin')
 const isTablet =
   platformInfo.includes('平板') ||
   platformInfo.includes('matepad') ||
@@ -145,10 +145,10 @@ describe('template-news-feed-list', () => {
     await page.waitFor(1000)
     if (isMpWeixin) {
       expect(decodeURIComponent(page.query.title).length).toBeGreaterThan(0)
-      return
+    } else {
+      const detailTitle = await waitForElementText('.banner-title', firstTitleText)
+      expect(await detailTitle.text()).toBe(firstTitleText)
     }
-    const detailTitle = await page.$('.banner-title')
-    expect(await detailTitle.text()).toBe(firstTitleText)
 
     await program.navigateBack()
     page = await waitForCurrentPagePath('pages/template/news-feed-list/news-feed-list')
