@@ -17,7 +17,7 @@ describe('glass-effect-view.uvue', () => {
 
   beforeAll(async () => {
     page = await program.reLaunch(PAGE_PATH)
-    await page.waitFor('#clickable-glass-effect-view')
+    await page.waitFor('view')
   })
 
   it('dispatches gesture click event', async () => {
