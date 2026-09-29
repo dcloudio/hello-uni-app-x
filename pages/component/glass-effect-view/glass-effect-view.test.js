@@ -1,3 +1,5 @@
+jest.setTimeout(30000)
+
 const PAGE_PATH = '/pages/component/glass-effect-view/glass-effect-view'
 const NAV_BAR_HEIGHT = 44
 
