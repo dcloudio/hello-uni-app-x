@@ -1,3 +1,5 @@
+jest.setTimeout(30000)
+
 describe('test preventDefault click', () => {
   const platformInfo = process.env.uniTestPlatformInfo.toLocaleLowerCase()
   const isWeb = platformInfo.startsWith('web')

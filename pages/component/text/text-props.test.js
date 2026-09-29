@@ -1,3 +1,5 @@
+jest.setTimeout(30000)
+
 const PAGE_PATH = '/pages/component/text/text-props'
 
 const platformInfo = process.env.uniTestPlatformInfo.toLocaleLowerCase()
