@@ -63,7 +63,7 @@
             </view>
             <view class="table-tr">
               <view class="table-td label"><text class="text align-left">支付金额</text></view>
-              <view class="table-td"><text class="text align-right">{{ amountFormat((getOrderRes.total_fee as number)) }}</text></view>
+              <view class="table-td"><text class="text align-right">{{ amountFormat(getOrderRes['total_fee'] as number | null) }}</text></view>
             </view>
             <view class="table-tr">
               <view class="table-td label"><text class="text align-left">支付方式</text></view>
@@ -80,7 +80,7 @@
             <view class="table-tr">
               <view class="table-td label"><text class="text align-left">回调状态</text></view>
               <view class="table-td"><text
-                  class="text align-right">{{ (getOrderRes.user_order_success as boolean) != null && (getOrderRes.user_order_success as boolean) == true ? "成功" : "异常" }}</text>
+                  class="text align-right">{{ getOrderRes['user_order_success'] != null && getOrderRes['user_order_success'] == true ? "成功" : "异常" }}</text>
               </view>
             </view>
           </view>
@@ -274,7 +274,7 @@
     }
     let res = await payInstance.getOrder(getOrderData);
     if (res['errCode'] == 0) {
-      getOrderRes.value = (res.pay_order as UTSJSONObject) as UTSJSONObject;
+      getOrderRes.value = res['pay_order'] as UTSJSONObject;
       let obj = {
         "-1": "已关闭",
         "1": "已支付",
@@ -379,7 +379,7 @@
   // 监听事件 - 支付成功
   const onSuccess = (res : UTSJSONObject) => {
     console.log('success: ', res);
-    let user_order_success = (res.user_order_success as boolean);
+    let user_order_success = res['user_order_success'] as boolean | null;
     if (user_order_success != null && user_order_success != true) {
       // 代表用户已付款，且你自己写的回调成功并正确执行了
 

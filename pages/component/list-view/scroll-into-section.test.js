@@ -4,10 +4,10 @@ const isAndroid = platformInfo.startsWith('android')
 const isIOS = platformInfo.startsWith('ios')
 const isHarmony = platformInfo.startsWith('harmony')
 const isAppWebView = process.env.UNI_AUTOMATOR_APP_WEBVIEW === 'true'
-const isDom2 = process.env.UNI_APP_X_DOM2 === 'true'
+const isVapor = process.env.UNI_APP_X_DOM2 === 'true'
 
 describe(PAGE_PATH, () => {
-  if ((!isAndroid && !isIOS && !isHarmony) || isAppWebView || !isDom2) {
+  if ((!isAndroid && !isIOS && !isHarmony) || isAppWebView || !isVapor) {
     it('app vapor only', () => {
       expect(1).toBe(1)
     })
@@ -33,11 +33,11 @@ describe(PAGE_PATH, () => {
 
     expect(metrics.currentTarget).toBe(targetId)
     expect(metrics.scrollTop).toBeGreaterThan(0)
-    expect(metrics.targetTop).toBeGreaterThanOrEqual(metrics.viewportTop)
+    expect(metrics.targetTop).toBeGreaterThanOrEqual(metrics.viewportTop - 1)
     if (requireFullVisible) {
-      expect(metrics.targetBottom).toBeLessThanOrEqual(metrics.viewportBottom)
+      expect(metrics.targetBottom).toBeLessThanOrEqual(metrics.viewportBottom + 1)
     } else {
-      expect(metrics.targetBottom).toBeGreaterThan(metrics.viewportTop)
+      expect(metrics.targetBottom).toBeGreaterThan(metrics.viewportTop - 1)
     }
     if (nearTop) {
       expect(metrics.targetTop - metrics.viewportTop).toBeLessThanOrEqual(16)

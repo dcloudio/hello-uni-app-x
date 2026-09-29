@@ -8,8 +8,7 @@ const isHarmony = platformInfo.startsWith('harmony')
 const isAndroid = platformInfo.startsWith('android')
 const isAPP = isIOS || isAndroid || isHarmony
 const isAppWebView = process.env.UNI_AUTOMATOR_APP_WEBVIEW == 'true'
-const isDom2 = process.env.UNI_APP_X_DOM2 === "true"
-const isPad = process.env.UNI_AUTOMATOR_IS_PAD == 'true'
+const isVapor = process.env.UNI_APP_X_DOM2 === "true"
 
 describe('component-native-input', () => {
   if (isMP) {
@@ -61,7 +60,7 @@ describe('component-native-input', () => {
     });
   }
   // web、iOS 自动化无法触发事件；Harmony Vapor 暂不支持通过 UniElement.focus() 触发 input focus
-  if ((isHarmony && !isDom2) || isAndroid) {
+  if ((isHarmony && !isVapor) || isAndroid) {
     it("focus and blur event", async () => {
       if (isHarmony) {
         await program.tap({ x: 100, y: 50 })
@@ -99,6 +98,15 @@ describe('component-native-input', () => {
   it("value", async () => {
     const input = await page.$('#uni-input-default');
     expect(await input.property('value')).toEqual("hello uni-app x")
+  })
+
+  // 测试 onLoad 阶段延迟设置 value，input 能否 watch 到 props 变化
+  it("onload set value", async () => {
+    const input = await page.$('#uni-input-onload-value');
+    await page.waitFor(async () => {
+      return (await input.value()) === 'onload-changed-value'
+    })
+    expect(await input.value()).toBe('onload-changed-value')
   })
 
   //测试input的类型

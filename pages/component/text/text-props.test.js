@@ -3,7 +3,7 @@ const PAGE_PATH = '/pages/component/text/text-props'
 const platformInfo = process.env.uniTestPlatformInfo.toLocaleLowerCase()
 const isMP = platformInfo.startsWith('mp')
 const isWeb = platformInfo.startsWith('web')
-const isDom2 = process.env.UNI_APP_X_DOM2 === "true"
+const isVapor = process.env.UNI_APP_X_DOM2 === "true"
 
 describe('text-props', () => {
   if (isMP) {
@@ -26,6 +26,20 @@ describe('text-props', () => {
   it('screenshot', async () => {
     const image = await program.screenshot({ fullPage: true })
     expect(image).toSaveImageSnapshot()
+  })
+
+  it('max-lines v-if dynamic text', async () => {
+    await setPageData({ autoTest: true, maxLinesText: '' })
+    expect(await page.$('#max-lines-v-if-text')).toBeNull()
+    // 首次渲染后再赋值，覆盖 v-if 动态创建单行截断文本的场景。
+    await page.waitFor(2000)
+    await setPageData({ maxLinesText: '终极跨平台方案123' })
+    await page.waitFor('#max-lines-v-if-text')
+    await page.waitFor(300)
+    const image = await program.screenshot({ fullPage: true })
+    expect(image).toSaveImageSnapshot()
+    await setPageData({ autoTest: false, maxLinesText: '' })
+    await page.waitFor(100)
   })
 
   it('empty text', async () => {
@@ -58,7 +72,7 @@ describe('text-props', () => {
       await page.waitFor(100)
       const element = await page.$('#nested-text')
       if (!isMP && element != null) {
-        if(isDom2){
+        if(isVapor){
           //Dom2为多线程等render之后再获取值
           await page.waitFor('view');
         }

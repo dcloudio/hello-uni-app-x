@@ -21,6 +21,12 @@
       @change="radioChangePosition"></enum-data>
     <button class="uni-btn uni-common-mb" type="default" @tap="toast2Tap">点击弹出设置position的toast</button>
     <!-- #endif -->
+    <!-- #ifdef APP-HARMONY || APP-ANDROID -->
+    <button class="uni-btn uni-common-mb" type="default" @tap="toast4Tap">显示系统toast和原生toast</button>
+    <!-- #endif -->
+    <!-- #ifdef APP-HARMONY -->
+    <button class="uni-btn uni-common-mb" type="default" @tap="hideSystemToast">关闭所有toast</button>
+    <!-- #endif -->
     <text>{{data.exeRet}}</text>
   </view>
 </template>
@@ -47,6 +53,7 @@
     position_enum: PositionItemType[];
     icon_current: number;
     icon_enum: IconItemType[];
+    onMountedToastShown: boolean;
   }
 
   // 使用reactive包装数据，避免ref数据在自动化测试中无法获取
@@ -89,6 +96,7 @@
         name: '不显示图标',
       },
     ],
+    onMountedToastShown: false,
   } as DataType)
 
   const iconOptions = computed(() : ItemType[] => {
@@ -121,7 +129,10 @@
     const duration = isAutoTest ? 10000 : 3000
     uni.showToast({
       title: 'onMounted 调用示例,3秒后消失',
-      duration: duration
+      duration: duration,
+      success: () => {
+        data.onMountedToastShown = true
+      }
     })
     if (!isAutoTest) {
       setTimeout(function () {
@@ -189,6 +200,45 @@
     })
   }
 
+  // #ifdef APP-HARMONY || APP-ANDROID
+  const toast4Tap = () => {
+    uni.showToast({
+      title: '系统toast',
+      position: 'bottom',
+      duration: 5000
+    })
+    uni.showToast({
+      title: '原生toast',
+      icon: 'none',
+      duration: 5000,
+      success: (res) => {
+        data.exeRet = "success:" + JSON.stringify(res)
+      },
+      fail: (res) => {
+        data.exeRet = "fail:" + JSON.stringify(res)
+      }
+    })
+  }
+  // #endif
+
+  // #ifdef APP-HARMONY
+  // 目前只有 APP-HARMONY 支持关闭系统 toast
+  const hideSystemToast = () => {
+    uni.hideToast({
+      allType: true,
+      success: (res) => {
+        data.exeRet = "success:" + JSON.stringify(res)
+      },
+      fail: (res) => {
+        data.exeRet = "fail:" + JSON.stringify(res)
+      },
+      complete: (res) => {
+        data.exeRet = "complete:" + JSON.stringify(res)
+      }
+    })
+  }
+  // #endif
+
   // #ifdef APP
   const toast2Tap = () => {
     let positionValue = data.position_enum[data.position_current].value
@@ -214,6 +264,12 @@
     data,
     toast1Tap,
     toast3Tap,
+    // #ifdef APP-HARMONY || APP-ANDROID
+    toast4Tap,
+    // #endif
+    // #ifdef APP-HARMONY
+    hideSystemToast,
+    // #endif
     // #ifdef APP
     toast2Tap,
     // #endif

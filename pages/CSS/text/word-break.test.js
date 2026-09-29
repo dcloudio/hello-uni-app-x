@@ -11,7 +11,9 @@ describe('css-word-break', () => {
   it('normal screenshot', async () => {
     const image = await program.screenshot({ fullPage: true })
     expect(image).toSaveImageSnapshot({
-      customSnapshotIdentifier: 'css-word-break-normal'
+      customSnapshotIdentifier() {
+        return 'css-word-break-normal'
+      }
     })
   })
 
@@ -20,7 +22,9 @@ describe('css-word-break', () => {
     await page.waitFor(100)
     const image = await program.screenshot({ fullPage: true })
     expect(image).toSaveImageSnapshot({
-      customSnapshotIdentifier: 'css-word-break-break-all'
+      customSnapshotIdentifier() {
+        return 'css-word-break-break-all'
+      }
     })
   })
 })

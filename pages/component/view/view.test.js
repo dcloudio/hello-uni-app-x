@@ -5,7 +5,7 @@ describe('view-test', () => {
   const platformInfo = process.env.uniTestPlatformInfo.toLocaleLowerCase()
   const isIos = platformInfo.startsWith('ios')
   const isHarmony = platformInfo.startsWith('harmony')
-  const isDom2 = process.env.UNI_APP_X_DOM2 === "true"
+  const isVapor = process.env.UNI_APP_X_DOM2 === "true"
 
   if (!isIos && !isHarmony) {
     it('other platform', () => {
@@ -69,7 +69,7 @@ describe('view-test', () => {
       // 通过检查样式来判断 hover-class 是否生效
       const viewChild1 = await page.$('#view-child1')
       const bgColor = await viewChild1.style('background-color')
-      if (isDom2) {
+      if (isVapor) {
         const normalizedBgColor = bgColor.toLowerCase().replace(/\s/g, '')
         expect(['#179b16ff', 'rgb(23,155,22)']).toContain(normalizedBgColor)
       } else {

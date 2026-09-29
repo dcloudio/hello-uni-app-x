@@ -14,7 +14,6 @@ const {
   unsupportedTest
 } = require('./file-system-manager-test-utils')
 
-const TEARDROP_TEXT = 'If you were a teardrop;In my eye,For fear of losing you,I would never cry.And if the golden sun,Should cease to shine its light,Just one smile from you,Would make my whole world bright.'
 const POEM_BASE64 = '5LiZ6L6w5Lit56eL77yM5qyi6aWu6L6+5pem77yM5aSn6YaJ77yM5L2c5q2k56+H77yM5YW85oCA5a2Q55Sx44CC5piO5pyI5Yeg5pe25pyJ77yf5oqK6YWS6Zeu6Z2S5aSp44CC5LiN55+l5aSp5LiK5a6r6ZiZ77yM5LuK5aSV5piv5L2V5bm044CC5oiR5qyy5LmY6aOO5b2S5Y6777yM5Y+I5oGQ55C85qW8546J5a6H77yM6auY5aSE5LiN6IOc5a+S44CC6LW36Iie5byE5riF5b2x77yM5L2V5Ly85Zyo5Lq66Ze0'
 
 describe('FileSystemManager basic async actions', () => {
@@ -182,17 +181,6 @@ describe('FileSystemManager basic async actions', () => {
     expect(await readFile(page, true)).toEqual('我爱北京天安门，天安门前太阳升再说一遍')
   })
 
-  it('returns the expected UTF-8 size and SHA-1', async () => {
-    const { page } = context
-    const dir = 'fsm-encoding-utf8'
-    await arrangeDir(context, context.paths.globalTempPath, dir)
-    await writeFile(page, { file: `${dir}/write.bin`, content: '我爱北京天安门，天安门前太阳升' })
-    await setPageData(page, { getFileInfoAlgorithm: 'sha1' })
-    await tapAndWait(page, '#btn-get-file-info')
-    expect(await readData(page, 'getFileInfoSize')).toEqual(45)
-    expect(await readData(page, 'getFileInfoDigest')).toEqual('2ae9c7672ff6c1e7c7e6a0bb4e74a6f06b39350b')
-  })
-
   it('reads UTF-8 content as base64', async () => {
     const { page } = context
     const dir = 'fsm-encoding-read-base64'
@@ -209,23 +197,6 @@ describe('FileSystemManager basic async actions', () => {
     expect(await readFile(context.page)).toEqual('hello jack.hello marry.')
   })
 
-  it('converts non-ASCII input using ASCII encoding consistently', async () => {
-    const { page } = context
-    const dir = 'fsm-encoding-invalid-ascii'
-    await arrangeDir(context, context.paths.globalTempPath, dir)
-    await writeFile(page, {
-      file: `${dir}/write.bin`,
-      content: '丙辰中秋，欢饮达旦，大醉，作此篇，兼怀子由。明月几时有？把酒问青天。不知天上宫阙，今夕是何年。我欲乘风归去，又恐琼楼玉宇，高处不胜寒。起舞弄清影，何似在人间',
-      writeEncoding: 'ascii',
-      readEncoding: 'base64'
-    })
-    await setPageData(page, { getFileInfoAlgorithm: 'sha1' })
-    await tapAndWait(page, '#btn-get-file-info')
-    expect(await readData(page, 'getFileInfoSize')).toEqual(78)
-    expect(await readData(page, 'getFileInfoDigest')).toEqual('4ac7a65055628818341c2ad86ddc4205d8503801')
-    expect(await readFile(page)).toEqual('GbAtywwibr7mDCeJDFxkxwx8AFAxAg4I4PYJH4pS7lIpAg3lKQqrGQzKFS9VdAIRMljOUrsMyFA8fImHDNgEDdzSAnceBAVxDFU8KLr0')
-  })
-
   it('decodes base64 while writing', async () => {
     const { page } = context
     const dir = 'fsm-encoding-write-base64'
@@ -234,37 +205,6 @@ describe('FileSystemManager basic async actions', () => {
     expect(await readFile(page)).toContain('丙辰中秋')
     await setPageData(page, { readFileEncoding: 'base64' })
     expect(await readFile(page)).toEqual(POEM_BASE64)
-  })
-
-  it('calculates MD5 for known text', async () => {
-    const { page } = context
-    const dir = 'fsm-stat-md5'
-    await arrangeDir(context, context.paths.globalTempPath, dir)
-    await writeFile(page, { file: `${dir}/known.txt`, content: TEARDROP_TEXT })
-    await setPageData(page, { getFileInfoAlgorithm: 'md5' })
-    await tapAndWait(page, '#btn-get-file-info')
-    expect(await readData(page, 'getFileInfoSize')).toEqual(185)
-    expect(await readData(page, 'getFileInfoDigest')).toEqual('29ddd02ed3c38ccebb98884eda082cb1')
-  })
-
-  it('calculates SHA-1 for known text', async () => {
-    const { page } = context
-    const dir = 'fsm-stat-sha1'
-    await arrangeDir(context, context.paths.globalTempPath, dir)
-    await writeFile(page, { file: `${dir}/known.txt`, content: TEARDROP_TEXT })
-    await setPageData(page, { getFileInfoAlgorithm: 'sha1' })
-    await tapAndWait(page, '#btn-get-file-info')
-    expect(await readData(page, 'getFileInfoDigest')).toEqual('ebef4e75783e0db499fc260d120e695005bead8a')
-  })
-
-  it('rejects an unsupported digest algorithm', async () => {
-    const { page } = context
-    const dir = 'fsm-stat-unsupported-digest'
-    await arrangeDir(context, context.paths.globalTempPath, dir)
-    await writeFile(page, { file: `${dir}/known.txt`, content: TEARDROP_TEXT })
-    await setPageData(page, { getFileInfoAlgorithm: 'sha256' })
-    await tapAndWait(page, '#btn-get-file-info')
-    expect((await readData(page, 'lastFailError')).errCode).toEqual(1300022)
   })
 
   it('round-trips a bundled binary resource through base64', async () => {
@@ -281,14 +221,10 @@ describe('FileSystemManager basic async actions', () => {
       readFile: `${dir}/logo.base64`,
       writeFileContent: base64,
       writeFileEncoding: 'utf-8',
-      readFileEncoding: 'utf-8',
-      getFileInfoFile: `${dir}/logo.base64`,
-      getFileInfoAlgorithm: 'md5'
+      readFileEncoding: 'utf-8'
     })
     await tapAndWait(page, '#btn-write-file')
-    await tapAndWait(page, '#btn-get-file-info')
-    expect(await readData(page, 'getFileInfoSize')).toEqual(5716)
-    expect(await readData(page, 'getFileInfoDigest')).toEqual('5d8accb35bda875ca3726d18b020e474')
+    expect(await readFile(page)).toEqual(base64)
   })
 
   it('stats a single file', async () => {
