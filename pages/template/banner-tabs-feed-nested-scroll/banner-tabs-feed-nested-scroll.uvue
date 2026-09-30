@@ -151,12 +151,22 @@
   }
 
   function initSwiperItemData(index : number) {
-    if (!swiperList.value[index].preload) {
-      swiperList.value[index].preload = true;
-      (longPageRef.value! as ComponentPublicInstance[])[index].$callMethod('loadData', null)
+    if (!Number.isFinite(index) || index < 0 || index >= swiperList.value.length) {
+      return
+    }
+
+    const item = swiperList.value[index]
+    const pageRefs = longPageRef.value
+    if (!item || pageRefs == null || index >= pageRefs.length || pageRefs[index] == null) {
+      return
+    }
+
+    if (!item.preload) {
+      item.preload = true;
+      pageRefs[index].$callMethod('loadData', null)
     }
     //swiper页面切换需要重新赋值嵌套滚动子元素的id
-    nestedScrollChildId.value = swiperList.value[index].id
+    nestedScrollChildId.value = item.id
   }
 
   function updateTabIndicator(current_index : number, move_to_index : number, percentage : number) {
@@ -221,6 +231,11 @@
     // uni-app-x 和微信 webview 行为一致
 
     const offset_x = e.detail.dx
+
+    // 首次布局完成前宽度尚未测量，避免除以 0 生成 NaN/Infinity 索引。
+    if (!Number.isFinite(swiperWidth) || swiperWidth <= 0 || !Number.isFinite(offset_x)) {
+      return
+    }
 
     // 计算当前索引并重置差异
     const current_offset_x = offset_x % swiperWidth
