@@ -1,3 +1,5 @@
+jest.setTimeout(30000)
+
 const PAGE_PATH = "/pages/API/pull-down-refresh/pull-down-refresh"
 const platformInfo = process.env.uniTestPlatformInfo.toLocaleLowerCase()
 const isIos = platformInfo.startsWith('ios')

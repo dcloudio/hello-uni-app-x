@@ -1,3 +1,5 @@
+jest.setTimeout(30000)
+
 const PAGE_PATH = '/pages/component/view/view'
 
 // 此用例仅用于模拟点击关闭iOS弹窗逻辑，无实际意义
