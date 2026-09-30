@@ -363,6 +363,17 @@
     handleOnPushMessage,
     handleOffPushMessage
   })
+
+  onUnload(() => {
+    // 页面销毁时注销推送回调，避免全局回调持有页面引用导致内存泄漏
+    if (isRegister.state) {
+      uni.offPushMessage(onPushMessageCallback)
+      isRegister.state = false
+    }
+    // 兜底关闭可能与页面绑定、尚未关闭的弹窗，避免窗口/弹窗在页面销毁后残留
+    uni.hideLoading()
+    uni.hideToast()
+  })
 </script>
 
 <style>

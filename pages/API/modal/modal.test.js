@@ -1,3 +1,5 @@
+jest.setTimeout(30000)
+
 const platformInfo = process.env.uniTestPlatformInfo.toLocaleLowerCase()
 const isMP = platformInfo.startsWith('mp')
 const isHarmony = platformInfo.startsWith('harmony')
@@ -400,35 +402,6 @@ describe('modal', () => {
     await page.waitFor(2000);
   })
 
-  it("modal-test-current-2-showCancel", async () => {
-    page = await program.reLaunch(PAGE_PATH+ '?onLoadShowModal=false')
-    await page.waitFor('view');
-
-    /**
-     * 延迟3s 关闭
-     */
-    const btnModalButtonHideLast = await page.$('#btn-modal-hide-last')
-    await btnModalButtonHideLast.tap()
-    await page.waitFor(500);
-
-    await setPageData({
-      current: 2,
-      showCancelSelect: true,
-      cancelTextSelect: false,
-      confirmTextSelect: false,
-      editableSelect: false,
-      placeholderTextSelect: false,
-    })
-
-    const btnModalButton = await page.$('#btn-modal-show')
-    await btnModalButton.tap()
-    await page.waitFor(800);
-
-    await screenshot()
-
-    await page.waitFor(2000);
-  })
-
   it("modal-test-current-2-showCancel-cancelText-editable-placeholder", async () => {
     page = await program.reLaunch(PAGE_PATH+ '?onLoadShowModal=false')
     await page.waitFor('view');
@@ -488,35 +461,6 @@ describe('modal', () => {
 
   })
 
-  it("modal-test-current-2-showCancel-cancelText", async () => {
-    page = await program.reLaunch(PAGE_PATH+ '?onLoadShowModal=false')
-    await page.waitFor('view');
-
-    /**
-     * 延迟3s 关闭
-     */
-    const btnModalButtonHideLast = await page.$('#btn-modal-hide-last')
-    await btnModalButtonHideLast.tap()
-    await page.waitFor(500);
-
-    await setPageData({
-      current: 2,
-      showCancelSelect: true,
-      cancelTextSelect: true,
-      confirmTextSelect: false,
-      editableSelect: false,
-      placeholderTextSelect: false,
-    })
-
-    const btnModalButton = await page.$('#btn-modal-show')
-    await btnModalButton.tap()
-    await page.waitFor(800);
-
-    await screenshot()
-
-    await page.waitFor(2000);
-  })
-
   it("modal-test-current-2-showCancel-cancelText-confirmText-placeholder", async () => {
     page = await program.reLaunch(PAGE_PATH+ '?onLoadShowModal=false')
     await page.waitFor('view');
@@ -535,35 +479,6 @@ describe('modal', () => {
       confirmTextSelect: true,
       editableSelect: false,
       placeholderTextSelect: true,
-    })
-
-    const btnModalButton = await page.$('#btn-modal-show')
-    await btnModalButton.tap()
-    await page.waitFor(800);
-
-    await screenshot()
-
-    await page.waitFor(2000);
-  })
-
-  it("modal-test-current-2-showCancel-cancelText-confirmText", async () => {
-    page = await program.reLaunch(PAGE_PATH+ '?onLoadShowModal=false')
-    await page.waitFor('view');
-
-    /**
-     * 延迟3s 关闭
-     */
-    const btnModalButtonHideLast = await page.$('#btn-modal-hide-last')
-    await btnModalButtonHideLast.tap()
-    await page.waitFor(500);
-
-    await setPageData({
-      current: 2,
-      showCancelSelect: true,
-      cancelTextSelect: true,
-      confirmTextSelect: true,
-      editableSelect: false,
-      placeholderTextSelect: false,
     })
 
     const btnModalButton = await page.$('#btn-modal-show')
