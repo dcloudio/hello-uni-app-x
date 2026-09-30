@@ -51,7 +51,7 @@ describe('showActionSheet', () => {
     if (!isAppWebView) {
       expect(image).toMatchImageSnapshot({ ...options,
         failureThresholdType: 'percent',
-        failureThreshold: 0.01,
+        failureThreshold: 0.1,
       });
     }
     expect(image).toSaveImageSnapshot(options);

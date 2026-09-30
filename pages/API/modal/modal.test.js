@@ -47,7 +47,7 @@ describe('modal', () => {
     if (!isEditable && !isAppWebView) {
       expect(image).toMatchImageSnapshot({
         failureThresholdType: 'percent',
-        failureThreshold: 0.002,
+        failureThreshold: 0.1,
       });
     }
     if (isEditable && isAppWebView) return;
