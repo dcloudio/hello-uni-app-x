@@ -1,3 +1,11 @@
+## 0.11.0 (2026-10-01)
+- **重要** 依赖 **uni-admin 3.0.1**
+- 新增 支持 uni-app x vapor 应用的 WGT 热更新
+- 新增 uni-app x 更新支持缓存资源包
+- 新增 `CheckUpdateOptions` 参数以供测试
+- 新增 UpdateManager. onUpdateReady，以供用户 WGT 安装完成后重启前提醒开发者做准备工作
+- 新增 更新提醒 modal/toast 策略
+- 修复 Android 通知栏下载完成后直接安装无提示
 ## 0.10.2（2026-09-03）
 - 修复 下载 wgt 时保存文件后缀名错误
 ## 0.10.1（2026-09-03）
