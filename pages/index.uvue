@@ -1,39 +1,42 @@
 <template>
   <view class="page">
-    <text class="title">zstd 解压文件</text>
+    <text class="title">convert2AbsFullPath 演示</text>
+    <text class="desc">将项目相对路径转换为运行期绝对路径</text>
 
-    <button class="btn" @click="zstd_decompress">解压文件</button>
+    <view class="field">
+      <text class="label">输入路径</text>
+      <input class="input" v-model="inputPath" type="text" placeholder="例如：static/logo.png" />
+    </view>
 
-    <text class="error-message">{{ errorMessage }}</text>
+    <button class="btn" type="primary" @click="onConvert">转换</button>
+
+    <view class="result">
+      <text class="label">输入</text>
+      <text class="value" :selectable="true">{{ inputResult }}</text>
+    </view>
+
+    <view class="result">
+      <text class="label">输出</text>
+      <text class="value" :selectable="true">{{ outputResult }}</text>
+    </view>
   </view>
 </template>
 
 <script setup lang="uts">
-  import { testDecompressFile } from '@/uni_modules/test-uni-zstd-decompress'
+  import { convert2AbsFullPath } from '@/uni_modules/uni-convert2AbsFullPath'
 
-  const errorMessage = ref("")
+  const inputPath = ref<string>('static/logo.png')
+  const inputResult = ref<string>('')
+  const outputResult = ref<string>('')
 
-  function resetError() {
-    errorMessage.value = ""
+  const onConvert = () => {
+    inputResult.value = inputPath.value
+    outputResult.value = convert2AbsFullPath(inputPath.value)
   }
 
-  function displayError(err : any | null) {
-    if (err != null && err.errCode != null && err.errMsg != null) {
-      errorMessage.value = "解压失败（" + err.errCode + "）：" + err.errMsg
-      return
-    }
-    errorMessage.value = err != null && err.message != null ? err.message : "未知错误"
-  }
-
-  // 解压文件
-  function zstd_decompress() {
-    resetError()
-
-    const result = testDecompressFile('static/__UNI__XXXXXXX.wgt.zst', uni.env.CACHE_PATH + '__UNI__XXXXXXX.wgt')
-    if (result.success == false) {
-      displayError(result)
-    }
-  }
+  onReady(() => {
+    onConvert()
+  })
 </script>
 
 <style>
@@ -44,16 +47,53 @@
   .title {
     font-size: 18px;
     font-weight: bold;
-    margin-bottom: 10px;
+    margin-bottom: 5px;
+  }
+
+  .desc {
+    font-size: 13px;
+    color: #888888;
+    margin-bottom: 15px;
+  }
+
+  .field {
+    display: flex;
+    flex-direction: column;
+    margin-bottom: 15px;
+  }
+
+  .label {
+    font-size: 13px;
+    color: #666666;
+    margin-bottom: 5px;
+  }
+
+  .input {
+    height: 40px;
+    padding-left: 10px;
+    padding-right: 10px;
+    border-width: 1px;
+    border-style: solid;
+    border-color: #DDDDDD;
+    border-radius: 6px;
+    font-size: 14px;
   }
 
   .btn {
-    flex: 1;
-    margin-top: 15px;
+    margin-bottom: 15px;
   }
 
-  .error-message {
-    color: red;
-    margin-top: 20px;
+  .result {
+    display: flex;
+    flex-direction: column;
+    margin-bottom: 15px;
+  }
+
+  .value {
+    font-size: 14px;
+    line-height: 20px;
+    padding: 10px;
+    background-color: #F5F5F5;
+    border-radius: 6px;
   }
 </style>
