@@ -1,5 +1,5 @@
 <template>
-  <view class="container uni-theme-root">
+  <view class="container">
     <view class="safe_content">
       <text class="close_icon" @click="closePage">{{closeIcon}}</text>
       <text class="title">这是一键登录自定义 uvue 页面</text>
@@ -18,7 +18,7 @@
   </view>
 </template>
 
-<script setup lang="uts">
+<script setup lang="ts">
   const instance = getCurrentInstance()!.proxy!
 
   const uniVerifyManager = ref(null as UniVerifyManager | null)
@@ -73,7 +73,7 @@
       setTimeout(() => {
         uni.showModal({
           title: '取号成功',
-          content: res.result.getJSON("res")?.getString("phoneNumber"),
+          content: ((res.result.res as UTSJSONObject)?.phoneNumber as string),
           showCancel: false
         });
       }, 100);
@@ -138,7 +138,7 @@
               duration: 2000
             })
           } else {
-            const errorMsg = JSON.parseObject(error.cause?.cause?.message ?? "")?.getString("errorDesc") ?? error.errMsg;
+            const errorMsg = (JSON.parse(error.cause?.cause?.message ?? "")?.errorDesc as string) ?? error.errMsg;
             uni.showToast({
               title: errorMsg,
               position: "bottom",

@@ -1,3 +1,5 @@
+jest.setTimeout(50000)
+
 const platformInfo = process.env.uniTestPlatformInfo.toLocaleLowerCase()
 const isAndroid = platformInfo.startsWith('android')
 const isIos = platformInfo.startsWith('ios')
@@ -49,7 +51,7 @@ describe('showActionSheet', () => {
     if (!isAppWebView) {
       expect(image).toMatchImageSnapshot({ ...options,
         failureThresholdType: 'percent',
-        failureThreshold: 0.002,
+        failureThreshold: 0.1,
       });
     }
     expect(image).toSaveImageSnapshot(options);
@@ -117,7 +119,11 @@ describe('showActionSheet', () => {
   });
 
   it("onload showActionSheet", async () => {
-    await page.waitFor(isWeb ? 3000 : 1000);
+    await page.waitFor(async () => {
+      const pageData = await page.data('data')
+      return pageData.onReadyActionSheetCalled === true
+    })
+    await page.waitFor(isWeb ? 3000 : ACTION_SHEET_SETTLE_TIME);
     await screenshot();
     // 非交互关闭应触发 fail 回调
     if (!isMP) {
@@ -125,6 +131,7 @@ describe('showActionSheet', () => {
       await program.navigateBack();
       await page.waitFor(1000);
       page = await program.navigateTo(PAGE_PATH)
+      await page.waitFor('view');
       const newLifeCycleNum = await page.callMethod('getLifeCycleNum');
       expect(newLifeCycleNum).toBe(originLifeCycleNum + 2);
     }

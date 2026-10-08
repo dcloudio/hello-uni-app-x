@@ -1,7 +1,7 @@
-const isDom2 = process.env.UNI_APP_X_DOM2 === "true";
+const isVapor = process.env.UNI_APP_X_DOM2 === "true";
 
 describe('css-direction', () => {
-  if (!isDom2) {
+  if (!isVapor) {
     it('skip', () => {
       expect(1).toBe(1);
     });

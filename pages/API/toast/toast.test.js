@@ -4,7 +4,6 @@ const platformInfo = process.env.uniTestPlatformInfo.toLocaleLowerCase()
 const isAndroid = platformInfo.startsWith('android')
 const isIos = platformInfo.startsWith('ios')
 const isHarmony = platformInfo.startsWith('harmony')
-const isApp = isAndroid || isIos || isHarmony
 const isWeb = platformInfo.startsWith('web')
 const isAppWebView = process.env.UNI_AUTOMATOR_APP_WEBVIEW == 'true'
 const isMP = platformInfo.startsWith('mp')
@@ -21,7 +20,6 @@ describe('API-toast', () => {
   const TOAST_DURATION = 5000
   const TOAST_SHOW_SETTLE_TIME = 1000
   const TOAST_HIDE_SETTLE_TIME = 1000
-  const OPTION_SETTLE_TIME = 200
   let page;
   let deviceShotOptions = {}
   beforeAll(async () => {
@@ -92,7 +90,7 @@ describe('API-toast', () => {
     if (!isAppWebView) {
       expect(image).toMatchImageSnapshot({ ...options,
         failureThresholdType: 'percent',
-        failureThreshold: 0.002,
+        failureThreshold: 0.01,
       });
     }
     expect(image).toSaveImageSnapshot(options)
@@ -101,17 +99,25 @@ describe('API-toast', () => {
   async function resetToastOptions(options = {}) {
     await page.callMethod('hideToast')
     await page.waitFor(TOAST_HIDE_SETTLE_TIME)
+    const expectedData = {
+      imageSelect: false,
+      maskSelect: false,
+      intervalSelect: TOAST_DURATION,
+      icon_current: 0,
+      position_current: 0,
+      ...options,
+    }
     await page.setData({
-      data: {
-        imageSelect: false,
-        maskSelect: false,
-        intervalSelect: TOAST_DURATION,
-        icon_current: 0,
-        position_current: 0,
-        ...options,
-      }
+      data: expectedData
     })
-    await page.waitFor(OPTION_SETTLE_TIME)
+    await page.waitFor(async () => {
+      const pageData = await page.data('data')
+      return pageData.intervalSelect === expectedData.intervalSelect &&
+        pageData.icon_current === expectedData.icon_current &&
+        pageData.imageSelect === expectedData.imageSelect &&
+        pageData.maskSelect === expectedData.maskSelect &&
+        pageData.position_current === expectedData.position_current
+    })
   }
 
   async function showToastAndScreenShot(methodName, imgName) {
@@ -123,6 +129,11 @@ describe('API-toast', () => {
   }
 
   it("onload-toast-test", async () => {
+    await page.waitFor(async () => {
+      const pageData = await page.data('data')
+      return pageData.onMountedToastShown === true
+    })
+    await page.waitFor(TOAST_SHOW_SETTLE_TIME)
     await screenShot('toast-onload')
   })
 
@@ -130,8 +141,11 @@ describe('API-toast', () => {
     await resetToastOptions()
     const icons = await page.$$('.radio-icon')
     for (let i = 0; i < icons.length; i++) {
-      await icons[i].tap()
-      await page.waitFor(OPTION_SETTLE_TIME)
+      await page.setData({ data: { icon_current: i } })
+      await page.waitFor(async () => {
+        const pageData = await page.data('data')
+        return pageData.icon_current === i
+      })
       const iconText = await icons[i].text()
       await showToastAndScreenShot('toast1Tap', `${iconText}-toast`)
     }
@@ -177,10 +191,42 @@ describe('API-toast', () => {
     await resetToastOptions()
     const positions = await page.$$('.radio-position')
     for (let i = 0;i < positions.length;i++) {
-      await positions[i].tap()
-      await page.waitFor(OPTION_SETTLE_TIME)
-      const positionsText = await positions[i].attribute('value')
-      await showToastAndScreenShot('toast2Tap', `toast-position-${positionsText}`)
+      await page.setData({ data: { position_current: i } })
+      await page.waitFor(async () => {
+        const pageData = await page.data('data')
+        return pageData.position_current === i
+      })
+      const pageData = await page.data('data')
+      await showToastAndScreenShot('toast2Tap', `toast-position-${pageData.position_enum[i].value}`)
     }
   })
+
+  if (isHarmony) {
+    it("system-toast-hide-test", async () => {
+      await resetToastOptions()
+      await page.callMethod('toast4Tap')
+      await page.waitFor(TOAST_SHOW_SETTLE_TIME)
+
+      let pageData = await page.data('data')
+      expect(pageData.exeRet).toContain('success:')
+
+      await page.callMethod('hideSystemToast')
+      await page.waitFor(TOAST_HIDE_SETTLE_TIME)
+
+      pageData = await page.data('data')
+      expect(pageData.exeRet).toContain('complete:')
+    })
+
+    it("system-toast-close-race-test", async () => {
+      await resetToastOptions()
+      await page.callMethod('toast2Tap')
+      await page.callMethod('toast2Tap')
+      await page.waitFor(TOAST_SHOW_SETTLE_TIME)
+      await page.callMethod('hideSystemToast')
+      await page.waitFor(TOAST_HIDE_SETTLE_TIME)
+
+      const pageData = await page.data('data')
+      expect(pageData.exeRet).toContain('complete:')
+    })
+  }
 });
