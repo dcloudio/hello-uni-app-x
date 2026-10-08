@@ -1,0 +1,59 @@
+<template>
+  <view class="page">
+    <text class="title">zstd 解压文件</text>
+
+    <button class="btn" @click="zstd_decompress">解压文件</button>
+
+    <text class="error-message">{{ errorMessage }}</text>
+  </view>
+</template>
+
+<script setup lang="uts">
+  import { testDecompressFile } from '@/uni_modules/test-uni-zstd-decompress'
+
+  const errorMessage = ref("")
+
+  function resetError() {
+    errorMessage.value = ""
+  }
+
+  function displayError(err : any | null) {
+    if (err != null && err.errCode != null && err.errMsg != null) {
+      errorMessage.value = "解压失败（" + err.errCode + "）：" + err.errMsg
+      return
+    }
+    errorMessage.value = err != null && err.message != null ? err.message : "未知错误"
+  }
+
+  // 解压文件
+  function zstd_decompress() {
+    resetError()
+
+    const result = testDecompressFile('static/__UNI__XXXXXXX.wgt.zst', uni.env.CACHE_PATH + '__UNI__XXXXXXX.wgt')
+    if (result.success == false) {
+      displayError(result)
+    }
+  }
+</script>
+
+<style>
+  .page {
+    padding: 15px;
+  }
+
+  .title {
+    font-size: 18px;
+    font-weight: bold;
+    margin-bottom: 10px;
+  }
+
+  .btn {
+    flex: 1;
+    margin-top: 15px;
+  }
+
+  .error-message {
+    color: red;
+    margin-top: 20px;
+  }
+</style>
