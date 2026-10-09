@@ -1,0 +1,759 @@
+<template>
+	<scroll-view class="page-scroll" direction="vertical">
+		<view class="page-content">
+			<text class="page-title">设备发现</text>
+			<text class="page-subtitle">扫描附近 BLE 设备并检查广播数据</text>
+
+			<view class="control-section">
+				<view class="section-heading">
+					<text class="section-title">扫描控制</text>
+					<text class="section-caption">{{ scanStatusText }}</text>
+				</view>
+				<view class="control-row">
+					<button class="primary-button control-button" @click="startDiscovery">开始扫描</button>
+					<button class="secondary-button control-button" @click="stopDiscovery">停止扫描</button>
+				</view>
+				<view class="control-row">
+					<button class="secondary-button control-button" @click="refreshAdapterState">刷新状态</button>
+					<button class="secondary-button control-button" @click="refreshDevices">查询累计设备</button>
+				</view>
+				<text class="control-hint">扫描前请先在适配器页面完成初始化。当前策略：不重复上报，间隔 500ms。</text>
+			</view>
+
+			<view class="summary-section">
+				<view class="summary-item">
+					<text class="summary-value">{{ deviceCountText }}</text>
+					<text class="summary-label">已发现设备</text>
+				</view>
+				<view class="summary-item">
+					<text class="summary-value">{{ listenerText }}</text>
+					<text class="summary-label">设备监听</text>
+				</view>
+				<view class="summary-item">
+					<text class="summary-value">{{ availableText }}</text>
+					<text class="summary-label">适配器可用</text>
+				</view>
+			</view>
+
+			<view class="device-section">
+				<view class="section-heading">
+					<text class="section-title">设备列表</text>
+					<text class="section-caption">{{ deviceListCaption }}</text>
+				</view>
+				<view v-if="deviceRecords.length == 0" class="empty-state">
+					<text class="empty-title">暂无设备</text>
+					<text class="empty-description">开始扫描后，附近设备会显示在这里。</text>
+				</view>
+				<view v-for="record in visibleDeviceRecords" :key="record.deviceId" class="device-card">
+					<view class="device-card-header" hover-class="device-card-header-active" @click="toggleDevice(record.deviceId)">
+						<view class="device-card-main">
+							<text class="device-name">{{ record.displayName }}</text>
+							<text class="device-id">{{ record.deviceId }}</text>
+						</view>
+						<view class="device-card-side">
+							<text class="rssi-text">{{ rssiText(record.rssi) }}</text>
+							<text class="expand-text">{{ record.expanded ? '收起' : '详情' }}</text>
+						</view>
+					</view>
+					<view v-if="record.expanded" class="device-detail">
+						<view class="detail-row">
+							<text class="detail-label">LocalName</text>
+							<text class="detail-value">{{ emptyText(record.localName) }}</text>
+						</view>
+						<view class="detail-row">
+							<text class="detail-label">可连接</text>
+							<text class="detail-value">{{ record.connectableText }}</text>
+						</view>
+						<view class="detail-row">
+							<text class="detail-label">发现次数</text>
+							<text class="detail-value">{{ record.seenCount.toString() }}</text>
+						</view>
+						<view class="detail-block">
+							<text class="detail-label">Service UUID</text>
+							<text class="detail-value detail-value-wrap">{{ record.serviceUUIDText }}</text>
+						</view>
+						<view class="detail-block">
+							<text class="detail-label">Manufacturer Data</text>
+							<text class="detail-value detail-value-wrap">{{ record.manufacturerDataText }}</text>
+						</view>
+						<view class="detail-block">
+							<text class="detail-label">Service Data</text>
+							<text class="detail-value detail-value-wrap">{{ record.serviceDataText }}</text>
+						</view>
+						<button v-if="record.connectable" class="primary-button connect-button" @click="openConnectionPage(record)">使用该设备测试连接</button>
+					</view>
+				</view>
+			</view>
+
+			<view class="result-section">
+				<text class="section-title">最近结果</text>
+				<text class="result-line">{{ lastResult }}</text>
+				<text class="error-line">{{ lastError }}</text>
+			</view>
+
+			<view class="log-section">
+				<view class="log-header" hover-class="log-header-active" @click="toggleLogs">
+					<view class="log-heading">
+						<text class="section-title">调试日志</text>
+						<text class="log-count">{{ logs.length.toString() }} 条</text>
+					</view>
+					<text class="log-toggle">{{ logsExpanded ? '收起' : '展开' }}</text>
+				</view>
+				<view v-if="logsExpanded" class="log-body">
+					<button class="clear-button" @click="clearLogs">清空日志</button>
+					<text v-if="logs.length == 0" class="log-line">暂无日志</text>
+					<text v-for="(log, index) in logs" :key="index" class="log-line">{{ log }}</text>
+				</view>
+			</view>
+		</view>
+	</scroll-view>
+</template>
+
+<script setup lang="uts">
+	type BluetoothDevicePreview = {
+		name ?: string | null,
+		deviceId: string,
+		RSSI: number,
+		advertisData: ArrayBuffer,
+		advertisServiceUUIDs: string[],
+		localName: string,
+		serviceData: UTSJSONObject,
+		connectable ?: boolean | null
+	}
+
+	type DeviceRecord = {
+		deviceId: string,
+		displayName: string,
+		localName: string,
+		rssi: number,
+		connectable: boolean,
+		connectableText: string,
+		serviceUUIDs: string[],
+		serviceUUIDText: string,
+		manufacturerDataText: string,
+		serviceDataText: string,
+		expanded: boolean,
+		seenCount: number,
+		updatedAt: number
+	}
+
+	type AdapterState = {
+		available: boolean,
+		discovering: boolean
+	}
+
+	const available = ref(false)
+	const discovering = ref(false)
+	const deviceFoundListenerId = ref(0)
+	const pageVisible = ref(false)
+	const deviceRecords = ref<Array<DeviceRecord>>([])
+	const maximumVisibleDeviceCount = 256
+	const lastResult = ref('暂无')
+	const lastError = ref('暂无')
+	const logs = ref<Array<string>>([])
+	const logsExpanded = ref(false)
+	let logSequence = 0
+
+	const deviceCountText = computed(() : string => deviceRecords.value.length.toString())
+	const visibleDeviceRecords = computed(() : Array<DeviceRecord> => {
+		return deviceRecords.value.length > maximumVisibleDeviceCount ? deviceRecords.value.slice(0, maximumVisibleDeviceCount) : deviceRecords.value
+	})
+	const deviceListCaption = computed(() : string => {
+		return deviceRecords.value.length > maximumVisibleDeviceCount ? '显示最近 ' + maximumVisibleDeviceCount.toString() + ' 台，点击设备查看广播详情' : '共 ' + deviceRecords.value.length.toString() + ' 台，点击设备查看广播详情'
+	})
+	const availableText = computed(() : string => available.value ? '是' : '否')
+	const listenerText = computed(() : string => deviceFoundListenerId.value == 0 ? '未注册' : '已注册')
+	const scanStatusText = computed(() : string => discovering.value ? '扫描中' : '已停止')
+
+	function padTime(value: number) : string {
+		return value < 10 ? '0' + value.toString() : value.toString()
+	}
+
+	function currentTime() : string {
+		const now = new Date()
+		return padTime(now.getHours()) + ':' + padTime(now.getMinutes()) + ':' + padTime(now.getSeconds())
+	}
+
+	function appendLog(message: string) {
+		logSequence++
+		logs.value.unshift('#' + logSequence.toString() + ' ' + currentTime() + ' ' + message)
+		if (logs.value.length > 60) {
+			logs.value.pop()
+		}
+		console.log('[bluetoothDiscovery] ' + message)
+	}
+
+	function clearLogs() {
+		logs.value = []
+		logSequence = 0
+	}
+
+	function toggleLogs() {
+		logsExpanded.value = !logsExpanded.value
+	}
+
+	function resetError() {
+		lastError.value = '暂无'
+	}
+
+	function deviceDisplayName(device: BluetoothDevicePreview) : string {
+		if (device.name != null && device.name! != '') {
+			return device.name!
+		}
+		if (device.localName != '') {
+			return device.localName
+		}
+		return '未命名设备'
+	}
+
+	function emptyText(value: string) : string {
+		return value == '' ? '暂无' : value
+	}
+
+	function rssiText(value: number) : string {
+		return 'RSSI ' + value.toString()
+	}
+
+	function connectableText(value: boolean | null | undefined) : string {
+		if (value == null) {
+			return '未知'
+		}
+		return value! ? '是' : '否'
+	}
+
+	function serviceUUIDText(values: string[]) : string {
+		return values.length == 0 ? '暂无' : values.join('\n')
+	}
+
+	function bufferText(buffer: ArrayBuffer) : string {
+		const bytes = new Uint8Array(buffer)
+		if (bytes.length == 0) {
+			return '暂无'
+		}
+		let result = ''
+		const displayLength = bytes.length > 32 ? 32 : bytes.length
+		for (let index = 0; index < displayLength; index++) {
+			const item = bytes[index].toString(16).toUpperCase()
+			result += item.length == 1 ? '0' + item : item
+			if (index < displayLength - 1) {
+				result += ' '
+			}
+		}
+		if (bytes.length > displayLength) {
+			result += ' ... 共 ' + bytes.length.toString() + ' bytes'
+		}
+		return result
+	}
+
+	function serviceDataText(value: UTSJSONObject) : string {
+		const keys = Object.keys(value)
+		if (keys.length == 0) {
+			return '暂无'
+		}
+		let result = ''
+		keys.forEach((key: string, index: number) : void => {
+			const data = value[key] as ArrayBuffer
+			result += key + ': ' + bufferText(data)
+			if (index < keys.length - 1) {
+				result += '\n'
+			}
+		})
+		return result
+	}
+
+	function makeDeviceRecord(device: BluetoothDevicePreview, expanded: boolean, seenCount: number, updatedAt: number) : DeviceRecord {
+		return {
+			deviceId: device.deviceId,
+			displayName: deviceDisplayName(device),
+			localName: device.localName,
+			rssi: device.RSSI,
+			connectable: device.connectable == true,
+			connectableText: connectableText(device.connectable),
+			serviceUUIDs: device.advertisServiceUUIDs,
+			serviceUUIDText: serviceUUIDText(device.advertisServiceUUIDs),
+			manufacturerDataText: bufferText(device.advertisData),
+			serviceDataText: serviceDataText(device.serviceData),
+			expanded: expanded,
+			seenCount: seenCount,
+			updatedAt: updatedAt
+		}
+	}
+
+	function mergeDevices(devices: BluetoothDevicePreview[], source: string) {
+		const records = deviceRecords.value.slice()
+		const recordIndexes = new Map<string, number>()
+		records.forEach((record: DeviceRecord, index: number) : void => {
+			recordIndexes.set(record.deviceId, index)
+		})
+		const now = Date.now()
+		let changed = false
+		devices.forEach((device: BluetoothDevicePreview) : void => {
+			const index = recordIndexes.get(device.deviceId)
+				if (index == null) {
+					records.push(makeDeviceRecord(device, false, 1, now))
+					recordIndexes.set(device.deviceId, records.length - 1)
+					changed = true
+				} else {
+					const oldRecord = records[index]
+					records[index] = makeDeviceRecord(device, oldRecord.expanded, oldRecord.seenCount + 1, now)
+				changed = true
+			}
+		})
+		if (changed) {
+			records.sort((left: DeviceRecord, right: DeviceRecord) : number => right.updatedAt - left.updatedAt)
+			deviceRecords.value = records
+		}
+		if (source != 'deviceFound') {
+			appendLog('[' + source + '] 收到 ' + devices.length.toString() + ' 台，列表共 ' + records.length.toString() + ' 台')
+		}
+	}
+
+	function toggleDevice(deviceId: string) {
+		const records = deviceRecords.value.slice()
+		const index = records.findIndex((record: DeviceRecord) : boolean => record.deviceId == deviceId)
+		if (index < 0) {
+			return
+		}
+		const record = records[index]
+		records[index] = {
+			deviceId: record.deviceId,
+			displayName: record.displayName,
+			localName: record.localName,
+			rssi: record.rssi,
+			connectable: record.connectable,
+			connectableText: record.connectableText,
+			serviceUUIDs: record.serviceUUIDs,
+			serviceUUIDText: record.serviceUUIDText,
+			manufacturerDataText: record.manufacturerDataText,
+			serviceDataText: record.serviceDataText,
+			expanded: !record.expanded,
+			seenCount: record.seenCount,
+			updatedAt: record.updatedAt
+		}
+		deviceRecords.value = records
+	}
+
+	function openConnectionPage(record: DeviceRecord) {
+		const url = '/pages/bluetoothConnect/bluetoothConnect?deviceId=' + encodeURIComponent(record.deviceId)
+		uni.navigateTo({ url: url })
+	}
+
+	function registerDeviceFoundListener() {
+		if (deviceFoundListenerId.value != 0) {
+			appendLog('[on] 设备监听已注册')
+			return
+		}
+		deviceFoundListenerId.value = uni.onBluetoothDeviceFound((result) => {
+			if (!pageVisible.value) {
+				return
+			}
+			mergeDevices(result.devices as BluetoothDevicePreview[], 'deviceFound')
+		})
+		lastResult.value = 'onBluetoothDeviceFound:ok'
+		appendLog('[on] 设备发现监听已注册')
+	}
+
+	function startDiscovery() {
+		resetError()
+		registerDeviceFoundListener()
+		lastResult.value = 'startBluetoothDevicesDiscovery 调用中'
+		uni.startBluetoothDevicesDiscovery({
+			allowDuplicatesKey: false,
+			interval: 0,
+			success: (result) => {
+				discovering.value = true
+				lastResult.value = result.errMsg
+				appendLog('[start] 扫描已开始')
+			},
+			fail: (error) => {
+				const detail = error.data == null ? '' : ' data=' + JSON.stringify(error.data)
+				lastError.value = 'errCode=' + error.errCode.toString() + ' ' + error.errMsg + detail
+				appendLog('[start][fail] ' + lastError.value)
+			}
+		})
+	}
+
+	function stopDiscovery() {
+		resetError()
+		uni.stopBluetoothDevicesDiscovery({
+			success: (result) => {
+				discovering.value = false
+				lastResult.value = result.errMsg
+				appendLog('[stop] 扫描已停止')
+			},
+			fail: (error) => {
+				const detail = error.data == null ? '' : ' data=' + JSON.stringify(error.data)
+				lastError.value = 'errCode=' + error.errCode.toString() + ' ' + error.errMsg + detail
+				appendLog('[stop][fail] ' + lastError.value)
+			}
+		})
+	}
+
+	function refreshAdapterState() {
+		resetError()
+		uni.getBluetoothAdapterState({
+			success: (result) => {
+				available.value = result.available
+				discovering.value = result.discovering
+				lastResult.value = result.errMsg
+				appendLog('[state] available=' + result.available.toString() + ', discovering=' + result.discovering.toString())
+			},
+			fail: (error) => {
+				lastError.value = 'errCode=' + error.errCode.toString() + ' ' + error.errMsg
+				appendLog('[state][fail] ' + lastError.value)
+			}
+		})
+	}
+
+	function refreshDevices() {
+		resetError()
+		lastResult.value = 'getBluetoothDevices 调用中'
+		appendLog('[getDevices][start]')
+		uni.getBluetoothDevices({
+				success: (result) => {
+					mergeDevices(result.devices as BluetoothDevicePreview[], 'getDevices')
+					lastResult.value = result.errMsg + '，返回 ' + result.devices.length.toString() + ' 台设备'
+					appendLog('[getDevices][success] count=' + result.devices.length.toString())
+				},
+			fail: (error) => {
+				const detail = error.data == null ? '' : ' data=' + JSON.stringify(error.data)
+				lastError.value = 'errCode=' + error.errCode.toString() + ' ' + error.errMsg + detail
+				appendLog('[devices][fail] ' + lastError.value)
+			}
+		})
+	}
+
+	function removeDeviceFoundListener() {
+		const listenerId = deviceFoundListenerId.value
+		if (listenerId == 0) {
+			return
+		}
+		uni.offBluetoothDeviceFound(listenerId)
+		deviceFoundListenerId.value = 0
+		lastResult.value = 'offBluetoothDeviceFound:ok'
+		appendLog('[off] 设备发现监听已移除')
+	}
+
+	onShow(() => {
+		pageVisible.value = true
+		registerDeviceFoundListener()
+		refreshAdapterState()
+		refreshDevices()
+	})
+
+	onHide(() => {
+		pageVisible.value = false
+		// if (discovering.value) {
+		// 	stopDiscovery()
+		// }
+		// removeDeviceFoundListener()
+	})
+
+	onUnload(() => {
+		pageVisible.value = false
+		if (discovering.value) {
+			uni.stopBluetoothDevicesDiscovery({})
+		}
+		removeDeviceFoundListener()
+	})
+</script>
+
+<style>
+	.page-scroll {
+		flex: 1;
+		background-color: #f4f6f8;
+	}
+
+	.page-content {
+		padding: 24px 16px 36px;
+	}
+
+	.page-title {
+		color: #18232d;
+		font-size: 24px;
+		font-weight: 700;
+	}
+
+	.page-subtitle {
+		margin-top: 8px;
+		color: #687581;
+		font-size: 13px;
+		line-height: 20px;
+	}
+
+	.control-section,
+	.result-section,
+	.log-section {
+		margin-top: 20px;
+		padding: 16px;
+		background-color: #ffffff;
+		border-width: 1px;
+		border-color: #dfe4e8;
+		border-radius: 6px;
+	}
+
+	.section-heading,
+	.log-header,
+	.log-heading,
+	.control-row,
+	.summary-section,
+	.detail-row,
+	.device-card-header,
+	.device-card-side {
+		display: flex;
+		flex-direction: row;
+	}
+
+	.section-heading,
+	.log-header {
+		align-items: center;
+		justify-content: space-between;
+	}
+
+	.section-title {
+		color: #22303b;
+		font-size: 16px;
+		font-weight: 700;
+	}
+
+	.section-caption {
+		color: #7a8791;
+		font-size: 12px;
+	}
+
+	.control-row {
+		margin-top: 12px;
+		justify-content: space-between;
+	}
+
+	.control-button {
+		width: 48%;
+		margin: 0;
+		font-size: 13px;
+	}
+
+	.primary-button {
+		background-color: #1677ff;
+		color: #ffffff;
+	}
+
+	.connect-button {
+		margin: 14px 0 0;
+		font-size: 13px;
+	}
+
+	.secondary-button {
+		background-color: #edf2f5;
+		color: #30404c;
+	}
+
+	.control-hint {
+		margin-top: 12px;
+		color: #788590;
+		font-size: 12px;
+		line-height: 18px;
+	}
+
+	.summary-section {
+		margin-top: 16px;
+		padding: 14px 8px;
+		background-color: #eaf2ff;
+		border-radius: 6px;
+		justify-content: space-around;
+	}
+
+	.summary-item {
+		display: flex;
+		flex-direction: column;
+		align-items: center;
+		flex: 1;
+	}
+
+	.summary-value,
+	.summary-label {
+		text-align: center;
+	}
+
+	.summary-value {
+		color: #145dcc;
+		font-size: 18px;
+		font-weight: 700;
+	}
+
+	.summary-label {
+		margin-top: 4px;
+		color: #5d6c78;
+		font-size: 11px;
+	}
+
+	.device-section {
+		margin-top: 24px;
+	}
+
+	.empty-state {
+		margin-top: 12px;
+		padding: 28px 16px;
+		background-color: #ffffff;
+		border-width: 1px;
+		border-color: #dfe4e8;
+		border-radius: 6px;
+		display: flex;
+		flex-direction: column;
+		align-items: center;
+	}
+
+	.empty-title {
+		color: #3b4a55;
+		font-size: 15px;
+		font-weight: 600;
+	}
+
+	.empty-description {
+		margin-top: 6px;
+		color: #89949d;
+		font-size: 12px;
+	}
+
+	.device-card {
+		margin-top: 10px;
+		background-color: #ffffff;
+		border-width: 1px;
+		border-color: #dfe4e8;
+		border-radius: 6px;
+		overflow: hidden;
+	}
+
+	.device-card-header {
+		padding: 14px;
+		align-items: center;
+	}
+
+	.device-card-header-active,
+	.log-header-active {
+		background-color: #f2f6fa;
+	}
+
+	.device-card-main {
+		flex: 1;
+		min-width: 0;
+	}
+
+	.device-name {
+		color: #24323d;
+		font-size: 15px;
+		font-weight: 600;
+	}
+
+	.device-id {
+		margin-top: 5px;
+		color: #778590;
+		font-size: 11px;
+		line-height: 16px;
+	}
+
+	.device-card-side {
+		margin-left: 12px;
+		align-items: flex-end;
+	}
+
+	.rssi-text {
+		color: #1c6bce;
+		font-size: 12px;
+		font-weight: 600;
+	}
+
+	.expand-text {
+		margin-left: 8px;
+		color: #7a8791;
+		font-size: 11px;
+	}
+
+	.device-detail {
+		padding: 12px 14px 14px;
+		background-color: #f8fafb;
+		border-top-width: 1px;
+		border-top-color: #e5eaee;
+	}
+
+	.detail-row {
+		padding: 5px 0;
+		align-items: flex-start;
+	}
+
+	.detail-label {
+		width: 112px;
+		color: #73808a;
+		font-size: 12px;
+		line-height: 18px;
+	}
+
+	.detail-value {
+		flex: 1;
+		color: #33434f;
+		font-size: 12px;
+		line-height: 18px;
+	}
+
+	.detail-value-wrap {
+		white-space: pre-line;
+	}
+
+	.detail-block {
+		padding-top: 8px;
+	}
+
+	.result-line,
+	.error-line {
+		margin-top: 10px;
+		font-size: 12px;
+		line-height: 18px;
+	}
+
+	.result-line {
+		color: #4c5b66;
+	}
+
+	.error-line {
+		color: #bd4b43;
+	}
+
+	.log-header {
+		padding: 2px 0;
+	}
+
+	.log-heading {
+		align-items: center;
+	}
+
+	.log-count {
+		margin-left: 8px;
+		color: #7a8791;
+		font-size: 12px;
+	}
+
+	.log-toggle {
+		color: #1c6bce;
+		font-size: 12px;
+	}
+
+	.log-body {
+		margin-top: 12px;
+	}
+
+	.clear-button {
+		margin: 0 0 8px;
+		padding: 0 12px;
+		min-height: 28px;
+		background-color: #edf2f5;
+		color: #53616c;
+		font-size: 12px;
+		line-height: 28px;
+	}
+
+	.log-line {
+		margin-top: 7px;
+		color: #697781;
+		font-size: 11px;
+		line-height: 16px;
+	}
+</style>

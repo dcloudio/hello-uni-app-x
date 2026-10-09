@@ -1,0 +1,512 @@
+<template>
+	<scroll-view class="page-scroll" direction="vertical">
+		<view class="page-content">
+			<text class="page-title">BLE 连接</text>
+			<text class="page-subtitle">使用设备发现阶段获得的 deviceId 验证连接、断开和状态监听</text>
+
+			<view v-if="selectedDeviceId == ''" class="warning-section">
+				<text class="warning-title">未选择已发现设备</text>
+				<text class="warning-description">iOS 的 deviceId 对应外围设备 UUID，连接必须从设备发现结果进入，不能手工构造。</text>
+				<button class="secondary-button action-button" @click="openDiscoveryPage">前往设备发现</button>
+			</view>
+
+			<view v-else class="device-section">
+				<text class="section-title">目标设备</text>
+				<view class="status-row">
+					<text class="status-label">名称</text>
+					<text class="status-value">{{ selectedDeviceNameText }}</text>
+				</view>
+				<view class="status-row">
+					<text class="status-label">deviceId</text>
+					<text class="status-value status-value-wrap">{{ selectedDeviceId }}</text>
+				</view>
+				<view class="status-block">
+					<text class="status-label">广播服务</text>
+					<text class="status-value status-value-wrap">{{ serviceUUIDText }}</text>
+				</view>
+			</view>
+
+			<view class="action-section">
+				<view class="section-heading">
+					<text class="section-title">连接操作</text>
+					<text class="section-caption">超时 {{ connectionTimeout.toString() }} ms</text>
+				</view>
+				<button class="primary-button action-button" @click="connectSelectedDevice">创建连接</button>
+				<button class="secondary-button action-button" @click="disconnectSelectedDevice">断开连接</button>
+				<button class="secondary-button action-button" @click="refreshConnectedDevices">查询已连接设备</button>
+				<text class="control-hint">查询接口依赖广播中的主服务 UUID；设备未广播服务 UUID 时不会发起查询。</text>
+			</view>
+
+			<view class="listener-section">
+				<view class="section-heading">
+					<text class="section-title">连接状态监听</text>
+					<text class="section-caption">{{ listenerStatusText }}</text>
+				</view>
+				<button class="secondary-button action-button" @click="registerConnectionListener">注册监听</button>
+				<button class="secondary-button action-button" @click="removeConnectionListener">移除监听</button>
+			</view>
+
+			<view class="status-section">
+				<text class="section-title">当前状态</text>
+				<view class="status-row">
+					<text class="status-label">连接</text>
+					<text class="status-value">{{ connectionStatus }}</text>
+				</view>
+				<view class="status-row">
+					<text class="status-label">最近事件</text>
+					<text class="status-value">{{ lastConnectionEvent }}</text>
+				</view>
+				<view class="status-row">
+					<text class="status-label">事件次数</text>
+					<text class="status-value">{{ connectionEventCount.toString() }}</text>
+				</view>
+				<view class="status-row">
+					<text class="status-label">查询结果</text>
+					<text class="status-value">{{ connectedDeviceCountText }}</text>
+				</view>
+			</view>
+
+			<view class="result-section">
+				<text class="section-title">最近结果</text>
+				<text class="result-line">{{ lastResult }}</text>
+				<text class="error-line">{{ lastError }}</text>
+			</view>
+
+			<view class="log-section">
+				<view class="log-header" hover-class="log-header-active" @click="toggleLogs">
+					<view class="log-heading">
+						<text class="section-title">调试日志</text>
+						<text class="log-count">{{ logs.length.toString() }} 条</text>
+					</view>
+					<text class="log-toggle">{{ logsExpanded ? '收起' : '展开' }}</text>
+				</view>
+				<view v-if="logsExpanded" class="log-body">
+					<button class="clear-button" @click="clearLogs">清空日志</button>
+					<text v-if="logs.length == 0" class="log-line">暂无日志</text>
+					<text v-for="(log, index) in logs" :key="index" class="log-line">{{ log }}</text>
+				</view>
+			</view>
+		</view>
+	</scroll-view>
+</template>
+
+<script setup lang="uts">
+	type BLEConnectionStatePreview = {
+		deviceId: string,
+		connected: boolean
+	}
+
+	type BluetoothDevicePreview = {
+		name ?: string | null,
+		deviceId: string,
+		advertisServiceUUIDs: string[],
+		localName: string
+	}
+
+	type ConnectedBluetoothDevicePreview = {
+		name ?: string | null,
+		deviceId: string
+	}
+
+	const selectedDeviceId = ref('')
+	const selectedDeviceName = ref('')
+	const serviceUUIDs = ref<Array<string>>([])
+	const connectionTimeout = 15000
+	const connectionStateListenerId = ref(0)
+	const connectionStatus = ref('未连接')
+	const lastConnectionEvent = ref('暂无')
+	const connectionEventCount = ref(0)
+	const connectedDevices = ref<Array<ConnectedBluetoothDevicePreview>>([])
+	const lastResult = ref('暂无')
+	const lastError = ref('暂无')
+	const logs = ref<Array<string>>([])
+	const logsExpanded = ref(false)
+	let logSequence = 0
+
+	const selectedDeviceNameText = computed(() : string => selectedDeviceName.value == '' ? '未命名设备' : selectedDeviceName.value)
+	const serviceUUIDText = computed(() : string => serviceUUIDs.value.length == 0 ? '暂无' : serviceUUIDs.value.join('\n'))
+	const listenerStatusText = computed(() : string => connectionStateListenerId.value == 0 ? '未注册' : 'ID=' + connectionStateListenerId.value.toString())
+	const connectedDeviceCountText = computed(() : string => connectedDevices.value.length.toString() + ' 台')
+
+	function padTime(value: number) : string {
+		return value < 10 ? '0' + value.toString() : value.toString()
+	}
+
+	function currentTime() : string {
+		const now = new Date()
+		return padTime(now.getHours()) + ':' + padTime(now.getMinutes()) + ':' + padTime(now.getSeconds())
+	}
+
+	function appendLog(message: string) {
+		logSequence++
+		logs.value.unshift('#' + logSequence.toString() + ' ' + currentTime() + ' ' + message)
+		if (logs.value.length > 60) {
+			logs.value.pop()
+		}
+		console.log('[bluetoothConnect] ' + message)
+	}
+
+	function clearLogs() {
+		logs.value = []
+		logSequence = 0
+	}
+
+	function toggleLogs() {
+		logsExpanded.value = !logsExpanded.value
+	}
+
+	function resetError() {
+		lastError.value = '暂无'
+	}
+
+	function formatError(error: UniError) : string {
+		return 'errCode=' + error.errCode.toString() + ' ' + error.errMsg + (error.data == null ? '' : ' data=' + JSON.stringify(error.data))
+	}
+
+	function discoveredDeviceName(device: BluetoothDevicePreview) : string {
+		if (device.name != null && device.name! != '') {
+			return device.name!
+		}
+		if (device.localName != '') {
+			return device.localName
+		}
+		return '未命名设备'
+	}
+
+	function loadDiscoveredDevice(deviceId: string) {
+		if (deviceId == '') {
+			return
+		}
+		uni.getBluetoothDevices({
+			success: (result) => {
+				const devices = result.devices as BluetoothDevicePreview[]
+				const device = devices.find((item: BluetoothDevicePreview) : boolean => item.deviceId == deviceId)
+				if (device == null) {
+					selectedDeviceId.value = ''
+					lastError.value = 'deviceId 不在本次蓝牙发现结果中，已禁止连接'
+					appendLog('[validate][fail] ' + lastError.value)
+					return
+				}
+				selectedDeviceId.value = device.deviceId
+				selectedDeviceName.value = discoveredDeviceName(device)
+				serviceUUIDs.value = device.advertisServiceUUIDs
+				appendLog('[validate][success] deviceId 来自蓝牙发现结果')
+			},
+			fail: (error) => {
+				selectedDeviceId.value = ''
+				lastError.value = formatError(error)
+				appendLog('[validate][fail] 无法读取蓝牙发现结果: ' + lastError.value)
+			}
+		})
+	}
+
+	function requireDiscoveredDevice() : boolean {
+		if (selectedDeviceId.value != '') {
+			return true
+		}
+		lastError.value = '请先从设备发现页选择设备，不能手工构造 iOS deviceId'
+		appendLog('[validate][fail] ' + lastError.value)
+		return false
+	}
+
+	function recordConnectionState(state: BLEConnectionStatePreview) {
+		connectionEventCount.value++
+		const status = state.connected ? '已连接' : '已断开'
+		lastConnectionEvent.value = state.deviceId + ' ' + status
+		appendLog('[stateChange] ' + lastConnectionEvent.value)
+		if (state.deviceId == selectedDeviceId.value) {
+			connectionStatus.value = status
+		}
+	}
+
+	function registerConnectionListener() {
+		if (connectionStateListenerId.value != 0) {
+			appendLog('[on][skip] 连接监听已注册')
+			return
+		}
+		connectionStateListenerId.value = uni.onBLEConnectionStateChange((state) => {
+			recordConnectionState(state as BLEConnectionStatePreview)
+		})
+		lastResult.value = 'onBLEConnectionStateChange:ok'
+		appendLog('[on] 连接监听已注册')
+	}
+
+	function removeConnectionListener() {
+		const listenerId = connectionStateListenerId.value
+		if (listenerId == 0) {
+			return
+		}
+		uni.offBLEConnectionStateChange(listenerId)
+		connectionStateListenerId.value = 0
+		lastResult.value = 'offBLEConnectionStateChange:ok'
+		appendLog('[off] 连接监听已移除')
+	}
+
+	function connectSelectedDevice() {
+		resetError()
+		if (!requireDiscoveredDevice()) {
+			return
+		}
+		registerConnectionListener()
+		connectionStatus.value = '连接中'
+		lastResult.value = 'createBLEConnection 调用中'
+		appendLog('[connect][start] deviceId=' + selectedDeviceId.value)
+		uni.createBLEConnection({
+			deviceId: selectedDeviceId.value,
+			success: (result) => {
+				connectionStatus.value = '已连接'
+				lastResult.value = result.errMsg
+				appendLog('[connect][success] ' + result.errMsg)
+			},
+			fail: (error) => {
+				connectionStatus.value = '连接失败'
+				lastError.value = formatError(error)
+				appendLog('[connect][fail] ' + lastError.value)
+			}
+		})
+	}
+
+	function disconnectSelectedDevice() {
+		resetError()
+		if (!requireDiscoveredDevice()) {
+			return
+		}
+		lastResult.value = 'closeBLEConnection 调用中'
+		appendLog('[disconnect][start] deviceId=' + selectedDeviceId.value)
+		uni.closeBLEConnection({
+			deviceId: selectedDeviceId.value,
+			success: (result) => {
+				connectionStatus.value = '已断开'
+				lastResult.value = result.errMsg
+				appendLog('[disconnect][success] ' + result.errMsg)
+			},
+			fail: (error) => {
+				lastError.value = formatError(error)
+				appendLog('[disconnect][fail] ' + lastError.value)
+			}
+		})
+	}
+
+	function refreshConnectedDevices() {
+		resetError()
+		if (serviceUUIDs.value.length == 0) {
+			lastError.value = '当前发现记录没有广播主服务 UUID，未调用 getConnectedBluetoothDevices'
+			appendLog('[connectedDevices][skip] ' + lastError.value)
+			return
+		}
+		lastResult.value = 'getConnectedBluetoothDevices 调用中'
+		appendLog('[connectedDevices][start] services=' + serviceUUIDs.value.join(','))
+		uni.getConnectedBluetoothDevices({
+			services: serviceUUIDs.value,
+			success: (result) => {
+				connectedDevices.value = result.devices as ConnectedBluetoothDevicePreview[]
+				lastResult.value = result.errMsg + '，返回 ' + result.devices.length.toString() + ' 台设备'
+				appendLog('[connectedDevices][success] count=' + result.devices.length.toString())
+			},
+			fail: (error) => {
+				lastError.value = formatError(error)
+				appendLog('[connectedDevices][fail] ' + lastError.value)
+			}
+		})
+	}
+
+	function openDiscoveryPage() {
+		uni.navigateTo({ url: '/pages/bluetoothDiscovery/bluetoothDiscovery' })
+	}
+
+	onLoad((options: OnLoadOptions) => {
+		loadDiscoveredDevice(options['deviceId'] ?? '')
+	})
+
+	onShow(() => {
+		registerConnectionListener()
+	})
+
+	onHide(() => {
+		removeConnectionListener()
+	})
+
+	onUnload(() => {
+		removeConnectionListener()
+	})
+</script>
+
+<style>
+	.page-scroll {
+		flex: 1;
+		background-color: #f4f6f8;
+	}
+
+	.page-content {
+		padding: 24px 16px 36px;
+	}
+
+	.page-title {
+		color: #18232d;
+		font-size: 24px;
+		font-weight: 700;
+	}
+
+	.page-subtitle {
+		margin-top: 8px;
+		color: #687581;
+		font-size: 13px;
+		line-height: 20px;
+	}
+
+	.warning-section,
+	.device-section,
+	.action-section,
+	.listener-section,
+	.status-section,
+	.result-section,
+	.log-section {
+		margin-top: 20px;
+		padding: 16px;
+		background-color: #ffffff;
+		border-width: 1px;
+		border-color: #dfe4e8;
+		border-radius: 6px;
+	}
+
+	.warning-section {
+		background-color: #fff8e8;
+		border-color: #e9c46a;
+	}
+
+	.warning-title {
+		color: #8b5a00;
+		font-size: 15px;
+		font-weight: 700;
+	}
+
+	.warning-description,
+	.control-hint {
+		margin-top: 8px;
+		color: #6f6250;
+		font-size: 12px;
+		line-height: 18px;
+	}
+
+	.section-heading,
+	.status-row,
+	.log-header,
+	.log-heading {
+		display: flex;
+		flex-direction: row;
+	}
+
+	.section-heading,
+	.log-header {
+		align-items: center;
+		justify-content: space-between;
+	}
+
+	.section-title {
+		color: #22303b;
+		font-size: 16px;
+		font-weight: 700;
+	}
+
+	.section-caption,
+	.log-toggle {
+		color: #1c6bce;
+		font-size: 12px;
+	}
+
+	.action-button {
+		margin: 10px 0 0;
+		font-size: 13px;
+	}
+
+	.primary-button {
+		background-color: #1677ff;
+		color: #ffffff;
+	}
+
+	.secondary-button {
+		background-color: #edf2f5;
+		color: #30404c;
+	}
+
+	.status-row {
+		margin-top: 11px;
+		align-items: flex-start;
+	}
+
+	.status-block {
+		margin-top: 11px;
+	}
+
+	.status-label {
+		width: 88px;
+		color: #7a8791;
+		font-size: 13px;
+		line-height: 19px;
+	}
+
+	.status-value {
+		flex: 1;
+		color: #33434f;
+		font-size: 13px;
+		line-height: 19px;
+	}
+
+	.status-value-wrap {
+		white-space: pre-line;
+	}
+
+	.result-line,
+	.error-line {
+		margin-top: 10px;
+		font-size: 12px;
+		line-height: 18px;
+	}
+
+	.result-line {
+		color: #4c5b66;
+	}
+
+	.error-line {
+		color: #bd4b43;
+	}
+
+	.log-header {
+		padding: 2px 0;
+	}
+
+	.log-header-active {
+		background-color: #f2f6fa;
+	}
+
+	.log-heading {
+		align-items: center;
+	}
+
+	.log-count {
+		margin-left: 8px;
+		color: #7a8791;
+		font-size: 12px;
+	}
+
+	.log-body {
+		margin-top: 12px;
+	}
+
+	.clear-button {
+		margin: 0 0 8px;
+		padding: 0 12px;
+		min-height: 28px;
+		background-color: #edf2f5;
+		color: #53616c;
+		font-size: 12px;
+		line-height: 28px;
+	}
+
+	.log-line {
+		margin-top: 7px;
+		color: #697781;
+		font-size: 11px;
+		line-height: 16px;
+	}
+</style>

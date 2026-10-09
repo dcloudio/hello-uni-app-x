@@ -1,24 +1,1028 @@
 <template>
-	<view>
-		<image class="logo" src="/static/logo.png"></image>
-		<text class="title">{{title}}</text>
+	<view class="page">
+		<view class="status-band">
+			<view class="title-row">
+				<view>
+					<text class="page-title">BLE 调试台</text>
+					<text class="page-subtitle">27 API · 适配器 / 扫描 / GATT / 事件</text>
+				</view>
+				<view class="adapter-dot" :class="adapterAvailable ? 'dot-online' : 'dot-offline'"></view>
+			</view>
+			<view class="status-grid">
+				<view class="status-item">
+					<text class="status-label">适配器</text>
+					<text class="status-value">{{ adapterOpened ? (adapterAvailable ? '可用' : '不可用') : '未初始化' }}</text>
+				</view>
+				<view class="status-item">
+					<text class="status-label">扫描</text>
+					<text class="status-value">{{ discovering ? '进行中' : '已停止' }}</text>
+				</view>
+				<view class="status-item status-wide">
+					<text class="status-label">连接</text>
+					<text class="status-value status-ellipsis">{{ connectedDeviceId.length > 0 ? displayDeviceName(connectedDeviceId) : '未连接' }}</text>
+				</view>
+			</view>
+			<view class="quick-actions">
+				<view class="action primary-action" :class="adapterPending ? 'control-disabled' : ''" @click="openAdapter"><text class="primary-action-label">{{ adapterPending ? '处理中' : '初始化' }}</text></view>
+				<view class="action" :class="adapterPending ? 'control-disabled' : ''" @click="queryAdapterState"><text class="action-label">查询状态</text></view>
+				<view class="action danger-action" :class="adapterPending ? 'control-disabled' : ''" @click="closeAdapter"><text class="danger-action-label">释放</text></view>
+				<view class="action" @click="openRealWorkbench"><text class="action-label">真实测试</text></view>
+			</view>
+		</view>
+
+		<view class="tabs">
+			<view v-for="(tab, index) in tabs" :key="tab" class="tab" :class="activeTab == index ? 'tab-active' : ''" @click="activeTab = index">
+				<text class="tab-text" :class="activeTab == index ? 'tab-text-active' : ''">{{ tab }}</text>
+			</view>
+		</view>
+
+		<scroll-view class="content" direction="vertical" :show-scrollbar="true">
+			<DevicePanel
+				v-if="activeTab == 0"
+				:adapter-opened="adapterOpened"
+				:discovering="discovering"
+				:devices="visibleDevices"
+				:selected-device-id="selectedDeviceId"
+				:connected-device-id="connectedDeviceId"
+				:scan-services-text="scanServicesText"
+				:scan-interval-text="scanIntervalText"
+				:allow-duplicates="allowDuplicates"
+				:ignore-unknown-devices="ignoreUnknownDevices"
+				:scan-pending="scanPending"
+				:connection-pending="connectionPending"
+				:query-pending="queryPending"
+				@scan-services-change="scanServicesText = $event"
+				@scan-interval-change="scanIntervalText = $event"
+				@duplicate-change="allowDuplicates = $event"
+				@ignore-unknown-change="ignoreUnknownDevices = $event"
+				@start-discovery="startDiscovery"
+				@stop-discovery="stopDiscovery"
+				@get-cached-devices="getCachedDevices"
+				@get-connected-devices="getConnectedDevices"
+				@toggle-device-details="toggleDeviceDetails"
+				@connect-device="connectDevice"
+				@disconnect-device="disconnectDevice"
+			/>
+
+			<view v-if="activeTab == 1" class="panel">
+				<view class="section-heading">
+					<view>
+						<text class="section-title">GATT 操作</text>
+						<text class="section-meta">先选择设备、服务和特征</text>
+					</view>
+					<text class="rssi-text">RSSI {{ currentRSSI == 0 ? '--' : currentRSSI.toString() }}</text>
+				</view>
+
+				<view class="context-block">
+					<text class="context-label">设备</text>
+					<text class="context-value mono">{{ connectedDeviceId.length > 0 ? connectedDeviceId : '请先在设备页建立连接' }}</text>
+					<view class="button-row">
+						<view class="action flex-action" :class="connectedDeviceId.length == 0 || gattPending ? 'control-disabled' : ''" @click="loadServices"><text class="action-label">{{ gattPending ? '处理中' : '发现服务' }}</text></view>
+						<view class="action flex-action" :class="connectedDeviceId.length == 0 || queryPending ? 'control-disabled' : ''" @click="readRSSI"><text class="action-label">读取 RSSI</text></view>
+					</view>
+				</view>
+
+				<text class="list-label">服务 {{ services.length }}</text>
+				<view v-if="services.length == 0" class="empty-inline"><text class="empty-text">连接成功后点击“发现服务”</text></view>
+				<view v-for="service in services" :key="service.uuid" class="uuid-row" :class="selectedServiceId == service.uuid ? 'uuid-selected' : ''" @click="selectService(service.uuid)">
+					<view class="uuid-copy">
+						<text class="mono uuid-text">{{ service.uuid }}</text>
+						<text class="secondary-text">{{ service.isPrimary ? '主服务' : '次级服务' }}</text>
+					</view>
+					<text class="row-arrow">›</text>
+				</view>
+
+				<text class="list-label spaced-label">特征 {{ characteristics.length }}</text>
+				<view v-if="selectedServiceId.length > 0 && characteristics.length == 0" class="empty-inline"><text class="empty-text">选择服务后会自动发现特征</text></view>
+				<view v-for="characteristic in characteristics" :key="characteristic.uuid" class="uuid-row characteristic-row" :class="selectedCharacteristicId == characteristic.uuid ? 'uuid-selected' : ''" @click="selectCharacteristic(characteristic.uuid)">
+					<view class="uuid-copy">
+						<text class="mono uuid-text">{{ characteristic.uuid }}</text>
+						<view class="property-row">
+							<text v-if="characteristic.properties.read" class="property property-read">READ</text>
+							<text v-if="characteristic.properties.write || characteristic.properties.writeDefault" class="property property-write">WRITE</text>
+							<text v-if="characteristic.properties.writeNoResponse" class="property property-write">WRITE NR</text>
+							<text v-if="characteristic.properties.notify" class="property property-notify">NOTIFY</text>
+							<text v-if="characteristic.properties.indicate" class="property property-notify">INDICATE</text>
+						</view>
+					</view>
+					<text class="row-arrow">›</text>
+				</view>
+
+				<view class="operation-block">
+					<text class="list-label">特征操作</text>
+					<text class="field-label">Hex 数据（空格可选）</text>
+					<input class="input mono" v-model="writeHex" placeholder="01 A0 FF" />
+					<view class="segmented">
+						<view class="segment" :class="writeType == 'write' ? 'segment-active' : ''" @click="writeType = 'write'"><text class="segment-text" :class="writeType == 'write' ? 'segment-text-active' : ''">有回复写</text></view>
+						<view class="segment" :class="writeType == 'writeNoResponse' ? 'segment-active' : ''" @click="writeType = 'writeNoResponse'"><text class="segment-text" :class="writeType == 'writeNoResponse' ? 'segment-text-active' : ''">无回复写</text></view>
+					</view>
+					<view class="button-row">
+						<view class="action flex-action" :class="!canRead || ioPending ? 'control-disabled' : ''" @click="readValue"><text class="action-label">{{ ioPending ? '处理中' : '读取' }}</text></view>
+						<view class="action primary-action flex-action" :class="!canWrite || ioPending ? 'control-disabled' : ''" @click="writeValue"><text class="primary-action-label">写入</text></view>
+					</view>
+					<view class="button-row">
+						<view class="action flex-action" :class="!canNotify || notifying || notifyPending ? 'control-disabled' : ''" @click="setNotify(true)"><text class="action-label">{{ notifyPending ? '处理中' : '开启通知' }}</text></view>
+						<view class="action flex-action" :class="!notifying || notifyPending ? 'control-disabled' : ''" @click="setNotify(false)"><text class="action-label">关闭通知</text></view>
+					</view>
+				</view>
+
+				<view class="mtu-block">
+					<text class="list-label">MTU 与传输上限</text>
+					<view class="inline-row">
+						<text class="context-value mtu-value">{{ mtuText }}</text>
+						<view class="action inline-action" :class="connectedDeviceId.length == 0 || mtuPending ? 'control-disabled' : ''" @click="getMTU"><text class="action-label">{{ mtuPending ? '处理中' : '获取 MTU' }}</text></view>
+					</view>
+					<text class="hint">iOS 不协商 ATT MTU；getBLEMTU 按 writeType 返回当前最大可写长度。</text>
+				</view>
+				<view class="test-block">
+					<text class="list-label">测试事务</text>
+					<view v-for="test in testRows" :key="test.key" class="test-row">
+						<view class="test-info">
+							<text class="test-name">{{ test.name }}</text>
+							<text class="test-detail">{{ test.detail }}</text>
+						</view>
+						<text class="test-status" :class="test.status == 'PASS' ? 'test-pass' : (test.status == 'FAIL' ? 'test-fail' : (test.status == 'RUNNING' ? 'test-running' : ''))">{{ test.status }}</text>
+					</view>
+				</view>
+			</view>
+
+			<view v-if="activeTab == 2" class="panel">
+				<view class="section-heading">
+					<view>
+						<text class="section-title">事件订阅</text>
+						<text class="section-meta">验证 on/off 的 listener ID 契约</text>
+					</view>
+				</view>
+				<view v-for="event in eventRows" :key="event.key" class="event-row">
+					<view class="event-info">
+						<text class="event-name">{{ event.name }}</text>
+						<text class="mono event-api">{{ event.api }}</text>
+						<text class="event-count">A {{ event.countA }} 次 / ID {{ event.listenerAId == 0 ? '--' : event.listenerAId.toString() }}</text>
+						<text class="event-count">B {{ event.countB }} 次 / ID {{ event.listenerBId == 0 ? '--' : event.listenerBId.toString() }}</text>
+					</view>
+					<view class="event-actions">
+						<view class="button-row compact-row">
+							<view class="listen-button event-button" :class="event.listenerAId != 0 ? 'control-disabled' : ''" @click="subscribeEvent(event.key, 'A')"><text class="listen-label">on A</text></view>
+							<view class="listen-button event-button" :class="event.listenerBId != 0 ? 'control-disabled' : ''" @click="subscribeEvent(event.key, 'B')"><text class="listen-label">on B</text></view>
+						</view>
+						<view class="button-row compact-row">
+							<view class="unlisten-button event-button" :class="event.listenerAId == 0 ? 'control-disabled' : ''" @click="offEventById(event.key, 'A')"><text class="unlisten-label">off(ID A)</text></view>
+							<view class="unlisten-button event-button" :class="event.listenerBId == 0 ? 'control-disabled' : ''" @click="offEventById(event.key, 'B')"><text class="unlisten-label">off(ID B)</text></view>
+						</view>
+						<view class="button-row compact-row">
+							<view class="unlisten-button event-button" @click="offEventByCallback(event.key)"><text class="unlisten-label">off(callback)</text></view>
+							<view class="unlisten-button event-button" @click="offEventByNull(event.key)"><text class="unlisten-label">off(null)</text></view>
+						</view>
+						<view class="button-row compact-row">
+							<view class="unlisten-button event-button" @click="offEventOmitted(event.key)"><text class="unlisten-label">off()</text></view>
+						</view>
+					</view>
+				</view>
+				<view class="clear-listeners" @click="removeAllListeners"><text class="clear-listeners-label">移除全部监听</text></view>
+				<view class="contract-note">
+					<text class="contract-title">测试点</text>
+					<text class="contract-text">先注册 A/B，再用 off(ID) 移除 A，确认 B 仍继续计数；off(callback)、off(null)、off() 分别验证三条清空全部路径。</text>
+				</view>
+			</view>
+
+			<view v-if="activeTab == 3" class="panel log-panel">
+				<view class="section-heading">
+					<view>
+						<text class="section-title">调用日志</text>
+						<text class="section-meta">{{ logs.length }} 条 · start / success / fail / event</text>
+					</view>
+					<view class="text-button" @click="clearLogs"><text class="text-button-label">清空</text></view>
+				</view>
+				<view v-if="logs.length == 0" class="empty-state"><text class="empty-title">暂无日志</text></view>
+				<view v-for="log in logs" :key="log.id" class="log-row">
+					<view class="log-top">
+						<text class="log-sequence">#{{ log.id }}</text>
+						<text class="log-kind" :class="log.kind == 'fail' ? 'kind-fail' : (log.kind == 'event' ? 'kind-event' : 'kind-success')">{{ log.kind.toUpperCase() }}</text>
+						<text class="log-api mono">{{ log.api }}</text>
+						<text class="log-time">{{ log.time }}</text>
+					</view>
+					<text class="log-detail mono">{{ log.detail }}</text>
+				</view>
+			</view>
+			<view class="bottom-space"></view>
+		</scroll-view>
 	</view>
 </template>
 
-<script setup lang="ts">
-	const title = ref('Hello')
+<script setup lang="uts">
+	import DevicePanel from '../../components/DevicePanel/DevicePanel.uvue'
+
+	type DemoDevice = {
+		name ?: string | null,
+		deviceId : string,
+		RSSI : number,
+		advertisData : ArrayBuffer,
+		advertisServiceUUIDs : string[],
+		localName : string,
+		serviceData : UTSJSONObject,
+		connectable ?: boolean | null
+	}
+	type DemoDeviceRecord = {
+		name ?: string | null,
+		deviceId : string,
+		RSSI : number,
+		serviceCountText : string,
+		serviceCount : number,
+		manufacturerDataText : string,
+		serviceDataText : string,
+		title : string,
+		localName : string,
+		connectable ?: boolean | null,
+		seenCount : number,
+		expanded : boolean
+	}
+
+	type DemoService = { uuid : string, isPrimary : boolean }
+	type DemoProperties = { read : boolean, write : boolean, notify : boolean, indicate : boolean, writeNoResponse : boolean, writeDefault : boolean }
+	type DemoCharacteristic = { uuid : string, properties : DemoProperties }
+	type DemoEventRow = { key : string, name : string, api : string, listenerAId : number, listenerBId : number, countA : number, countB : number }
+	type DemoLog = { id : number, time : string, kind : string, api : string, detail : string }
+	type DemoTestRow = { key : string, name : string, status : string, detail : string, callbackSeen : boolean, completeSeen : boolean, eventSeen : boolean, timeoutId : number }
+	type DemoWriteType = 'write' | 'writeNoResponse'
+	type DemoNotifyType = 'notification' | 'indication'
+	type DemoSlot = 'A' | 'B'
+	type DemoAdapterCallback = (result : { available : boolean, discovering : boolean }) => void
+	type DemoDeviceCallback = (result : { devices : DemoDevice[] }) => void
+	type DemoConnectionCallback = (result : { deviceId : string, connected : boolean }) => void
+	type DemoValueCallback = (result : { deviceId : string, serviceId : string, characteristicId : string, value : ArrayBuffer }) => void
+	type DemoVoidCallback = () => void
+
+	const tabs = ['设备', 'GATT', '事件', '日志']
+	const activeTab = ref(0)
+	const adapterOpened = ref(false)
+	const adapterAvailable = ref(false)
+	const discovering = ref(false)
+	const devices = ref([] as DemoDeviceRecord[])
+	const selectedDeviceId = ref('')
+	const connectedDeviceId = ref('')
+	const scanServicesText = ref('')
+	const scanIntervalText = ref('0')
+	const allowDuplicates = ref(false)
+	const ignoreUnknownDevices = ref(true)
+	const services = ref([] as DemoService[])
+	const selectedServiceId = ref('')
+	const characteristics = ref([] as DemoCharacteristic[])
+	const selectedCharacteristicId = ref('')
+	const currentRSSI = ref(0)
+	const writeHex = ref('01 02 03')
+	const writeType = ref('write' as DemoWriteType)
+	const mtuText = ref('185')
+	const notifying = ref(false)
+	const adapterPending = ref(false)
+	const scanPending = ref(false)
+	const connectionPending = ref(false)
+	const queryPending = ref(false)
+	const gattPending = ref(false)
+	const ioPending = ref(false)
+	const notifyPending = ref(false)
+	const mtuPending = ref(false)
+	const logSequence = ref(0)
+	const logs = ref([] as DemoLog[])
+	const operationTimeouts : Map<string, number> = new Map()
+	const eventRows = ref([
+		{ key: 'adapter', name: '适配器状态', api: 'onBluetoothAdapterStateChange', listenerAId: 0, listenerBId: 0, countA: 0, countB: 0 },
+		{ key: 'device', name: '发现设备', api: 'onBluetoothDeviceFound', listenerAId: 0, listenerBId: 0, countA: 0, countB: 0 },
+		{ key: 'connection', name: '连接状态', api: 'onBLEConnectionStateChange', listenerAId: 0, listenerBId: 0, countA: 0, countB: 0 },
+		{ key: 'value', name: '特征值变化', api: 'onBLECharacteristicValueChange', listenerAId: 0, listenerBId: 0, countA: 0, countB: 0 },
+	] as DemoEventRow[])
+	const testRows = ref([
+		{ key: 'connect', name: '连接事务', status: 'IDLE', detail: '等待测试', callbackSeen: false, completeSeen: false, eventSeen: false, timeoutId: 0 },
+		{ key: 'read', name: '读取事务', status: 'IDLE', detail: '等待测试', callbackSeen: false, completeSeen: false, eventSeen: false, timeoutId: 0 },
+		{ key: 'notify', name: 'Notify 事务', status: 'IDLE', detail: '等待测试', callbackSeen: false, completeSeen: false, eventSeen: false, timeoutId: 0 },
+	] as DemoTestRow[])
+
+	const selectedCharacteristic = computed(() : DemoCharacteristic | null => {
+		for (let i = 0; i < characteristics.value.length; i++) {
+			if (characteristics.value[i].uuid == selectedCharacteristicId.value) return characteristics.value[i]
+		}
+		return null
+	})
+	const canRead = computed(() : boolean => selectedCharacteristic.value != null && selectedCharacteristic.value!.properties.read)
+	const canWrite = computed(() : boolean => selectedCharacteristic.value != null && (selectedCharacteristic.value!.properties.write || selectedCharacteristic.value!.properties.writeDefault || selectedCharacteristic.value!.properties.writeNoResponse))
+	const canNotify = computed(() : boolean => selectedCharacteristic.value != null && (selectedCharacteristic.value!.properties.notify || selectedCharacteristic.value!.properties.indicate))
+	const visibleDevices = computed(() : DemoDeviceRecord[] => {
+		if (!ignoreUnknownDevices.value) return devices.value
+		return devices.value.filter((device : DemoDeviceRecord) : boolean => device.title != '未知设备')
+	})
+
+	function nowText() : string {
+		const date = new Date()
+		return pad(date.getHours()) + ':' + pad(date.getMinutes()) + ':' + pad(date.getSeconds())
+	}
+
+	function pad(value : number) : string {
+		return value < 10 ? '0' + value.toString() : value.toString()
+	}
+
+	function addLog(kind : string, api : string, detail : string) {
+		logSequence.value++
+		logs.value.unshift({ id: logSequence.value, time: nowText(), kind: kind, api: api, detail: detail })
+		if (logs.value.length > 120) logs.value.pop()
+	}
+
+	function failDetail(error : IUniError) : string {
+		return 'errCode=' + error.errCode.toString() + ' errMsg=' + error.errMsg
+	}
+
+	function cleanDeviceName(value : string | null | undefined) : string {
+		if (value == null) return ''
+		return value!.trim()
+	}
+
+	function resolveDeviceTitle(name : string | null | undefined, displayName : string | null | undefined, localName : string) : string {
+		const normalizedName = cleanDeviceName(name)
+		if (normalizedName.length > 0 && normalizedName != '未知设备') return normalizedName
+		const normalizedDisplayName = cleanDeviceName(displayName)
+		if (normalizedDisplayName.length > 0 && normalizedDisplayName != '未知设备') return normalizedDisplayName
+		const normalizedLocalName = localName.trim()
+		if (normalizedLocalName.length > 0) return normalizedLocalName
+		return '未知设备'
+	}
+
+	function serviceCountText(values : string[]) : string {
+		return values.length.toString() + '个可用service'
+	}
+
+	function bufferText(buffer : ArrayBuffer) : string {
+		const bytes = new Uint8Array(buffer)
+		if (bytes.length == 0) return '暂无'
+		let result = ''
+		const displayLength = bytes.length > 32 ? 32 : bytes.length
+		for (let index = 0; index < displayLength; index++) {
+			const item = bytes[index].toString(16).toUpperCase()
+			result += item.length == 1 ? '0' + item : item
+			if (index < displayLength - 1) result += ' '
+		}
+		if (bytes.length > displayLength) result += ' ... 共 ' + bytes.length.toString() + ' bytes'
+		return result
+	}
+
+	function serviceDataText(value : UTSJSONObject) : string {
+		const keys = Object.keys(value)
+		if (keys.length == 0) return '暂无'
+		let result = ''
+		keys.forEach((key : string, index : number) => {
+			let dataText = '无法解析'
+			try {
+				const data = value[key] as ArrayBuffer
+				dataText = bufferText(data)
+			} catch (error) {
+				dataText = '无法解析'
+			}
+			result += key + ': ' + dataText
+			if (index < keys.length - 1) result += '\n'
+		})
+		return result
+	}
+
+	function displayDeviceName(deviceId : string) : string {
+		for (let i = 0; i < devices.value.length; i++) {
+			if (devices.value[i].deviceId == deviceId) return devices.value[i].title
+		}
+		return deviceId
+	}
+
+	function upsertDevices(incoming : DemoDevice[]) {
+		for (let i = 0; i < incoming.length; i++) {
+			const next = incoming[i]
+			let found = -1
+			for (let j = 0; j < devices.value.length; j++) {
+				if (devices.value[j].deviceId == next.deviceId) { found = j; break }
+			}
+			if (found >= 0) {
+				const previous = devices.value[found]
+				const mergedName = next.name != null && next.name!.length > 0 ? next.name : previous.name
+				const mergedLocalName = next.localName.length > 0 ? next.localName : previous.localName
+				const mergedTitle = resolveDeviceTitle(mergedName, previous.title, mergedLocalName)
+				devices.value[found] = {
+					name: mergedName,
+					deviceId: next.deviceId,
+					RSSI: next.RSSI,
+					serviceCountText: serviceCountText(next.advertisServiceUUIDs),
+					serviceCount: next.advertisServiceUUIDs.length,
+					manufacturerDataText: bufferText(next.advertisData),
+					serviceDataText: serviceDataText(next.serviceData),
+					title: mergedTitle,
+					localName: mergedLocalName,
+					connectable: next.connectable,
+					seenCount: previous.seenCount + 1,
+					expanded: previous.expanded
+				}
+			} else {
+				const newTitle = resolveDeviceTitle(next.name, null, next.localName)
+				devices.value.push({
+					name: next.name,
+					deviceId: next.deviceId,
+					RSSI: next.RSSI,
+					serviceCountText: serviceCountText(next.advertisServiceUUIDs),
+					serviceCount: next.advertisServiceUUIDs.length,
+					manufacturerDataText: bufferText(next.advertisData),
+					serviceDataText: serviceDataText(next.serviceData),
+					title: newTitle,
+					localName: next.localName,
+					connectable: next.connectable,
+					seenCount: 1,
+					expanded: false
+				})
+			}
+		}
+		devices.value.sort((a, b) : number => b.RSSI - a.RSSI)
+	}
+
+	function toggleDeviceDetails(deviceId : string) {
+		for (let i = 0; i < devices.value.length; i++) {
+			if (devices.value[i].deviceId == deviceId) {
+				devices.value[i].expanded = !devices.value[i].expanded
+				selectedDeviceId.value = deviceId
+				return
+			}
+		}
+	}
+
+	function eventRow(key : string) : DemoEventRow | null {
+		for (let i = 0; i < eventRows.value.length; i++) if (eventRows.value[i].key == key) return eventRows.value[i]
+		return null
+	}
+
+	function bumpEvent(key : string, slot : DemoSlot) {
+		const row = eventRow(key)
+		if (row == null) return
+		if (slot == 'A') row!.countA++
+		else row!.countB++
+	}
+
+	function testRow(key : string) : DemoTestRow | null {
+		for (let i = 0; i < testRows.value.length; i++) if (testRows.value[i].key == key) return testRows.value[i]
+		return null
+	}
+
+	function startTest(key : string, detail : string, timeout : number) {
+		const row = testRow(key)
+		if (row == null) return
+		if (row!.timeoutId != 0) clearTimeout(row!.timeoutId)
+		row!.status = 'RUNNING'; row!.detail = detail; row!.callbackSeen = false; row!.completeSeen = false; row!.eventSeen = false
+		row!.timeoutId = setTimeout(() => {
+			if (row!.status == 'RUNNING') {
+				row!.status = 'FAIL'
+				row!.detail = 'TIMEOUT · callback=' + row!.callbackSeen.toString() + ' complete=' + row!.completeSeen.toString() + ' event=' + row!.eventSeen.toString()
+				addLog('fail', key + 'Transaction', row!.detail)
+				finishPending(key)
+			}
+			row!.timeoutId = 0
+		}, timeout)
+	}
+
+	function testSignal(key : string, signal : string) {
+		const row = testRow(key)
+		if (row == null || row!.status != 'RUNNING') return
+		if (signal == 'callback') row!.callbackSeen = true
+		else if (signal == 'complete') row!.completeSeen = true
+		else if (signal == 'event') row!.eventSeen = true
+		let passed = false
+		if (key == 'notify') passed = row!.callbackSeen && row!.completeSeen
+		else passed = row!.callbackSeen && row!.completeSeen && row!.eventSeen
+		if (passed) {
+			if (row!.timeoutId != 0) clearTimeout(row!.timeoutId)
+			row!.timeoutId = 0; row!.status = 'PASS'
+			row!.detail = key == 'notify' ? 'success + complete 已成对返回' : 'success + complete + expected event 已满足'
+			addLog('pass', key + 'Transaction', row!.detail)
+			finishPending(key)
+		}
+	}
+
+	function failTest(key : string, detail : string) {
+		const row = testRow(key)
+		if (row == null) return
+		if (row!.timeoutId != 0) clearTimeout(row!.timeoutId)
+		row!.timeoutId = 0; row!.status = 'FAIL'; row!.detail = detail
+		addLog('fail', key + 'Transaction', detail)
+		finishPending(key)
+	}
+
+	function finishPending(key : string) {
+		if (key == 'connect') connectionPending.value = false
+		else if (key == 'read') ioPending.value = false
+		else if (key == 'notify') notifyPending.value = false
+	}
+
+	function clearPendingGroup(group : string) {
+		if (group == 'adapter') adapterPending.value = false
+		else if (group == 'scan') scanPending.value = false
+		else if (group == 'connection') connectionPending.value = false
+		else if (group == 'query') queryPending.value = false
+		else if (group == 'gatt') gattPending.value = false
+		else if (group == 'io') ioPending.value = false
+		else if (group == 'notify') notifyPending.value = false
+		else if (group == 'mtu') mtuPending.value = false
+	}
+
+	function armOperation(api : string, group : string, timeout : number = 8000) {
+		const oldId = operationTimeouts.get(api)
+		if (oldId != null) clearTimeout(oldId!)
+		const id = setTimeout(() => {
+			operationTimeouts.delete(api); clearPendingGroup(group)
+			addLog('fail', api, 'TIMEOUT · 未收到 complete，已释放 ' + group + ' pending')
+		}, timeout)
+		operationTimeouts.set(api, id)
+	}
+
+	function finishOperation(api : string, group : string) {
+		const id = operationTimeouts.get(api)
+		if (id != null) clearTimeout(id!)
+		operationTimeouts.delete(api); clearPendingGroup(group)
+	}
+
+	function openAdapter() {
+		if (adapterPending.value) return
+		adapterPending.value = true
+		armOperation('openBluetoothAdapter', 'adapter', 12000)
+		uni.openBluetoothAdapter({
+			success: (res) => { adapterOpened.value = true; addLog('success', 'openBluetoothAdapter', res.errMsg); queryAdapterState() },
+			fail: (error) => addLog('fail', 'openBluetoothAdapter', failDetail(error)),
+			complete: (res) => { finishOperation('openBluetoothAdapter', 'adapter') }
+		})
+	}
+
+	function closeAdapter() {
+		if (adapterPending.value) return
+		adapterPending.value = true
+		armOperation('closeBluetoothAdapter', 'adapter')
+		uni.closeBluetoothAdapter({
+			success: (res) => {
+				addLog('success', 'closeBluetoothAdapter', res.errMsg)
+				adapterOpened.value = false; adapterAvailable.value = false; discovering.value = false; connectedDeviceId.value = ''
+				services.value = [] as DemoService[]; characteristics.value = [] as DemoCharacteristic[]; notifying.value = false
+			},
+			fail: (error) => addLog('fail', 'closeBluetoothAdapter', failDetail(error)),
+			complete: (res) => { finishOperation('closeBluetoothAdapter', 'adapter') }
+		})
+	}
+
+	function queryAdapterState() {
+		if (queryPending.value || adapterPending.value) return
+		queryPending.value = true
+		armOperation('getBluetoothAdapterState', 'query')
+		uni.getBluetoothAdapterState({
+			success: (res) => { adapterOpened.value = true; adapterAvailable.value = res.available; discovering.value = res.discovering; addLog('success', 'getBluetoothAdapterState', 'available=' + res.available.toString() + ' discovering=' + res.discovering.toString()) },
+			fail: (error) => addLog('fail', 'getBluetoothAdapterState', failDetail(error)),
+			complete: (res) => { finishOperation('getBluetoothAdapterState', 'query') }
+		})
+	}
+
+	function scanServices() : string[] | null {
+		const source = scanServicesText.value.trim()
+		if (source.length == 0) return null
+		const raw = source.split(',')
+		const result = [] as string[]
+		for (let i = 0; i < raw.length; i++) {
+			const value = raw[i].trim()
+			if (value.length > 0) result.push(value)
+		}
+		return result.length > 0 ? result : null
+	}
+
+	function startDiscovery() {
+		if (scanPending.value) return
+		if (eventRow('device')!.listenerAId == 0) subscribeEvent('device', 'A')
+		scanPending.value = true
+		armOperation('startBluetoothDevicesDiscovery', 'scan')
+				devices.value = [] as DemoDeviceRecord[]
+		const interval = parseInt(scanIntervalText.value)
+		uni.startBluetoothDevicesDiscovery({
+			services: scanServices(), allowDuplicatesKey: allowDuplicates.value, interval: isNaN(interval) ? 0 : interval,
+			success: (res) => { discovering.value = true; addLog('success', 'startBluetoothDevicesDiscovery', res.errMsg) },
+			fail: (error) => addLog('fail', 'startBluetoothDevicesDiscovery', failDetail(error)),
+			complete: (res) => { finishOperation('startBluetoothDevicesDiscovery', 'scan') }
+		})
+	}
+
+	function stopDiscovery(afterStop : DemoVoidCallback | null = null) {
+		if (scanPending.value) return
+		scanPending.value = true
+		armOperation('stopBluetoothDevicesDiscovery', 'scan')
+		let succeeded = false
+		uni.stopBluetoothDevicesDiscovery({
+			success: (res) => { succeeded = true; discovering.value = false; addLog('success', 'stopBluetoothDevicesDiscovery', res.errMsg) },
+			fail: (error) => { addLog('fail', 'stopBluetoothDevicesDiscovery', failDetail(error)); if (afterStop != null) failTest('connect', '停止扫描失败，连接未启动') },
+			complete: (res) => {
+				finishOperation('stopBluetoothDevicesDiscovery', 'scan')
+				if (succeeded && afterStop != null) afterStop!()
+			}
+		})
+	}
+
+	function getCachedDevices() {
+		if (queryPending.value) return
+		queryPending.value = true
+		armOperation('getBluetoothDevices', 'query')
+		uni.getBluetoothDevices({
+			success: (res) => { upsertDevices(res.devices as DemoDevice[]); addLog('success', 'getBluetoothDevices', 'devices=' + res.devices.length.toString()) },
+			fail: (error) => addLog('fail', 'getBluetoothDevices', failDetail(error)),
+			complete: (res) => { finishOperation('getBluetoothDevices', 'query') }
+		})
+	}
+
+	function getConnectedDevices() {
+		const filter = scanServices()
+		if (filter == null || filter!.length == 0) { addLog('fail', 'getConnectedBluetoothDevices', '请先填写至少一个主服务 UUID'); return }
+		if (queryPending.value) return
+		queryPending.value = true
+		armOperation('getConnectedBluetoothDevices', 'query')
+		uni.getConnectedBluetoothDevices({
+			services: filter!,
+			success: (res) => addLog('success', 'getConnectedBluetoothDevices', 'devices=' + res.devices.length.toString() + ' ' + JSON.stringify(res.devices)),
+			fail: (error) => addLog('fail', 'getConnectedBluetoothDevices', failDetail(error)),
+			complete: (res) => { finishOperation('getConnectedBluetoothDevices', 'query') }
+		})
+	}
+
+	function connectDevice(deviceId : string) {
+		if (connectionPending.value || scanPending.value) return
+		selectedDeviceId.value = deviceId
+		connectionPending.value = true
+		startTest('connect', '等待 create success + complete + connected event', 12000)
+		if (eventRow('connection')!.listenerAId == 0) subscribeEvent('connection', 'A')
+		if (discovering.value) {
+			addLog('start', 'connectTransaction', '先停止扫描，等待 complete 后连接')
+			stopDiscovery(() => beginConnection(deviceId))
+			return
+		}
+		beginConnection(deviceId)
+	}
+
+	function beginConnection(deviceId : string) {
+		addLog('start', 'createBLEConnection', 'deviceId=' + deviceId)
+		uni.createBLEConnection({
+			deviceId: deviceId, timeout: 10000,
+			success: (res) => { connectedDeviceId.value = deviceId; testSignal('connect', 'callback'); addLog('success', 'createBLEConnection', res.errMsg + ' deviceId=' + deviceId); activeTab.value = 1 },
+			fail: (error) => { addLog('fail', 'createBLEConnection', failDetail(error)); failTest('connect', failDetail(error)) },
+			complete: (res) => { testSignal('connect', 'complete'); if (connectedDeviceId.value == deviceId) loadServices() }
+		})
+	}
+
+	function disconnectDevice() {
+		if (connectedDeviceId.value.length == 0 || connectionPending.value) return
+		connectionPending.value = true
+		armOperation('closeBLEConnection', 'connection')
+		const id = connectedDeviceId.value
+		uni.closeBLEConnection({
+			deviceId: id,
+			success: (res) => { addLog('success', 'closeBLEConnection', res.errMsg + ' deviceId=' + id); connectedDeviceId.value = ''; services.value = [] as DemoService[]; characteristics.value = [] as DemoCharacteristic[]; notifying.value = false },
+			fail: (error) => addLog('fail', 'closeBLEConnection', failDetail(error)),
+			complete: (res) => { finishOperation('closeBLEConnection', 'connection') }
+		})
+	}
+
+	function loadServices() {
+		if (connectedDeviceId.value.length == 0 || gattPending.value) return
+		gattPending.value = true
+		armOperation('getBLEDeviceServices', 'gatt')
+		uni.getBLEDeviceServices({
+			deviceId: connectedDeviceId.value,
+			success: (res) => { services.value = res.services as DemoService[]; addLog('success', 'getBLEDeviceServices', 'services=' + res.services.length.toString()) },
+			fail: (error) => addLog('fail', 'getBLEDeviceServices', failDetail(error)),
+			complete: (res) => { finishOperation('getBLEDeviceServices', 'gatt') }
+		})
+	}
+
+	function selectService(uuid : string) {
+		if (gattPending.value) return
+		gattPending.value = true
+		armOperation('getBLEDeviceCharacteristics', 'gatt')
+		selectedServiceId.value = uuid; selectedCharacteristicId.value = ''; characteristics.value = [] as DemoCharacteristic[]; notifying.value = false
+		uni.getBLEDeviceCharacteristics({
+			deviceId: connectedDeviceId.value, serviceId: uuid,
+			success: (res) => { characteristics.value = res.characteristics as DemoCharacteristic[]; addLog('success', 'getBLEDeviceCharacteristics', 'service=' + uuid + ' characteristics=' + res.characteristics.length.toString()) },
+			fail: (error) => addLog('fail', 'getBLEDeviceCharacteristics', failDetail(error)),
+			complete: (res) => { finishOperation('getBLEDeviceCharacteristics', 'gatt') }
+		})
+	}
+
+	function selectCharacteristic(uuid : string) { selectedCharacteristicId.value = uuid; notifying.value = false }
+
+	function readRSSI() {
+		if (queryPending.value) return
+		queryPending.value = true
+		armOperation('getBLEDeviceRSSI', 'query')
+		uni.getBLEDeviceRSSI({
+			deviceId: connectedDeviceId.value,
+			success: (res) => { currentRSSI.value = res.RSSI; addLog('success', 'getBLEDeviceRSSI', 'RSSI=' + res.RSSI.toString() + ' dBm') },
+			fail: (error) => addLog('fail', 'getBLEDeviceRSSI', failDetail(error)),
+			complete: (res) => { finishOperation('getBLEDeviceRSSI', 'query') }
+		})
+	}
+
+	function hexBuffer(source : string) : ArrayBuffer | null {
+		let value = source.replaceAll(' ', '').replaceAll('-', '').replaceAll(':', '')
+		if (value.length == 0 || value.length % 2 != 0) return null
+		const buffer = new ArrayBuffer(value.length / 2)
+		const bytes = new Uint8Array(buffer)
+		for (let i = 0; i < bytes.length; i++) {
+			const parsed = parseInt(value.substring(i * 2, i * 2 + 2), 16)
+			if (isNaN(parsed)) return null
+			bytes[i] = parsed
+		}
+		return buffer
+	}
+
+	function bufferHex(buffer : ArrayBuffer) : string {
+		const bytes = new Uint8Array(buffer)
+		let result = ''
+		for (let i = 0; i < bytes.length; i++) {
+			if (i > 0) result += ' '
+			const value = bytes[i].toString(16).toUpperCase()
+			result += value.length == 1 ? '0' + value : value
+		}
+		return result
+	}
+
+	function readValue() {
+		if (ioPending.value) return
+		ioPending.value = true
+		startTest('read', '等待 read success + complete + 匹配 value event', 6000)
+		if (eventRow('value')!.listenerAId == 0) subscribeEvent('value', 'A')
+		uni.readBLECharacteristicValue({
+			deviceId: connectedDeviceId.value, serviceId: selectedServiceId.value, characteristicId: selectedCharacteristicId.value,
+			success: (res) => { testSignal('read', 'callback'); addLog('success', 'readBLECharacteristicValue', res.errMsg + '，结果等待 value change 事件') },
+			fail: (error) => { addLog('fail', 'readBLECharacteristicValue', failDetail(error)); failTest('read', failDetail(error)) },
+			complete: (res) => { testSignal('read', 'complete') }
+		})
+	}
+
+	function writeValue() {
+		if (ioPending.value) return
+		const buffer = hexBuffer(writeHex.value)
+		if (buffer == null) { addLog('fail', 'writeBLECharacteristicValue', 'Hex 格式无效，必须为偶数个十六进制字符'); return }
+		ioPending.value = true
+		armOperation('writeBLECharacteristicValue', 'io')
+		uni.writeBLECharacteristicValue({
+			deviceId: connectedDeviceId.value, serviceId: selectedServiceId.value, characteristicId: selectedCharacteristicId.value, value: buffer!, writeType: writeType.value,
+			success: (res) => addLog('success', 'writeBLECharacteristicValue', res.errMsg + ' bytes=' + buffer!.byteLength.toString() + ' type=' + writeType.value),
+			fail: (error) => addLog('fail', 'writeBLECharacteristicValue', failDetail(error)),
+			complete: (res) => { finishOperation('writeBLECharacteristicValue', 'io') }
+		})
+	}
+
+	function setNotify(state : boolean) {
+		if (notifyPending.value) return
+		notifyPending.value = true
+		if (state) startTest('notify', '等待 notify success + complete', 6000)
+		else armOperation('notifyBLECharacteristicValueChange', 'notify')
+		if (state && eventRow('value')!.listenerAId == 0) subscribeEvent('value', 'A')
+		let notifyType : DemoNotifyType = 'indication'
+		if (selectedCharacteristic.value != null && selectedCharacteristic.value!.properties.notify) notifyType = 'notification'
+		uni.notifyBLECharacteristicValueChange({
+			deviceId: connectedDeviceId.value, serviceId: selectedServiceId.value, characteristicId: selectedCharacteristicId.value, state: state, type: notifyType,
+			success: (res) => { notifying.value = state; if (state) testSignal('notify', 'callback'); addLog('success', 'notifyBLECharacteristicValueChange', res.errMsg + ' state=' + state.toString() + ' type=' + notifyType) },
+			fail: (error) => { addLog('fail', 'notifyBLECharacteristicValueChange', failDetail(error)); if (state) failTest('notify', failDetail(error)) },
+			complete: (res) => { if (state) testSignal('notify', 'complete'); else finishOperation('notifyBLECharacteristicValueChange', 'notify') }
+		})
+	}
+
+	function getMTU() {
+		if (mtuPending.value) return
+		mtuPending.value = true
+		armOperation('getBLEMTU', 'mtu')
+		uni.getBLEMTU({
+			deviceId: connectedDeviceId.value, writeType: writeType.value,
+			success: (res) => { mtuText.value = res.mtu.toString(); addLog('success', 'getBLEMTU', 'mtu=' + res.mtu.toString() + ' writeType=' + writeType.value) },
+			fail: (error) => addLog('fail', 'getBLEMTU', failDetail(error)),
+			complete: (res) => { finishOperation('getBLEMTU', 'mtu') }
+		})
+	}
+
+	function handleAdapterEvent(res : { available : boolean, discovering : boolean }, slot : DemoSlot) {
+		adapterOpened.value = true; adapterAvailable.value = res.available; discovering.value = res.discovering; bumpEvent('adapter', slot)
+		addLog('event', 'onBluetoothAdapterStateChange.' + slot, 'available=' + res.available.toString() + ' discovering=' + res.discovering.toString())
+	}
+
+	function handleDeviceEvent(res : { devices : DemoDevice[] }, slot : DemoSlot) {
+		upsertDevices(res.devices); bumpEvent('device', slot)
+		addLog('event', 'onBluetoothDeviceFound.' + slot, 'devices=' + res.devices.length.toString())
+	}
+
+	function handleConnectionEvent(res : { deviceId : string, connected : boolean }, slot : DemoSlot) {
+		if (res.connected) connectedDeviceId.value = res.deviceId
+		else if (connectedDeviceId.value == res.deviceId) connectedDeviceId.value = ''
+		if (res.connected && res.deviceId == selectedDeviceId.value) testSignal('connect', 'event')
+		bumpEvent('connection', slot)
+		addLog('event', 'onBLEConnectionStateChange.' + slot, 'deviceId=' + res.deviceId + ' connected=' + res.connected.toString())
+	}
+
+	function handleValueEvent(res : { deviceId : string, serviceId : string, characteristicId : string, value : ArrayBuffer }, slot : DemoSlot) {
+		if (res.deviceId == connectedDeviceId.value && res.serviceId == selectedServiceId.value && res.characteristicId == selectedCharacteristicId.value) testSignal('read', 'event')
+		bumpEvent('value', slot)
+		addLog('event', 'onBLECharacteristicValueChange.' + slot, 'service=' + res.serviceId + ' characteristic=' + res.characteristicId + ' value=' + bufferHex(res.value))
+	}
+
+	const adapterCallbackA : DemoAdapterCallback = (res) => handleAdapterEvent(res, 'A')
+	const adapterCallbackB : DemoAdapterCallback = (res) => handleAdapterEvent(res, 'B')
+	const deviceCallbackA : DemoDeviceCallback = (res) => handleDeviceEvent(res, 'A')
+	const deviceCallbackB : DemoDeviceCallback = (res) => handleDeviceEvent(res, 'B')
+	const connectionCallbackA : DemoConnectionCallback = (res) => handleConnectionEvent(res, 'A')
+	const connectionCallbackB : DemoConnectionCallback = (res) => handleConnectionEvent(res, 'B')
+	const valueCallbackA : DemoValueCallback = (res) => handleValueEvent(res, 'A')
+	const valueCallbackB : DemoValueCallback = (res) => handleValueEvent(res, 'B')
+	function subscribeEvent(key : string, slot : DemoSlot) {
+		const row = eventRow(key)
+		if (row == null) return
+		if (slot == 'A' && row!.listenerAId != 0) return
+		if (slot == 'B' && row!.listenerBId != 0) return
+		let id = 0
+		if (key == 'adapter') {
+			id = uni.onBluetoothAdapterStateChange(slot == 'A' ? adapterCallbackA : adapterCallbackB)
+		} else if (key == 'device') {
+			id = uni.onBluetoothDeviceFound(slot == 'A' ? deviceCallbackA : deviceCallbackB)
+		} else if (key == 'connection') {
+			id = uni.onBLEConnectionStateChange(slot == 'A' ? connectionCallbackA : connectionCallbackB)
+		} else if (key == 'value') {
+			id = uni.onBLECharacteristicValueChange(slot == 'A' ? valueCallbackA : valueCallbackB)
+		}
+		if (slot == 'A') row!.listenerAId = id
+		else row!.listenerBId = id
+		addLog('success', row!.api, 'slot=' + slot + ' listenerId=' + id.toString())
+	}
+
+	function offEventById(key : string, slot : DemoSlot) {
+		const row = eventRow(key)
+		if (row == null) return
+		const id = slot == 'A' ? row!.listenerAId : row!.listenerBId
+		if (id == 0) return
+		if (key == 'adapter') uni.offBluetoothAdapterStateChange(id)
+		else if (key == 'device') uni.offBluetoothDeviceFound(id)
+		else if (key == 'connection') uni.offBLEConnectionStateChange(id)
+		else if (key == 'value') uni.offBLECharacteristicValueChange(id)
+		if (slot == 'A') row!.listenerAId = 0
+		else row!.listenerBId = 0
+		addLog('success', row!.api.replace('on', 'off'), 'mode=ID slot=' + slot + ' listenerId=' + id.toString())
+	}
+
+	function clearEventIds(key : string) {
+		const row = eventRow(key)
+		if (row != null) { row!.listenerAId = 0; row!.listenerBId = 0 }
+	}
+
+	function offEventByCallback(key : string) {
+		if (key == 'adapter') uni.offBluetoothAdapterStateChange(adapterCallbackA)
+		else if (key == 'device') uni.offBluetoothDeviceFound(deviceCallbackA)
+		else if (key == 'connection') uni.offBLEConnectionStateChange(connectionCallbackA)
+		else if (key == 'value') uni.offBLECharacteristicValueChange(valueCallbackA)
+		clearEventIds(key); addLog('success', 'offEvent', 'event=' + key + ' mode=callback，预期清空全部')
+	}
+
+	function offEventByNull(key : string) {
+		if (key == 'adapter') uni.offBluetoothAdapterStateChange(null)
+		else if (key == 'device') uni.offBluetoothDeviceFound(null)
+		else if (key == 'connection') uni.offBLEConnectionStateChange(null)
+		else if (key == 'value') uni.offBLECharacteristicValueChange(null)
+		clearEventIds(key); addLog('success', 'offEvent', 'event=' + key + ' mode=null，预期清空全部')
+	}
+
+	function offEventOmitted(key : string) {
+		if (key == 'adapter') uni.offBluetoothAdapterStateChange()
+		else if (key == 'device') uni.offBluetoothDeviceFound()
+		else if (key == 'connection') uni.offBLEConnectionStateChange()
+		else if (key == 'value') uni.offBLECharacteristicValueChange()
+		clearEventIds(key); addLog('success', 'offEvent', 'event=' + key + ' mode=omitted，预期清空全部')
+	}
+
+	function removeAllListeners() {
+		uni.offBluetoothAdapterStateChange(); uni.offBluetoothDeviceFound(); uni.offBLEConnectionStateChange(); uni.offBLECharacteristicValueChange()
+		for (let i = 0; i < eventRows.value.length; i++) { eventRows.value[i].listenerAId = 0; eventRows.value[i].listenerBId = 0 }
+		addLog('success', 'off*', '省略 listener 参数，已移除 4 类事件的全部监听')
+	}
+
+	function clearLogs() { logs.value = [] as DemoLog[] }
+
+	function openRealWorkbench() {
+		uni.navigateTo({ url: '/pages/bleWorkbench/bleWorkbench' })
+	}
+
+	onLoad(() => {
+		openAdapter()
+		subscribeEvent('adapter', 'A')
+		subscribeEvent('connection', 'A')
+		subscribeEvent('value', 'A')
+	})
+
+	onUnload(() => {
+		if (discovering.value) stopDiscovery()
+		for (let i = 0; i < testRows.value.length; i++) if (testRows.value[i].timeoutId != 0) clearTimeout(testRows.value[i].timeoutId)
+		operationTimeouts.forEach((id : number) => clearTimeout(id))
+		operationTimeouts.clear()
+		removeAllListeners()
+	})
 </script>
 
 <style>
-	.logo {
-		height: 100px;
-		width: 100px;
-		margin: 100px auto 25px auto;
-	}
-
-	.title {
-		font-size: 18px;
-		color: #8f8f94;
-		text-align: center;
-	}
+	.page { flex: 1; background-color: #f4f6f8; }
+	.status-band { padding: 20px 18px 16px; background-color: #18212b; }
+	.title-row, .status-grid, .quick-actions, .tabs, .section-heading, .inline-row, .button-row, .uuid-row, .property-row, .segmented, .event-row, .log-top { display: flex; flex-direction: row; }
+	.title-row, .section-heading { align-items: center; justify-content: space-between; }
+	.page-title { color: #ffffff; font-size: 24px; font-weight: 700; }
+	.page-subtitle { color: #9fb0bf; font-size: 12px; margin-top: 4px; }
+	.adapter-dot { width: 12px; height: 12px; border-radius: 6px; }
+	.dot-online { background-color: #35c26b; }
+	.dot-offline { background-color: #e45b5b; }
+	.status-grid { margin-top: 18px; }
+	.status-item { width: 25%; }
+	.status-wide { width: 50%; }
+	.status-label { color: #8394a3; font-size: 11px; }
+	.status-value { color: #f7fafc; font-size: 14px; margin-top: 4px; }
+	.status-ellipsis { text-overflow: ellipsis; }
+	.quick-actions { margin-top: 16px; }
+	.action { height: 34px; line-height: 34px; margin: 0 8px 0 0; padding: 0 14px; border-radius: 5px; border-width: 1px; border-color: #c9d1d8; background-color: #ffffff; color: #263442; font-size: 13px; display: flex; flex-direction: row; align-items: center; justify-content: center; }
+	.primary-action { background-color: #1677ff; border-color: #1677ff; color: #ffffff; }
+	.danger-action { background-color: #313e49; border-color: #566574; color: #ffffff; }
+	.control-disabled { opacity: 0.45; }
+	.action-label { color: #263442; font-size: 13px; }
+	.primary-action-label { color: #ffffff; font-size: 13px; }
+	.danger-action-label { color: #ffffff; font-size: 13px; }
+	.flex-action { flex: 1; margin-right: 8px; }
+	.button-row { margin-top: 10px; }
+	.tabs { height: 48px; background-color: #ffffff; border-bottom-width: 1px; border-bottom-color: #dce2e7; }
+	.tab { width: 25%; align-items: center; justify-content: center; border-bottom-width: 3px; border-bottom-color: transparent; }
+	.tab-active { border-bottom-color: #1677ff; }
+	.tab-text { color: #64717d; font-size: 14px; }
+	.tab-text-active { color: #1677ff; font-weight: 600; }
+	.content { flex: 1; }
+	.panel { padding: 18px 16px; }
+	.section-title { color: #1b2733; font-size: 20px; font-weight: 700; }
+	.section-meta { color: #77838e; font-size: 12px; margin-top: 4px; }
+	.context-block, .operation-block, .mtu-block, .test-block, .contract-note { margin-top: 16px; padding: 14px; border-radius: 6px; background-color: #ffffff; border-width: 1px; border-color: #dce2e7; }
+	.field-label, .list-label, .context-label { color: #46535f; font-size: 12px; font-weight: 600; margin-bottom: 7px; }
+	.input { height: 40px; padding: 0 10px; border-width: 1px; border-color: #cdd5dc; border-radius: 4px; background-color: #ffffff; color: #17232e; font-size: 14px; }
+	.empty-state { padding: 48px 20px; align-items: center; }
+	.empty-title { color: #46535f; font-size: 16px; font-weight: 600; }
+	.empty-text { color: #7a8792; font-size: 12px; line-height: 18px; margin-top: 6px; }
+	.mono { font-family: monospace; }
+	.secondary-text { color: #77838e; font-size: 11px; margin-top: 4px; }
+	.listen-button, .unlisten-button { height: 32px; line-height: 32px; padding: 0 12px; margin: 0; border-radius: 4px; font-size: 12px; display: flex; flex-direction: row; align-items: center; justify-content: center; }
+	.listen-button { background-color: #1677ff; color: #ffffff; }
+	.unlisten-button { background-color: #fff0f0; color: #c83737; border-width: 1px; border-color: #efb7b7; }
+	.listen-label { color: #ffffff; font-size: 12px; }
+	.unlisten-label { color: #c83737; font-size: 12px; }
+	.rssi-text { color: #1677ff; font-size: 13px; font-weight: 600; }
+	.context-value { color: #263442; font-size: 12px; line-height: 18px; }
+	.list-label { margin-top: 18px; font-size: 13px; }
+	.empty-inline { padding: 12px 0; }
+	.uuid-row { min-height: 58px; padding: 10px 12px; align-items: center; border-bottom-width: 1px; border-bottom-color: #dce2e7; background-color: #ffffff; }
+	.uuid-selected { background-color: #edf5ff; border-left-width: 3px; border-left-color: #1677ff; }
+	.uuid-copy { flex: 1; }
+	.uuid-text { color: #243441; font-size: 12px; }
+	.row-arrow { color: #88949e; font-size: 26px; }
+	.spaced-label { margin-top: 24px; }
+	.characteristic-row { min-height: 70px; }
+	.property-row { margin-top: 7px; flex-wrap: wrap; }
+	.property { padding: 2px 5px; margin-right: 5px; border-radius: 3px; font-size: 9px; }
+	.property-read { background-color: #e8f1ff; color: #155fc0; }
+	.property-write { background-color: #fff0df; color: #9b5700; }
+	.property-notify { background-color: #e3f6e9; color: #167443; }
+	.segmented { height: 36px; margin-top: 10px; border-width: 1px; border-color: #bdc7d0; border-radius: 4px; }
+	.segment { flex: 1; align-items: center; justify-content: center; }
+	.segment-active { background-color: #263442; }
+	.segment-text { color: #5f6d79; font-size: 12px; }
+	.segment-text-active { color: #ffffff; }
+	.mtu-value { flex: 1; }
+	.inline-action { margin-right: 6px; }
+	.hint { color: #7a8792; font-size: 11px; line-height: 17px; margin-top: 10px; }
+	.event-row { min-height: 92px; margin-top: 10px; padding: 14px; flex-direction: column; align-items: stretch; background-color: #ffffff; border-bottom-width: 1px; border-bottom-color: #dce2e7; }
+	.event-info { width: 100%; }
+	.event-actions { width: 100%; margin-top: 8px; }
+	.compact-row { margin-top: 4px; }
+	.event-button { flex: 1; margin-right: 4px; padding: 0 5px; }
+	.event-name { color: #1c2935; font-size: 15px; font-weight: 600; }
+	.event-api { color: #52616e; font-size: 11px; margin-top: 5px; }
+	.event-count { color: #87939d; font-size: 11px; margin-top: 5px; }
+	.clear-listeners { margin: 16px 0 0; border-radius: 4px; background-color: #ffffff; border-width: 1px; border-color: #d44b4b; color: #bd3030; font-size: 13px; display: flex; flex-direction: row; align-items: center; justify-content: center; }
+	.clear-listeners-label { color: #bd3030; font-size: 13px; }
+	.contract-note { background-color: #fff9e8; border-color: #e8d28c; }
+	.contract-title { color: #694f00; font-size: 13px; font-weight: 700; }
+	.contract-text { color: #695e3c; font-size: 12px; line-height: 19px; margin-top: 6px; }
+	.test-row { display: flex; flex-direction: row; min-height: 52px; align-items: center; border-bottom-width: 1px; border-bottom-color: #e1e6ea; }
+	.test-info { flex: 1; }
+	.test-name { color: #253440; font-size: 13px; font-weight: 600; }
+	.test-detail { color: #78858f; font-size: 10px; margin-top: 4px; }
+	.test-status { width: 64px; text-align: right; color: #87939d; font-size: 11px; font-weight: 700; }
+	.test-pass { color: #168447; }
+	.test-fail { color: #c83737; }
+	.test-running { color: #9b5700; }
+	.text-button { margin: 0; padding: 0 10px; background-color: transparent; color: #1677ff; font-size: 12px; display: flex; flex-direction: row; align-items: center; justify-content: center; }
+	.text-button-label { color: #1677ff; font-size: 12px; }
+	.log-row { padding: 12px 0; border-bottom-width: 1px; border-bottom-color: #dce2e7; }
+	.log-top { align-items: center; }
+	.log-sequence { width: 38px; color: #8b969f; font-size: 9px; }
+	.log-kind { width: 52px; font-size: 9px; font-weight: 700; }
+	.kind-success { color: #168447; }
+	.kind-fail { color: #c83737; }
+	.kind-event { color: #9b5700; }
+	.log-api { flex: 1; color: #263442; font-size: 11px; }
+	.log-time { color: #8b969f; font-size: 10px; }
+	.log-detail { color: #52616e; font-size: 11px; line-height: 17px; margin-top: 6px; }
+	.bottom-space { height: 28px; }
 </style>
