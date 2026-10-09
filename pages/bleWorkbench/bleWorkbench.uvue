@@ -1,34 +1,42 @@
 <template>
 	<view class="page">
-		<view class="hero">
-	<view class="hero-copy">
-	<text class="eyebrow">UNI-BLUETOOTH / REAL API TEST</text>
-	<text class="title">多设备全链路测试</text>
-	<text class="subtitle">真实 Native API · 扫描 / 连接 / GATT</text>
-	</view>
-	<view class="coverage">
-	<text class="coverage-real">REAL</text>
-	<text class="coverage-api">API</text>
-	</view>
-	</view>
-		<view class="summary">
-	<view class="summary-item">
-	<text class="summary-label">适配器</text>
-	<text class="summary-value">{{ adapterAvailable ? '可用' : adapterState }}</text>
-	</view>
-	<view class="summary-item">
-	<text class="summary-label">扫描</text>
-	<text class="summary-value">{{ discovering ? '进行中' : '已停止' }}</text>
-	</view>
-	<view class="summary-item summary-item-last">
-	<text class="summary-label">连接</text>
-	<text class="summary-value">{{ connectedCount }} 台</text>
-	</view>
-	</view>
+		<view class="status-band">
+			<view class="title-row">
+				<view>
+					<text class="page-title">BLE 调试台</text>
+					<text class="page-subtitle">多设备全链路测试</text>
+				</view>
+				<view class="adapter-dot" :class="adapterOpened && adapterAvailable ? 'dot-online' : 'dot-offline'"></view>
+			</view>
+			<view class="status-grid">
+				<view class="status-item">
+					<text class="status-label">适配器</text>
+					<text class="status-value">{{ adapterOpened ? (adapterAvailable ? '可用' : adapterState) : '未初始化' }}</text>
+				</view>
+				<view class="status-item">
+					<text class="status-label">扫描</text>
+					<text class="status-value">{{ discovering ? '进行中' : '已停止' }}</text>
+				</view>
+				<view class="status-item">
+					<text class="status-label">连接</text>
+					<text class="status-value">{{ connectedCount }} 台</text>
+				</view>
+			</view>
+			<view class="adapter-actions">
+				<view class="adapter-action adapter-action-primary" :class="adapterOpenDisabled ? 'adapter-action-disabled' : ''" @click="openAdapter">
+					<text class="adapter-action-primary-text">{{ adapterOperation == 'open' ? '初始化中' : (adapterOpened ? '已初始化' : '初始化') }}</text>
+				</view>
+				<view class="adapter-action" :class="adapterQueryDisabled ? 'adapter-action-disabled' : ''" @click="queryAdapterState">
+					<text class="adapter-action-text">{{ adapterOperation == 'query' ? '查询中' : '查询状态' }}</text>
+				</view>
+				<view class="adapter-action adapter-action-release adapter-action-last" :class="adapterReleaseDisabled ? 'adapter-action-disabled' : ''" @click="releaseAdapter">
+					<text class="adapter-action-release-text">{{ adapterOperation == 'close' ? '释放中' : '释放' }}</text>
+				</view>
+			</view>
+		</view>
 		<view class="steps">
 	<view v-for="(step, index) in steps" :key="step" class="step" :class="activeStep == index ? 'step-active' : ''" @click="activeStep = index">
-	<text class="step-index" :class="activeStep == index ? 'step-index-active' : ''">{{ index + 1 }}</text>
-	<text class="step-label">{{ step }}</text>
+	<text class="step-label" :class="activeStep == index ? 'step-label-active' : ''">{{ step }}</text>
 	</view>
 	</view>
 		<scroll-view class="content" direction="vertical" :show-scrollbar="true">
@@ -45,6 +53,7 @@
 				:scan-interval-text="scanIntervalText"
 				:allow-duplicates="allowDuplicates"
 				:ignore-unknown-devices="ignoreUnknown"
+				:filter-connectable-devices="filterConnectable"
 				:scan-pending="scanPending"
 				:connection-pending="connectionPending"
 				:query-pending="queryPending"
@@ -53,6 +62,7 @@
 				@scan-interval-change="scanIntervalText = $event"
 				@duplicate-change="allowDuplicates = $event"
 				@ignore-unknown-change="ignoreUnknown = $event"
+				@filter-connectable-change="filterConnectable = $event"
 				@start-discovery="startDiscovery"
 				@stop-discovery="stopDiscovery"
 				@get-cached-devices="getCachedDevices"
@@ -295,6 +305,7 @@
 	const adapterAvailable = ref(false)
 	const adapterOpened = ref(false)
 	const adapterState = ref('未初始化')
+	const adapterOperation = ref('')
 	const discovering = ref(false)
 	const discoveryElapsed = ref('')
 	const deviceQuery = ref('')
@@ -302,7 +313,8 @@
 	const scanIntervalText = ref('0')
 	const connectedServicesText = ref('')
 	const allowDuplicates = ref(true)
-	const ignoreUnknown = ref(false)
+	const ignoreUnknown = ref(true)
+	const filterConnectable = ref(true)
 	const devices = ref([] as TestDevice[])
 	const connectedIds = ref([] as string[])
 	const selectedDeviceId = ref('')
@@ -386,6 +398,10 @@
 	const runningTasks = computed(() : number => taskCount('RUNNING'))
 	const passedTasks = computed(() : number => taskCount('PASS'))
 	const failedTasks = computed(() : number => taskCount('FAIL'))
+	const adapterPending = computed(() : boolean => adapterOperation.value.length > 0)
+	const adapterOpenDisabled = computed(() : boolean => adapterPending.value || adapterOpened.value)
+	const adapterQueryDisabled = computed(() : boolean => adapterPending.value || !adapterOpened.value)
+	const adapterReleaseDisabled = computed(() : boolean => adapterPending.value || !adapterOpened.value || scanPending.value || queryPending.value || busyDevice.value.length > 0 || gattBusy.value || ioBusy.value || notifyBusy.value || runningTasks.value > 0)
 	const failedLogCount = computed(() : number => logs.value.filter((log : TestLog) : boolean => log.kind == 'fail').length)
 	const visibleLogDevices = computed(() : LogDeviceContext[] => {
 		const result = logDevices.value.filter((device : LogDeviceContext) : boolean => {
@@ -755,6 +771,78 @@
 		else clearCurrentDevice()
 	}
 
+	function finishAdapterOperation(operation : string) {
+		if (adapterOperation.value == operation) adapterOperation.value = ''
+	}
+
+	function openAdapter() {
+		if (adapterOpenDisabled.value) return
+		adapterOperation.value = 'open'
+		uni.openBluetoothAdapter({
+			success: (res) => {
+				adapterOpened.value = true
+				adapterAvailable.value = true
+				adapterState.value = '可用'
+				addGlobalLog('success', 'openBluetoothAdapter', res.errMsg)
+			},
+			fail: (error) => {
+				adapterOpened.value = false
+				adapterAvailable.value = false
+				adapterState.value = '不可用'
+				addGlobalLog('fail', 'openBluetoothAdapter', errorText(error))
+			},
+			complete: (_) => finishAdapterOperation('open')
+		})
+	}
+
+	function queryAdapterState() {
+		if (adapterQueryDisabled.value) return
+		adapterOperation.value = 'query'
+		uni.getBluetoothAdapterState({
+			success: (res) => {
+				adapterOpened.value = true
+				adapterAvailable.value = res.available
+				adapterState.value = res.available ? '可用' : '不可用'
+				discovering.value = res.discovering
+				addGlobalLog('success', 'getBluetoothAdapterState', 'available=' + res.available.toString() + ' discovering=' + res.discovering.toString())
+			},
+			fail: (error) => addGlobalLog('fail', 'getBluetoothAdapterState', errorText(error)),
+			complete: (_) => finishAdapterOperation('query')
+		})
+	}
+
+	function resetAfterAdapterClose() {
+		connectedIds.value.forEach((deviceId : string) => updateLogDeviceState(deviceId, 'disconnected'))
+		activeStep.value = 0
+		adapterOpened.value = false
+		adapterAvailable.value = false
+		adapterState.value = '未初始化'
+		discovering.value = false
+		discoveryElapsed.value = ''
+		scanPending.value = false
+		queryPending.value = false
+		busyDevice.value = ''
+		ioBusy.value = false
+		notifyBusy.value = false
+		connectedIds.value = [] as string[]
+		devices.value = [] as TestDevice[]
+		tasks.value = [] as DeviceTask[]
+		clearCurrentDevice()
+	}
+
+	function releaseAdapter() {
+		if (adapterReleaseDisabled.value) return
+		adapterOperation.value = 'close'
+		uni.closeBluetoothAdapter({
+			success: (res) => {
+				resetAfterAdapterClose()
+				addGlobalLog('success', 'closeBluetoothAdapter', res.errMsg)
+			},
+			fail: (error) => addGlobalLog('fail', 'closeBluetoothAdapter', errorText(error)),
+			complete: (_) => finishAdapterOperation('close')
+		})
+	}
+
 	function loadServices() {
 		if (selectedDeviceId.value == '' || gattBusy.value) return
 		const requestDeviceId = selectedDeviceId.value
@@ -1118,12 +1206,12 @@
 	const mtuCallbackA = (result : { deviceId : string, mtu : number }) => handleMTUA(result)
 	const mtuCallbackB = (result : { deviceId : string, mtu : number }) => handleMTUB(result)
 	function onPageLoad() {
-		uni.openBluetoothAdapter({ success: (_) => { adapterOpened.value = true; adapterAvailable.value = true; adapterState.value = '可用'; addGlobalLog('success', 'openBluetoothAdapter', 'ok') }, fail: (error) => { adapterOpened.value = false; adapterAvailable.value = false; adapterState.value = '不可用'; addGlobalLog('fail', 'openBluetoothAdapter', errorText(error)) } })
 		eventRows.value.forEach((row : EventRow) => {
 			if (!row.supported) return
 			subscribeEvent(row, 'A')
 			if (row.key != 'mtu') subscribeEvent(row, 'B')
 		})
+		openAdapter()
 	}
 	function onPageUnload() { if (discovering.value) uni.stopBluetoothDevicesDiscovery({}); clearListenersInternal(false); connectedIds.value.forEach((deviceId : string) => uni.closeBLEConnection({ deviceId: deviceId })) }
 	onLoad(onPageLoad)
@@ -1132,24 +1220,31 @@
 
 <style>
 	.page { flex: 1; background-color: #f3f6f8; color: #162734; }
-	.hero { padding: 18px 18px 14px; background-color: #142633; display: flex; flex-direction: row; justify-content: space-between; align-items: flex-start; color: #fff; }
-	.hero-copy { flex: 1; }
-	.eyebrow { color: #8aa5b3; font-size: 9px; }
-	.title { margin-top: 7px; color: #ffffff; font-size: 23px; font-weight: 600; }
-	.subtitle { margin-top: 4px; color: #b3c5cc; font-size: 10px; }
-	.coverage { width: 54px; padding: 6px 4px; border: 1px solid #5f7380; border-radius: 6px; text-align: center; }
-	.coverage-real { color: #ffffff; font-size: 12px; }
-	.coverage-api { margin-top: 3px; color: #b3c5cc; font-size: 8px; }
-	.summary { display: flex; flex-direction: row; padding: 10px 18px; background-color: #142633; color: #9eb1bb; }
-	.summary-item { flex: 1; }
-	.summary-label { color: #9eb1bb; font-size: 9px; }
-	.summary-value { margin-top: 3px; color: #fff; font-size: 12px !important; font-weight: 600; }
-	.steps { display: flex; flex-direction: row; height: 42px; background-color: #fff; border-bottom: 1px solid #dbe4e8; }
-	.step { flex: 1; display: flex; flex-direction: row; align-items: center; justify-content: center; color: #6f808a; font-size: 10px; }
-	.step-label { margin-left: 4px; }
-	.step-index { width: 15px; height: 15px; border: 1px solid #d4dfe4; border-radius: 50%; text-align: center; line-height: 15px; }
-	.step-active { color: #1479b8; }
-	.step-index-active { border-color: #1479b8; background-color: #1479b8; color: #fff; }
+	.status-band { padding: 20px 18px 16px; background-color: #18212b; }
+	.title-row, .status-grid { display: flex; flex-direction: row; }
+	.title-row { align-items: center; justify-content: space-between; }
+	.page-title { color: #ffffff; font-size: 24px; font-weight: 700; }
+	.page-subtitle { margin-top: 4px; color: #9fb0bf; font-size: 12px; }
+	.adapter-dot { width: 12px; height: 12px; border-radius: 6px; }
+	.dot-online { background-color: #35c26b; }
+	.dot-offline { background-color: #e45b5b; }
+	.status-grid { margin-top: 18px; }
+	.status-item { flex: 1; }
+	.status-label { color: #8394a3; font-size: 11px; }
+	.status-value { margin-top: 4px; color: #f7fafc; font-size: 14px; }
+	.adapter-actions { display: flex; flex-direction: row; margin-top: 16px; }
+	.adapter-action { display: flex; flex: 1; flex-direction: row; align-items: center; justify-content: center; height: 34px; margin-right: 8px; border-width: 1px; border-color: #c9d1d8; border-radius: 5px; background-color: #ffffff; }
+	.adapter-action-primary { border-color: #1677ff; background-color: #1677ff; }
+	.adapter-action-release { border-color: #566574; background-color: #313e49; }
+	.adapter-action-last { margin-right: 0; }
+	.adapter-action-disabled { opacity: 0.45; }
+	.adapter-action-text { color: #263442; font-size: 13px; }
+	.adapter-action-primary-text, .adapter-action-release-text { color: #ffffff; font-size: 13px; }
+	.steps { display: flex; flex-direction: row; height: 48px; background-color: #ffffff; border-bottom-width: 1px; border-bottom-color: #dce2e7; }
+	.step { flex: 1; display: flex; flex-direction: row; align-items: center; justify-content: center; border-bottom-width: 3px; border-bottom-color: transparent; }
+	.step-active { border-bottom-color: #1677ff; }
+	.step-label { color: #64717d; font-size: 14px; }
+	.step-label-active { color: #1677ff; font-weight: 600; }
 	.content { flex: 1; }
 	.panel { padding: 15px 10px 24px; }
 	.panel-head { display: flex; flex-direction: row; align-items: flex-start; justify-content: space-between; }
