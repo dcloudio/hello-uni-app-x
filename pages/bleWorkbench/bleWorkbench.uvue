@@ -138,7 +138,11 @@
 
 				<view class="console gatt-console write-console">
 					<view class="console-head"><view><text class="console-caption">写入目标</text><text class="console-title">{{ shortUUID(selectedServiceId) }} / {{ shortUUID(selectedCharacteristicId) }}</text></view><text class="write-mode-tag">{{ writeMode == 'write' ? 'WRITE' : 'WRITE NR' }}</text></view>
-					<textarea class="write-input gatt-write-input" v-model="writeHex" placeholder="01 02 03 A0 FF"></textarea>
+					<view class="segmented write-format-selector"><text class="segment-option" :class="writePayloadMode == 'hex' ? 'segment-selected' : ''" @click="writePayloadMode = 'hex'">HEX</text><text class="segment-option" :class="writePayloadMode == 'utf8' ? 'segment-selected' : ''" @click="writePayloadMode = 'utf8'">UTF-8</text></view>
+					<textarea v-if="writePayloadMode == 'hex'" class="write-input gatt-write-input" v-model="writeHex" placeholder="01 02 03 A0 FF"></textarea>
+					<textarea v-else class="write-input gatt-write-input write-text-input" v-model="writeUtf8" placeholder="输入 UTF-8 文本"></textarea>
+					<text class="write-preview-label">待发送 · {{ writePayloadSummary }}</text>
+					<text class="write-preview-hex">{{ writePayloadHexPreview }}</text>
 					<text class="payload-note">{{ mtuText }}</text>
 					<view class="write-footer">
 						<view class="segmented"><text class="segment-option" :class="writeMode == 'write' ? 'segment-selected' : ''" @click="selectWriteMode('write')">有回复</text><text class="segment-option" :class="writeMode == 'writeNoResponse' ? 'segment-selected' : ''" @click="selectWriteMode('writeNoResponse')">无回复</text></view>
@@ -295,7 +299,8 @@
 	type LogFilterMode = 'all' | 'device' | 'fail'
 	type TestLog = { id : number, timestamp : number, time : string, kind : LogKind, scope : LogScope, api : string, detail : string, deviceId : string, deviceName : string, serviceId : string, characteristicId : string, attemptNo : number }
 	type LogDeviceContext = { deviceId : string, name : string, state : string, attemptNo : number, lastActivity : number }
-	type TaskItem = { id : string, kind : string, serviceId : string, characteristicId : string, label : string, payload : string, detail : string, status : string }
+	type WritePayloadMode = 'hex' | 'utf8'
+	type TaskItem = { id : string, kind : string, serviceId : string, characteristicId : string, label : string, payload : string, payloadEncoding : WritePayloadMode, detail : string, status : string }
 	type DeviceTask = { id : string, deviceId : string, deviceName : string, items : TaskItem[] }
 	type BufferPreview = { text : string, utf8Text : string, utf8Notice : string, byteLength : number }
 	type WriteMode = 'write' | 'writeNoResponse'
@@ -304,6 +309,7 @@
 
 	const steps = ['发现', '设备', '并发', '事件', '日志']
 	const utf8Decoder = new TextDecoder('utf-8')
+	const utf8Encoder = new TextEncoder()
 	const activeStep = ref(0)
 	const adapterAvailable = ref(false)
 	const adapterOpened = ref(false)
@@ -331,6 +337,8 @@
 	const currentMTU = ref(0)
 	const notifying = ref(false)
 	const writeHex = ref('01 02 03 A0 FF')
+	const writeUtf8 = ref('你好')
+	const writePayloadMode = ref('hex' as WritePayloadMode)
 	const writeMode = ref('writeNoResponse' as WriteMode)
 	const valueDisplayMode = ref('hex' as ValueDisplayMode)
 	const lastValueHex = ref('--')
@@ -402,6 +410,15 @@
 	const canRead = computed(() : boolean => selectedCharacteristic.value != null && selectedCharacteristic.value!.properties.indexOf('READ') >= 0)
 	const canWrite = computed(() : boolean => selectedCharacteristic.value != null && (selectedCharacteristic.value!.properties.indexOf('WRITE') >= 0 || selectedCharacteristic.value!.properties.indexOf('WRITE NR') >= 0))
 	const canNotify = computed(() : boolean => selectedCharacteristic.value != null && (selectedCharacteristic.value!.properties.indexOf('NOTIFY') >= 0 || selectedCharacteristic.value!.properties.indexOf('INDICATE') >= 0))
+	const writePayloadSummary = computed(() : string => {
+		const buffer = encodeWritePayload(currentWritePayload(), writePayloadMode.value)
+		if (buffer == null) return writePayloadMode.value == 'hex' ? 'HEX 格式无效' : 'UTF-8 内容为空'
+		return buffer.byteLength.toString() + ' bytes · ' + writePayloadModeLabel(writePayloadMode.value)
+	})
+	const writePayloadHexPreview = computed(() : string => {
+		const buffer = encodeWritePayload(currentWritePayload(), writePayloadMode.value)
+		return buffer == null ? '--' : bufferHex(buffer)
+	})
 	const runningTasks = computed(() : number => taskCount('RUNNING'))
 	const passedTasks = computed(() : number => taskCount('PASS'))
 	const failedTasks = computed(() : number => taskCount('FAIL'))
@@ -969,6 +986,16 @@
 		valueDisplayMode.value = mode
 	}
 	function hexBuffer(source : string) : ArrayBuffer | null { const compact = source.replace(/[\s:-]/g, ''); if (compact.length == 0 || compact.length % 2 != 0 || !/^[0-9a-fA-F]+$/.test(compact)) return null; const result = new Uint8Array(compact.length / 2); for (let index = 0; index < result.length; index++) result[index] = parseInt(compact.substring(index * 2, index * 2 + 2), 16); return result.buffer }
+	function currentWritePayload() : string { return writePayloadMode.value == 'hex' ? writeHex.value : writeUtf8.value }
+	function writePayloadModeLabel(mode : WritePayloadMode) : string { return mode == 'hex' ? 'HEX' : 'UTF-8' }
+	function encodeWritePayload(source : string, mode : WritePayloadMode) : ArrayBuffer | null {
+		if (mode == 'hex') return hexBuffer(source)
+		if (source.length == 0) return null
+		return utf8Encoder.encode(source).buffer
+	}
+	function writePayloadDetail(buffer : ArrayBuffer, mode : WritePayloadMode) : string {
+		return 'format=' + writePayloadModeLabel(mode) + ' · bytes=' + buffer.byteLength.toString() + ' · hex=' + bufferHex(buffer)
+	}
 	function bytesHex(bytes : Uint8Array) : string {
 		let result = ''
 		for (let index = 0; index < bytes.length; index++) {
@@ -1049,10 +1076,12 @@
 		})
 	}
 	function writeValue() {
-		const buffer = hexBuffer(writeHex.value)
+		const requestPayloadMode = writePayloadMode.value
+		const buffer = encodeWritePayload(currentWritePayload(), requestPayloadMode)
 		if (buffer == null) {
-			if (selectedDeviceId.value.length > 0) addDeviceLog('fail', 'writeBLECharacteristicValue', 'invalid HEX', selectedDeviceId.value, selectedServiceId.value, selectedCharacteristicId.value)
-			else addGlobalLog('fail', 'writeBLECharacteristicValue', 'invalid HEX')
+			const reason = requestPayloadMode == 'hex' ? 'invalid HEX' : 'empty UTF-8 text'
+			if (selectedDeviceId.value.length > 0) addDeviceLog('fail', 'writeBLECharacteristicValue', reason, selectedDeviceId.value, selectedServiceId.value, selectedCharacteristicId.value)
+			else addGlobalLog('fail', 'writeBLECharacteristicValue', reason)
 			return
 		}
 		if (!canWrite.value || selectedDeviceId.value == '' || ioBusy.value) return
@@ -1060,15 +1089,18 @@
 		const requestGeneration = gattGeneration.value
 		const requestServiceId = selectedServiceId.value
 		const requestCharacteristicId = selectedCharacteristicId.value
+		const requestWriteMode = writeMode.value
+		const payloadDetail = writePayloadDetail(buffer!, requestPayloadMode)
+		console.log('[bleWorkbench][IO][WRITE] request device=' + requestDeviceId + ' service=' + requestServiceId + ' characteristic=' + requestCharacteristicId + ' writeType=' + requestWriteMode + ' ' + payloadDetail)
 		ioBusy.value = true
 		uni.writeBLECharacteristicValue({
 			deviceId: requestDeviceId,
 			serviceId: requestServiceId,
 			characteristicId: requestCharacteristicId,
 			value: buffer!,
-			writeType: writeMode.value,
-			success: (res) => addDeviceLog('success', 'writeBLECharacteristicValue', res.errMsg + ' · submitted ' + buffer!.byteLength.toString() + ' bytes', requestDeviceId, requestServiceId, requestCharacteristicId),
-			fail: (error) => addDeviceLog('fail', 'writeBLECharacteristicValue', errorText(error), requestDeviceId, requestServiceId, requestCharacteristicId),
+			writeType: requestWriteMode,
+			success: (res) => addDeviceLog('success', 'writeBLECharacteristicValue', res.errMsg + ' · submitted · ' + payloadDetail, requestDeviceId, requestServiceId, requestCharacteristicId),
+			fail: (error) => addDeviceLog('fail', 'writeBLECharacteristicValue', errorText(error) + ' · ' + payloadDetail, requestDeviceId, requestServiceId, requestCharacteristicId),
 			complete: (_) => {
 				if (selectedDeviceId.value == requestDeviceId && gattGeneration.value == requestGeneration) ioBusy.value = false
 			}
@@ -1107,7 +1139,18 @@
 		})
 	}
 	function taskCount(status : string) : number { let count = 0; tasks.value.forEach((task : DeviceTask) => task.items.forEach((item : TaskItem) => { if (item.status == status) count++ })); return count }
-	function addCurrentTask() { if (selectedDeviceId.value == '' || selectedCharacteristicId.value == '' || selectedServiceId.value == '') return; const device = devices.value.find((item : TestDevice) => item.deviceId == selectedDeviceId.value); const task = tasks.value.find((item : DeviceTask) => item.deviceId == selectedDeviceId.value); const item = { id: selectedCharacteristicId.value + '-' + Date.now().toString(), kind: canNotify.value ? 'notify' : canWrite.value ? 'write' : 'read', serviceId: selectedServiceId.value, characteristicId: selectedCharacteristicId.value, label: selectedCharacteristicName.value, payload: writeHex.value, detail: '等待执行', status: 'IDLE' } as TaskItem; if (task != null) { task!.items.push(item) } else { tasks.value.push({ id: selectedDeviceId.value, deviceId: selectedDeviceId.value, deviceName: device == null ? selectedDeviceId.value : deviceTitle(device!), items: [item] }) } }
+	function addCurrentTask() {
+		if (selectedDeviceId.value == '' || selectedCharacteristicId.value == '' || selectedServiceId.value == '') return
+		const device = devices.value.find((item : TestDevice) => item.deviceId == selectedDeviceId.value)
+		const task = tasks.value.find((item : DeviceTask) => item.deviceId == selectedDeviceId.value)
+		let taskKind = 'read'
+		if (canNotify.value) taskKind = 'notify'
+		else if (canWrite.value) taskKind = 'write'
+		const taskDetail = taskKind == 'write' ? '等待执行 · ' + writePayloadModeLabel(writePayloadMode.value) : '等待执行'
+		const item = { id: selectedCharacteristicId.value + '-' + Date.now().toString(), kind: taskKind, serviceId: selectedServiceId.value, characteristicId: selectedCharacteristicId.value, label: selectedCharacteristicName.value, payload: currentWritePayload(), payloadEncoding: writePayloadMode.value, detail: taskDetail, status: 'IDLE' } as TaskItem
+		if (task != null) task!.items.push(item)
+		else tasks.value.push({ id: selectedDeviceId.value, deviceId: selectedDeviceId.value, deviceName: device == null ? selectedDeviceId.value : deviceTitle(device!), items: [item] })
+	}
 	function removeTask(id : string) { tasks.value = tasks.value.filter((task : DeviceTask) => task.id != id) }
 	function runAllReads() { tasks.value.forEach((task : DeviceTask) => task.items.forEach((item : TaskItem) => executeTaskItem(task, item))) }
 	function executeTaskItem(task : DeviceTask, item : TaskItem) {
@@ -1150,10 +1193,10 @@
 			})
 			return
 		}
-		const payload = hexBuffer(item.payload)
+		const payload = encodeWritePayload(item.payload, item.payloadEncoding)
 		if (payload == null) {
 			item.status = 'FAIL'
-			item.detail = 'invalid HEX'
+			item.detail = item.payloadEncoding == 'hex' ? 'invalid HEX' : 'empty UTF-8 text'
 			addDeviceLog('fail', 'parallel.write', item.detail, task.deviceId, item.serviceId, item.characteristicId)
 			return
 		}
@@ -1165,12 +1208,12 @@
 			writeType: 'writeNoResponse',
 			success: (_) => {
 				item.status = 'PASS'
-				item.detail = 'submitted ' + payload.byteLength.toString() + ' bytes'
+				item.detail = 'submitted · ' + writePayloadDetail(payload, item.payloadEncoding)
 				addDeviceLog('success', 'parallel.write', item.detail, task.deviceId, item.serviceId, item.characteristicId)
 			},
 			fail: (error) => {
 				item.status = 'FAIL'
-				item.detail = errorText(error)
+				item.detail = errorText(error) + ' · ' + writePayloadDetail(payload, item.payloadEncoding)
 				addDeviceLog('fail', 'parallel.write', item.detail, task.deviceId, item.serviceId, item.characteristicId)
 			}
 		})
@@ -1402,6 +1445,10 @@
 	.action-row { margin-top: 8px; }
 	.action-button { flex: 1; }
 	.write-input { width: 100%; min-height: 62px; margin-top: 8px; padding: 8px; border: 1px solid #cbd8de; border-radius: 5px; background-color: #f8fafb; font-family: monospace; font-size: 10px; }
+	.write-format-selector { margin-top: 7px; }
+	.write-text-input { font-family: sans-serif; }
+	.write-preview-label { margin-top: 8px; color: #71838c; font-size: 8px; }
+	.write-preview-hex { margin-top: 4px; color: #2875d6; font-family: monospace; font-size: 9px; }
 	.write-footer { margin-top: 7px; align-items: flex-end; }
 	.segmented { display: flex; flex-direction: row; flex: 1; padding: 3px; border-radius: 5px; background-color: #e8eef1; }
 	.segment-option { flex: 1; padding: 7px 4px; color: #71838c; font-size: 9px; text-align: center; }
