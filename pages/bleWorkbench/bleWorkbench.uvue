@@ -98,9 +98,9 @@
 				<view class="panel-head gatt-head">
 					<view>
 						<text class="panel-title gatt-title">GATT 工作台</text>
-						<text class="rssi-line">{{ currentRSSI == 0 ? '--' : currentRSSI.toString() }} dBm · {{ services.length }} 服务 / {{ characteristicCount }} 特征</text>
+						<text class="rssi-line">{{ currentRSSI == 0 ? '--' : currentRSSI.toString() }} dBm · MTU {{ currentMTU == 0 ? '--' : currentMTU.toString() }} · {{ services.length }} 服务 / {{ characteristicCount }} 特征</text>
 					</view>
-					<view class="refresh-button" :class="selectedDeviceId == '' || gattBusy ? 'control-disabled' : ''" @click="loadServices"><text class="refresh-icon">↻</text><text class="refresh-label">重新发现</text></view>
+					<view class="refresh-button" :class="selectedDeviceId == '' || gattBusy ? 'control-disabled' : ''" @click="refreshGatt"><text class="refresh-icon">↻</text><text class="refresh-label">重新发现</text></view>
 				</view>
 
 				<view v-if="selectedDeviceId == ''" class="gatt-empty"><text>请先在发现页连接设备</text></view>
@@ -127,7 +127,8 @@
 						<view><text class="console-caption gatt-console-caption">{{ shortUUID(selectedServiceId) }} / {{ shortUUID(selectedCharacteristicId) }}</text><text class="console-title gatt-console-title">{{ selectedCharacteristicName }}</text></view>
 						<text class="notify-state gatt-notify-state" :class="notifying ? 'notify-on' : ''">{{ notifying ? '● Notify 中' : '通知关闭' }}</text>
 					</view>
-					<view class="value-box gatt-value-box"><text class="value-label">最近值 · {{ lastValueTime }}</text><text class="value-hex gatt-value-hex">{{ lastValueHex }}</text><text class="value-meta">{{ lastValueBytes }} bytes · {{ valueSource }}</text></view>
+					<view class="segmented value-format-selector"><text class="segment-option" :class="valueDisplayMode == 'hex' ? 'segment-selected' : ''" @click="selectValueDisplayMode('hex')">HEX</text><text class="segment-option" :class="valueDisplayMode == 'utf8' ? 'segment-selected' : ''" @click="selectValueDisplayMode('utf8')">UTF-8</text></view>
+					<view class="value-box gatt-value-box"><text class="value-label">最近值 · {{ lastValueTime }}</text><text class="value-hex gatt-value-hex">{{ lastValueDisplay }}</text><text class="value-meta">{{ lastValueMeta }}</text></view>
 					<view class="action-row">
 						<view class="small-button action-button" :class="!canRead || ioBusy ? 'control-disabled' : ''" @click="readValue"><text>{{ ioBusy ? '处理中' : '读取' }}</text></view>
 						<view class="small-button action-button notify-button" :class="!canNotify || notifyBusy ? 'control-disabled' : (notifying ? 'notify-button-on' : '')" @click="toggleNotify"><text>{{ notifying ? '关闭通知' : '开启通知' }}</text></view>
@@ -140,7 +141,7 @@
 					<textarea class="write-input gatt-write-input" v-model="writeHex" placeholder="01 02 03 A0 FF"></textarea>
 					<text class="payload-note">{{ mtuText }}</text>
 					<view class="write-footer">
-						<view class="segmented"><text class="segment-option" :class="writeMode == 'write' ? 'segment-selected' : ''" @click="writeMode = 'write'">有回复</text><text class="segment-option" :class="writeMode == 'writeNoResponse' ? 'segment-selected' : ''" @click="writeMode = 'writeNoResponse'">无回复</text></view>
+						<view class="segmented"><text class="segment-option" :class="writeMode == 'write' ? 'segment-selected' : ''" @click="selectWriteMode('write')">有回复</text><text class="segment-option" :class="writeMode == 'writeNoResponse' ? 'segment-selected' : ''" @click="selectWriteMode('writeNoResponse')">无回复</text></view>
 						<view class="small-button primary write-button" :class="!canWrite || ioBusy ? 'control-disabled' : ''" @click="writeValue"><text>写入</text></view>
 					</view>
 				</view>
@@ -296,11 +297,13 @@
 	type LogDeviceContext = { deviceId : string, name : string, state : string, attemptNo : number, lastActivity : number }
 	type TaskItem = { id : string, kind : string, serviceId : string, characteristicId : string, label : string, payload : string, detail : string, status : string }
 	type DeviceTask = { id : string, deviceId : string, deviceName : string, items : TaskItem[] }
-	type BufferPreview = { text : string, byteLength : number }
+	type BufferPreview = { text : string, utf8Text : string, utf8Notice : string, byteLength : number }
 	type WriteMode = 'write' | 'writeNoResponse'
 	type NotifyMode = 'notification' | 'indication'
+	type ValueDisplayMode = 'hex' | 'utf8'
 
 	const steps = ['发现', '设备', '并发', '事件', '日志']
+	const utf8Decoder = new TextDecoder('utf-8')
 	const activeStep = ref(0)
 	const adapterAvailable = ref(false)
 	const adapterOpened = ref(false)
@@ -325,10 +328,14 @@
 	const selectedCharacteristicName = ref('未选择特征')
 	const services = ref([] as TestService[])
 	const currentRSSI = ref(0)
+	const currentMTU = ref(0)
 	const notifying = ref(false)
 	const writeHex = ref('01 02 03 A0 FF')
 	const writeMode = ref('writeNoResponse' as WriteMode)
+	const valueDisplayMode = ref('hex' as ValueDisplayMode)
 	const lastValueHex = ref('--')
+	const lastValueUtf8 = ref('--')
+	const lastValueUtf8Notice = ref('')
 	const lastValueBytes = ref(0)
 	const lastValueTime = ref('--')
 	const valueSource = ref('等待 value event')
@@ -402,6 +409,12 @@
 	const adapterOpenDisabled = computed(() : boolean => adapterPending.value || adapterOpened.value)
 	const adapterQueryDisabled = computed(() : boolean => adapterPending.value || !adapterOpened.value)
 	const adapterReleaseDisabled = computed(() : boolean => adapterPending.value || !adapterOpened.value || scanPending.value || queryPending.value || busyDevice.value.length > 0 || gattBusy.value || ioBusy.value || notifyBusy.value || runningTasks.value > 0)
+	const lastValueDisplay = computed(() : string => valueDisplayMode.value == 'utf8' ? lastValueUtf8.value : lastValueHex.value)
+	const lastValueMeta = computed(() : string => {
+		let result = lastValueBytes.value.toString() + ' bytes · ' + valueSource.value
+		if (valueDisplayMode.value == 'utf8' && lastValueUtf8Notice.value.length > 0) result += ' · ' + lastValueUtf8Notice.value
+		return result
+	})
 	const failedLogCount = computed(() : number => logs.value.filter((log : TestLog) : boolean => log.kind == 'fail').length)
 	const visibleLogDevices = computed(() : LogDeviceContext[] => {
 		const result = logDevices.value.filter((device : LogDeviceContext) : boolean => {
@@ -725,8 +738,11 @@
 		selectedCharacteristicId.value = ''
 		selectedCharacteristicName.value = '未选择特征'
 		currentRSSI.value = 0
+		currentMTU.value = 0
 		notifying.value = false
 		lastValueHex.value = '--'
+		lastValueUtf8.value = '--'
+		lastValueUtf8Notice.value = ''
 		lastValueBytes.value = 0
 		lastValueTime.value = '--'
 		valueSource.value = '等待 value event'
@@ -751,7 +767,7 @@
 		gattGeneration.value++
 		resetGattView()
 		addDeviceLog('event', 'switchCurrentDevice', 'selected', deviceId)
-		loadServices()
+		refreshGatt()
 	}
 
 	function clearCurrentDevice() {
@@ -857,14 +873,20 @@
 					selectedServiceId.value = services.value[0].uuid
 					loadCharacteristics(services.value[0].uuid, requestDeviceId, requestGeneration)
 				}
-				getRSSI()
-				addDeviceLog('success', 'getBLEDeviceServices', 'services=' + services.value.length.toString(), requestDeviceId)
+					addDeviceLog('success', 'getBLEDeviceServices', 'services=' + services.value.length.toString(), requestDeviceId)
 			},
 			fail: (error) => addDeviceLog('fail', 'getBLEDeviceServices', errorText(error), requestDeviceId),
 			complete: (_) => {
 				if (selectedDeviceId.value == requestDeviceId && gattGeneration.value == requestGeneration) gattBusy.value = false
 			}
 		})
+	}
+
+	function refreshGatt() {
+		if (selectedDeviceId.value == '' || gattBusy.value) return
+		loadServices()
+		getRSSI()
+		getMTU()
 	}
 
 	function loadCharacteristics(serviceId : string, deviceId : string = selectedDeviceId.value, generation : number = gattGeneration.value) {
@@ -916,44 +938,111 @@
 		if (selectedDeviceId.value == '') return
 		const deviceId = selectedDeviceId.value
 		const requestWriteMode = writeMode.value
+		currentMTU.value = 0
+		mtuText.value = '正在读取最大可写长度'
 		uni.getBLEMTU({
 			deviceId: deviceId,
 			writeType: requestWriteMode,
 			success: (res) => {
-				if (selectedDeviceId.value == deviceId) mtuText.value = 'max payload ' + res.mtu.toString() + ' bytes (' + requestWriteMode + ')'
+				if (selectedDeviceId.value == deviceId && writeMode.value == requestWriteMode) {
+					currentMTU.value = res.mtu
+					mtuText.value = 'max payload ' + res.mtu.toString() + ' bytes (' + requestWriteMode + ')'
+				}
 				addDeviceLog('success', 'getBLEMTU', 'max payload=' + res.mtu.toString() + ' bytes · ' + requestWriteMode, deviceId)
 			},
-			fail: (error) => addDeviceLog('fail', 'getBLEMTU', errorText(error), deviceId)
+			fail: (error) => {
+				if (selectedDeviceId.value == deviceId && writeMode.value == requestWriteMode) {
+					currentMTU.value = 0
+					mtuText.value = 'MTU 读取失败'
+				}
+				addDeviceLog('fail', 'getBLEMTU', errorText(error), deviceId)
+			}
 		})
 	}
+
+	function selectWriteMode(mode : WriteMode) {
+		if (writeMode.value == mode) return
+		writeMode.value = mode
+		getMTU()
+	}
+	function selectValueDisplayMode(mode : ValueDisplayMode) {
+		valueDisplayMode.value = mode
+	}
 	function hexBuffer(source : string) : ArrayBuffer | null { const compact = source.replace(/[\s:-]/g, ''); if (compact.length == 0 || compact.length % 2 != 0 || !/^[0-9a-fA-F]+$/.test(compact)) return null; const result = new Uint8Array(compact.length / 2); for (let index = 0; index < result.length; index++) result[index] = parseInt(compact.substring(index * 2, index * 2 + 2), 16); return result.buffer }
+	function bytesHex(bytes : Uint8Array) : string {
+		let result = ''
+		for (let index = 0; index < bytes.length; index++) {
+			const value = bytes[index].toString(16).toUpperCase()
+			result += (value.length == 1 ? '0' + value : value) + (index + 1 == bytes.length ? '' : ' ')
+		}
+		return result.length == 0 ? '--' : result
+	}
+	function escapeUtf8ForDisplay(input : string) : string {
+		if (input.length == 0) return '空数据'
+		let result = ''
+		for (let index = 0; index < input.length; index++) {
+			const code = input.charCodeAt(index)
+			if (code == 0x09) {
+				result += '\\t'
+			} else if (code == 0x0A) {
+				result += '\\n'
+			} else if (code == 0x0D) {
+				result += '\\r'
+			} else if (code < 0x20 || (code >= 0x7F && code <= 0x9F)) {
+				let hex = code.toString(16).toUpperCase()
+				while (hex.length < 4) hex = '0' + hex
+				result += '\\u' + hex
+			} else {
+				result += input.substring(index, index + 1)
+			}
+		}
+		return result
+	}
+	function utf8Preview(buffer : ArrayBuffer) : { text : string, notice : string } {
+		try {
+			const decoded = utf8Decoder.decode(buffer)
+			const hasReplacement = decoded.indexOf('\uFFFD') >= 0
+			return {
+				text: escapeUtf8ForDisplay(decoded),
+				notice: hasReplacement ? '包含 U+FFFD 替换字符' : 'UTF-8'
+			}
+		} catch (error) {
+			return { text: 'UTF-8 解码失败', notice: 'decoder error' }
+		}
+	}
 	function bufferPreview(buffer : ArrayBuffer) : BufferPreview {
 		try {
 			const bytes = new Uint8Array(buffer)
-			let result = ''
-			for (let index = 0; index < bytes.length; index++) {
-				const value = bytes[index].toString(16).toUpperCase()
-				result += (value.length == 1 ? '0' + value : value) + (index + 1 == bytes.length ? '' : ' ')
-			}
-			return { text: result.length == 0 ? '--' : result, byteLength: bytes.length }
+			const utf8 = utf8Preview(buffer)
+			return { text: bytesHex(bytes), utf8Text: utf8.text, utf8Notice: utf8.notice, byteLength: bytes.length }
 		} catch (error) {
-			return { text: '--', byteLength: 0 }
+			return { text: '--', utf8Text: 'UTF-8 解码失败', utf8Notice: 'buffer error', byteLength: 0 }
 		}
 	}
-	function bufferHex(buffer : ArrayBuffer) : string { return bufferPreview(buffer).text }
+	function bufferHex(buffer : ArrayBuffer) : string {
+		try {
+			return bytesHex(new Uint8Array(buffer))
+		} catch (error) {
+			return '--'
+		}
+	}
 	function readValue() {
 		if (!canRead.value || selectedDeviceId.value == '' || ioBusy.value) return
 		const requestDeviceId = selectedDeviceId.value
 		const requestGeneration = gattGeneration.value
 		const requestServiceId = selectedServiceId.value
 		const requestCharacteristicId = selectedCharacteristicId.value
+		console.log('[bleWorkbench][IO][READ] request device=' + requestDeviceId + ' service=' + requestServiceId + ' characteristic=' + requestCharacteristicId + ' notifying=' + notifying.value.toString())
 		ioBusy.value = true
 		uni.readBLECharacteristicValue({
 			deviceId: requestDeviceId,
 			serviceId: requestServiceId,
 			characteristicId: requestCharacteristicId,
 			success: (res) => addDeviceLog('success', 'readBLECharacteristicValue', res.errMsg + ' · waiting value event', requestDeviceId, requestServiceId, requestCharacteristicId),
-			fail: (error) => addDeviceLog('fail', 'readBLECharacteristicValue', errorText(error), requestDeviceId, requestServiceId, requestCharacteristicId),
+			fail: (error) => {
+				console.log('[bleWorkbench][IO][READ] failure device=' + requestDeviceId + ' service=' + requestServiceId + ' characteristic=' + requestCharacteristicId + ' notifying=' + notifying.value.toString() + ' ' + errorText(error))
+				addDeviceLog('fail', 'readBLECharacteristicValue', errorText(error), requestDeviceId, requestServiceId, requestCharacteristicId)
+			},
 			complete: (_) => {
 				if (selectedDeviceId.value == requestDeviceId && gattGeneration.value == requestGeneration) ioBusy.value = false
 			}
@@ -996,6 +1085,7 @@
 		let type : NotifyMode = 'indication'
 		if (selectedCharacteristic.value!.properties.indexOf('NOTIFY') >= 0) type = 'notification'
 		const next = !notifying.value
+		console.log('[bleWorkbench][IO][NOTIFY] request device=' + requestDeviceId + ' service=' + requestServiceId + ' characteristic=' + requestCharacteristicId + ' state=' + next.toString() + ' type=' + type)
 		uni.notifyBLECharacteristicValueChange({
 			deviceId: requestDeviceId,
 			serviceId: requestServiceId,
@@ -1003,10 +1093,14 @@
 			state: next,
 			type: type,
 			success: (res) => {
+				console.log('[bleWorkbench][IO][NOTIFY] success device=' + requestDeviceId + ' service=' + requestServiceId + ' characteristic=' + requestCharacteristicId + ' state=' + next.toString())
 				if (selectedDeviceId.value == requestDeviceId && gattGeneration.value == requestGeneration) notifying.value = next
 				addDeviceLog('success', 'notifyBLECharacteristicValueChange', res.errMsg + ' · state=' + next.toString(), requestDeviceId, requestServiceId, requestCharacteristicId)
 			},
-			fail: (error) => addDeviceLog('fail', 'notifyBLECharacteristicValueChange', errorText(error), requestDeviceId, requestServiceId, requestCharacteristicId),
+			fail: (error) => {
+				console.log('[bleWorkbench][IO][NOTIFY] failure device=' + requestDeviceId + ' service=' + requestServiceId + ' characteristic=' + requestCharacteristicId + ' requestedState=' + next.toString() + ' ' + errorText(error))
+				addDeviceLog('fail', 'notifyBLECharacteristicValueChange', errorText(error), requestDeviceId, requestServiceId, requestCharacteristicId)
+			},
 			complete: (_) => {
 				if (selectedDeviceId.value == requestDeviceId && gattGeneration.value == requestGeneration) notifyBusy.value = false
 			}
@@ -1191,7 +1285,20 @@
 	function handleDeviceB(result : { devices : TestDevice[] }) { bumpEvent('device', 'B') }
 	function handleConnectionA(result : { deviceId : string, connected : boolean }) { if (result.connected) { if (connectedIds.value.indexOf(result.deviceId) < 0) connectedIds.value.push(result.deviceId); updateLogDeviceState(result.deviceId, 'connected') } else { removeConnectedDevice(result.deviceId) }; bumpEvent('connection', 'A'); addDeviceLog('event', 'onBLEConnectionStateChange', 'connected=' + result.connected.toString(), result.deviceId) }
 	function handleConnectionB(result : { deviceId : string, connected : boolean }) { bumpEvent('connection', 'B') }
-	function handleValueA(result : { deviceId : string, serviceId : string, characteristicId : string, value : ArrayBuffer }) { const preview = bufferPreview(result.value); if (result.deviceId == selectedDeviceId.value && result.serviceId == selectedServiceId.value && result.characteristicId == selectedCharacteristicId.value) { lastValueHex.value = preview.text; lastValueBytes.value = preview.byteLength; lastValueTime.value = nowText(); valueSource.value = 'value event' }; bumpEvent('value', 'A'); addDeviceLog('event', 'onBLECharacteristicValueChange', preview.text, result.deviceId, result.serviceId, result.characteristicId) }
+	function handleValueA(result : { deviceId : string, serviceId : string, characteristicId : string, value : ArrayBuffer }) {
+		const preview = bufferPreview(result.value)
+		console.log('[bleWorkbench][IO][VALUE] event device=' + result.deviceId + ' service=' + result.serviceId + ' characteristic=' + result.characteristicId + ' bytes=' + preview.byteLength.toString() + ' hex=' + preview.text)
+		if (result.deviceId == selectedDeviceId.value && result.serviceId == selectedServiceId.value && result.characteristicId == selectedCharacteristicId.value) {
+			lastValueHex.value = preview.text
+			lastValueUtf8.value = preview.utf8Text
+			lastValueUtf8Notice.value = preview.utf8Notice
+			lastValueBytes.value = preview.byteLength
+			lastValueTime.value = nowText()
+			valueSource.value = 'value event'
+		}
+		bumpEvent('value', 'A')
+		addDeviceLog('event', 'onBLECharacteristicValueChange', preview.text, result.deviceId, result.serviceId, result.characteristicId)
+	}
 	function handleValueB(result : { deviceId : string, serviceId : string, characteristicId : string, value : ArrayBuffer }) { bumpEvent('value', 'B') }
 	function handleMTUA(result : { deviceId : string, mtu : number }) { bumpEvent('mtu', 'A'); addDeviceLog('event', 'onBLEMTUChange', 'mtu=' + result.mtu.toString(), result.deviceId) }
 	function handleMTUB(result : { deviceId : string, mtu : number }) { bumpEvent('mtu', 'B') }
@@ -1435,6 +1542,7 @@
 	.gatt-console-caption { font-size: 7px; }
 	.gatt-console-title { margin-top: 3px; font-size: 11px; font-weight: 600; }
 	.gatt-notify-state { font-size: 8px; }
+	.value-format-selector { margin-top: 7px; }
 	.gatt-value-box { margin-top: 7px; padding: 9px; }
 	.gatt-value-hex { margin: 7px 0; font-size: 12px; }
 	.action-button { display: flex; flex-direction: row; align-items: center; justify-content: center; height: 29px; min-height: 29px; margin-right: 5px; padding: 0 5px; }
