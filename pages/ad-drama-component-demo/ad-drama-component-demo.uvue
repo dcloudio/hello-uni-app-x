@@ -1,0 +1,477 @@
+<template>
+  <scroll-view class="scroll" direction="vertical">
+    <view class="page">
+      <!--
+        布局说明（测试向设计）：
+        1. 状态条：当前状态一眼可见；
+        2. 控制行：高频操作（应用参数重载 / 展开收起参数）集中一行；
+        3. 短剧首页：native-view 前置，参数默认收起，避免长表单把核心视图顶出屏幕；
+        4. 参数面板：v-show 折叠，展开后才显示输入区（默认值已填好，多数测试无需展开）；
+        5. 事件时间线：放最后，观察事件流。
+      -->
+      <view class="hero">
+        <text class="eyebrow">短剧测试台 / 组件模式</text>
+        <text class="title">短剧组件模式</text>
+        <text class="caption">ad-drama 组件（native-view + 短剧首页 Fragment）；解锁广告由短剧 AAR 内部完成。</text>
+      </view>
+
+      <!-- #ifdef APP-ANDROID -->
+      <!-- 状态条：当前状态 + 最近事件摘要并排，信息密度更高。 -->
+      <view class="state-strip">
+        <view class="state-col">
+          <text class="state-label">当前状态</text>
+          <text class="state-value">{{ stateText }}</text>
+        </view>
+      </view>
+
+      <!-- 控制行：高频按钮集中一行，减少滚动。 -->
+      <view class="control-row">
+        <button class="control-btn control-btn-primary" @click="applyParams">应用参数并重载</button>
+        <button class="control-btn control-btn-last" @click="toggleParams">{{ showParams ? "收起参数" : "展开参数" }}</button>
+      </view>
+
+      <!-- 短剧首页：组件模式核心展示区，前置避免被长表单顶出屏幕。 -->
+      <view class="panel">
+        <view class="label-row">
+          <text class="section">短剧首页</text>
+          <text class="tag drama-tag">native-view</text>
+        </view>
+        <ad-drama
+          :key="dramaKey"
+          class="drama-host"
+          :adpid="appliedAdpid"
+          :free="appliedFree"
+          :lock="appliedUnlock"
+		  :url-callback="appliedUrlCallback"
+          @load="onComponentLoad"
+          @error="onComponentError"
+          @click="onComponentClick"
+          @close="onComponentClose"
+        ></ad-drama>
+      </view>
+
+      <!-- 参数面板：默认收起；输入区紧凑双列排布。 -->
+      <view class="panel">
+        <view class="label-row">
+          <text class="section">测试参数</text>
+          <text class="tag drama-tag">{{ showParams ? "编辑后点上方按钮生效" : "已折叠（使用默认值）" }}</text>
+        </view>
+        <view v-show="showParams" class="params-body">
+          <text class="field-label">短剧广告位 ID（adpid）</text>
+          <input class="config-input" v-model="adpid" placeholder="请输入短剧广告位 ID" />
+          <view class="field-row">
+            <view class="field-col">
+              <text class="field-label">免费集数</text>
+              <input class="config-input" v-model="free" placeholder="1" />
+            </view>
+            <view class="field-col">
+              <text class="field-label">解锁集数</text>
+              <input class="config-input" v-model="lock" placeholder="1" />
+            </view>
+          </view>
+          <view class="field-row">
+            <view class="field-col">
+              <text class="field-label">回调 userId</text>
+              <input class="config-input" v-model="callbackUserId" placeholder="透传服务器 userId" />
+            </view>
+            <view class="field-col">
+              <text class="field-label">回调 extra</text>
+              <input class="config-input" v-model="callbackExtra" placeholder="透传服务器 extra" />
+            </view>
+          </view>
+          <text class="field-hint">服务器回调参数：userId/extra 在激励发放时透传服务器校验；两项都清空则传 null（不走服务器回调）。修改后点上方“应用参数并重载”生效。</text>
+        </view>
+      </view>
+
+      <!-- 事件时间线：测试观察事件流。 -->
+      <view class="panel log-panel">
+        <view class="label-row">
+          <text class="section">事件时间线</text>
+          <text class="tag drama-tag">load / error / play / ad</text>
+        </view>
+        <text class="result">{{ eventLog }}</text>
+      </view>
+      <!-- #endif -->
+      <!-- #ifndef APP-ANDROID -->
+      <view class="panel">
+        <text class="section">仅支持 Android</text>
+        <text class="panel-hint">短剧能力来自 uniad-native（Android aar），请在 Android 平台运行此示例。</text>
+      </view>
+      <!-- #endif -->
+    </view>
+  </scroll-view>
+</template>
+
+<script setup lang="uts">
+  // #ifdef APP-ANDROID
+  // 短剧类型：统一从 uni-drama 源码插件导入（蒸汽/VDOM 双模式类型同源）。
+  // 内置 jar 包名 uts.sdk.modules.DCloudUniDrama 仅存在于本地 HBuilderX 环境，
+  // 云打包服务器无此包，勿再 import 该包名。
+  import { DramaUrlCallback } from "@/uni_modules/uni-drama"
+
+  const stateText = ref("等待组件初始化")
+  const eventLog = ref("暂无事件")
+   // 请去注册申请adpid
+  const adpid = ref("1158231135")
+  const free = ref("1")
+  const lock = ref("1")
+   // 请去注册申请appliedAdpid
+  const appliedAdpid = ref("1158231135")
+  const appliedFree = ref(1)
+  const appliedUnlock = ref(1)
+  /** 服务器回调透传 userId：默认值方便测试透传链路。 */
+  const callbackUserId = ref("test-user-001")
+  /** 服务器回调透传 extra：默认值方便测试透传链路。 */
+  const callbackExtra = ref("extra-demo-001")
+
+  /** 已应用的回调参数：点“应用参数”后生效，传给 ad-drama 组件。 */
+  const appliedUrlCallback = ref<DramaUrlCallback | null>(null)
+  // 改变 key 会让组件整体重建，用来触发一次干净的重新加载。
+  const dramaKey = ref(0)
+  /** 参数面板展开态：默认收起（默认值已填好，多数测试无需编辑）。 */
+  const showParams = ref(false)
+
+
+  /**
+   * 组装 urlCallback：userId/extra 任一有值时返回对象（透传给短剧 AAR，
+   * 激励发放时回传服务器校验）；两项都为空时返回 null（不走服务器回调）。
+   */
+  function buildUrlCallback(uid: string, ext: string): DramaUrlCallback | null {
+    const u = uid.trim()
+    const e = ext.trim()
+    if (u.length == 0 && e.length == 0) {
+      return null
+    }
+    const options: DramaUrlCallback = { userId: u, extra: e }
+
+    return options
+  }
+
+  function appendLog(message: string) {
+    eventLog.value = eventLog.value == "暂无事件" ? message : eventLog.value + "\n" + message
+  }
+
+  function toNumber(value: string, fallback: number): number {
+    const parsed = parseInt(value)
+    return isNaN(parsed) ? fallback : parsed
+  }
+
+  /**
+   * 加载耗时计时器（毫秒级时间戳 + 轮询刷新）：
+   * 组件初始加载（页面挂载）或点"应用参数并重载"时启动（startLoadingTimer），
+   * load/error 事件到达时停止（stopLoadingTimer）。
+   * 状态条实时显示"加载中 X.Xs"，结束后显示最终耗时，方便观察组件加载性能。
+   */
+  let loadingTimer: number | null = null
+  /** 本次加载开始时间戳（ms）；0 表示当前没有进行中的加载计时。 */
+  let loadStartTime: number = 0
+
+  /** 停止加载耗时展示并返回本次加载总耗时（秒）；未启动计时返回 0。
+   * 注意：必须定义在 startLoadingTimer 之前（非蒸汽 Kotlin 局部函数顺序敏感）。 */
+  function stopLoadingTimer(): number {
+    // 局部 const：闭包捕获的变量 smart cast 失败规避（非蒸汽 Kotlin）。
+    const timer = loadingTimer
+    if (timer != null) {
+      clearInterval(timer)
+      loadingTimer = null
+    }
+    if (loadStartTime == 0) {
+      console.log("[drama-timer] stop (component) 未在计时 elapsed=0")
+      return 0
+    }
+    const elapsed = (Date.now() - loadStartTime) / 1000
+    // 重置计时起点：避免后续重复到达的 load/error 事件按旧起点计算耗时。
+    loadStartTime = 0
+    console.log("[drama-timer] stop (component) elapsed=" + elapsed.toFixed(3) + "s")
+    return elapsed
+  }
+
+  /** 启动加载耗时展示：状态条每 0.5s 刷新一次"加载中 X.Xs"。 */
+  function startLoadingTimer() {
+    stopLoadingTimer()
+    loadStartTime = Date.now()
+    stateText.value = "加载中 0.0s"
+    console.log("[drama-timer] start (component)")
+    loadingTimer = setInterval(() => {
+      const elapsed = (Date.now() - loadStartTime) / 1000
+      stateText.value = "加载中 " + elapsed.toFixed(1) + "s"
+    }, 500)
+  }
+
+  function applyParams() {
+    const pid = adpid.value.trim()
+    if (pid.length == 0) {
+      stateText.value = "参数错误：adpid 不能为空"
+      uni.showToast({ title: "请输入短剧广告位 ID", icon: "error", position: "bottom" })
+      return
+    }
+    appliedAdpid.value = pid
+    appliedFree.value = toNumber(free.value, 1)
+    appliedUnlock.value = toNumber(lock.value, 1)
+    appliedUrlCallback.value = buildUrlCallback(callbackUserId.value, callbackExtra.value)
+    dramaKey.value = dramaKey.value + 1
+    // 重载即启动加载计时：状态条实时显示"加载中 X.Xs"，load/error 到达时停止。
+    startLoadingTimer()
+    console.log("[ad-drama-component-demo] apply -> adpid=" + pid + " free=" + appliedFree.value
+      + " unlock=" + appliedUnlock.value + " callback=" + (appliedUrlCallback.value != null ? JSON.stringify(appliedUrlCallback.value) : "null"))
+    appendLog("apply -> adpid=" + pid + " free=" + appliedFree.value + " unlock=" + appliedUnlock.value
+      + " callback=" + (appliedUrlCallback.value != null ? JSON.stringify(appliedUrlCallback.value) : "null")
+      + " unlockMode=aar-internal")
+    uni.showToast({ title: "已应用参数，正在重载", position: "bottom" })
+  }
+
+  /** 参数面板展开/收起切换。 */
+  function toggleParams() {
+    showParams.value = !showParams.value
+  }
+
+  function onComponentLoad(e: UniNativeViewEvent) {
+    console.log("[drama-timer] component onLoad 到达（计时器 " + (loadingTimer != null ? "运行中" : "已停") + "）")
+    // 组件加载完成：停止计时并展示最终耗时。
+    const elapsed = stopLoadingTimer()
+    stateText.value = "短剧首页已加载（耗时 " + elapsed.toFixed(1) + "s）"
+    console.log("[drama-page] component 加载成功确认（load 事件到达，detail=" + JSON.stringify(e.detail) + "，耗时 " + elapsed.toFixed(3) + "s）")
+    console.log("[ad-drama-component-demo][load] -> " + JSON.stringify(e.detail) + "（耗时 " + elapsed.toFixed(1) + "s）")
+    appendLog("load -> " + JSON.stringify(e.detail) + "（耗时 " + elapsed.toFixed(1) + "s）")
+  }
+
+  function onComponentError(e: UniNativeViewEvent) {
+    console.log("[drama-timer] component onError 到达（计时器 " + (loadingTimer != null ? "运行中" : "已停") + "）")
+    // 加载失败同样展示耗时：帮助判断是快速校验失败还是渠道超时。
+    const elapsed = stopLoadingTimer()
+    stateText.value = "组件加载失败（耗时 " + elapsed.toFixed(1) + "s）"
+    // 完整错误结构打到 HBuilderX 运行控制台：errCode/errMsg/cause（渠道明细）。
+    console.error("[ad-drama-component-demo][error] -> " + JSON.stringify(e.detail) + "（耗时 " + elapsed.toFixed(1) + "s）")
+    appendLog("error -> " + JSON.stringify(e.detail) + "（耗时 " + elapsed.toFixed(1) + "s）")
+  }
+
+  function onComponentClick(e: UniNativeViewEvent) {
+    console.log("[ad-drama-component-demo][click] -> " + JSON.stringify(e.detail))
+    appendLog("click -> " + JSON.stringify(e.detail))
+  }
+
+  function onComponentClose(e: UniNativeViewEvent) {
+    // 关闭事件携带 isEnded（关闭前是否已收到奖励）。
+    console.log("[ad-drama-component-demo][close] -> " + JSON.stringify(e.detail))
+    appendLog("close -> " + JSON.stringify(e.detail))
+  }
+
+  // 组件加载计时启动点：必须放在 setup 顶层同步启动（早于组件挂载）。
+  // 日志证实：AAR 已就绪时组件 onLoad 事件会早于页面 onMounted 到达，
+  // 若在 onMounted 里才启动计时，load 已过、计时永不停（"已加载但还在计时"的根因）。
+  startLoadingTimer()
+
+  // 页面显示/隐藏：切换页面时序观察（定位"切回来计时不停"）。
+  onShow(() => {
+    console.log("[drama-page] component onShow（计时器 " + (loadingTimer != null ? "运行中" : "已停") + "）")
+  })
+  onHide(() => {
+    console.log("[drama-page] component onHide（计时器 " + (loadingTimer != null ? "运行中" : "已停") + "）")
+  })
+  onMounted(() => {
+    console.log("[drama-page] component onMounted（计时器 " + (loadingTimer != null ? "运行中" : "已停") + "）")
+  })
+
+  // 页面卸载时停止计时器，避免定时器泄漏。
+  onUnmounted(() => {
+    console.log("[drama-page] component onUnmounted")
+    stopLoadingTimer()
+  })
+  // #endif
+</script>
+
+<style>
+/* 页面滚动容器。 */
+.scroll {
+  flex: 1; /* 占满页面剩余高度。 */
+  background-color: #F6F7F5; /* 使用浅灰绿页面背景。 */
+}
+
+/* 页面内容区域。 */
+.page {
+  padding: 20px 20px 36px 20px; /* 保留四周留白和底部安全距离。 */
+}
+
+/* 顶部介绍卡片。 */
+.hero {
+  padding: 16px; /* 精简后的介绍区高度。 */
+  border-radius: 18px; /* 使用统一卡片圆角。 */
+  margin-bottom: 14px; /* 与状态条分隔。 */
+  background-color: #FFFFFF; /* 使用白色卡片。 */
+  border-width: 1px; /* 添加细边框。 */
+  border-color: #E4E7E0; /* 使用浅灰绿边框。 */
+}
+
+/* 页面模块标识。 */
+.eyebrow {
+  color: #2F7D5B; /* 使用品牌绿色。 */
+  font-size: 12px; /* 使用小号辅助文字。 */
+  margin-bottom: 6px; /* 与主标题分隔。 */
+}
+
+/* 页面主标题。 */
+.title {
+  color: #1F2421; /* 使用主文字颜色。 */
+  font-size: 24px; /* 保持标题醒目。 */
+  font-weight: 600; /* 使用半粗字重。 */
+  margin-bottom: 6px; /* 与说明文字分隔。 */
+}
+
+/* 顶部说明文案。 */
+.caption {
+  color: #5A635D; /* 使用副文字颜色。 */
+  font-size: 13px; /* 使用正文级字号。 */
+  line-height: 19px; /* 提升多行文字可读性。 */
+}
+
+/* 当前状态条。 */
+.state-strip {
+  background-color: #F5EEDC; /* 使用柔和米黄底色。 */
+  border-width: 1px; /* 添加细边框。 */
+  border-color: #E7DDC4; /* 使用协调的边框色。 */
+  border-radius: 16px; /* 与卡片统一圆角。 */
+  padding: 12px 14px; /* 状态内容内边距。 */
+  margin-bottom: 12px; /* 与控制行分隔。 */
+}
+
+/* 状态标签。 */
+.state-label {
+  color: #8A6A1F; /* 使用深米黄文字。 */
+  font-size: 12px; /* 使用标签字号。 */
+  margin-bottom: 4px; /* 与状态值分隔。 */
+}
+
+/* 状态值。 */
+.state-value {
+  color: #6C531A; /* 使用状态值文字颜色。 */
+  font-size: 16px; /* 使用状态值文字颜色。 */
+  font-weight: 600; /* 使用半粗字重。 */
+}
+
+/* 高频控制按钮行。 */
+.control-row {
+  flex-direction: row; /* 两个按钮水平排列。 */
+  margin-bottom: 12px; /* 与短剧首页分隔。 */
+}
+
+/* 控制按钮：等分一行。 */
+.control-btn {
+  flex: 1; /* 等分宽度。 */
+  height: 46px; /* 统一按钮高度。 */
+  border-radius: 12px; /* 使用柔和圆角。 */
+  font-size: 14px; /* 按钮字号。 */
+  margin-right: 10px; /* 与右侧按钮分隔。 */
+  background-color: #eef1f4; /* 次级按钮浅灰底。 */
+  color: #405366; /* 深灰文字。 */
+}
+/* 行内最后一个按钮不留右边距（用显式 class 替代伪类选择器）。 */
+.control-btn-primary {
+  background-color: #2F7D5B; /* 主按钮使用品牌绿。 */
+  color: #FFFFFF; /* 白色文字。 */
+}
+/* 无右边距的显式修饰类。 */
+.control-btn-last {
+  margin-right: 0px; /* 行尾按钮去掉右边距。 */
+}
+
+/* 内容卡片。 */
+.panel {
+  background-color: #FFFFFF; /* 使用白色卡片。 */
+  border-radius: 18px; /* 统一卡片圆角。 */
+  padding: 16px; /* 卡片内部留白。 */
+  margin-bottom: 16px; /* 卡片之间保持间距。 */
+  border-width: 1px; /* 添加细边框。 */
+  border-color: #E4E7E0; /* 使用浅灰绿边框。 */
+}
+
+/* 标题与标签所在行。 */
+.label-row {
+  flex-direction: row; /* 标题和标签水平排列。 */
+  align-items: center; /* 垂直居中。 */
+  margin-bottom: 10px; /* 与内容分隔。 */
+}
+
+/* 卡片标题。 */
+.section {
+  color: #1F2421; /* 使用主文字颜色。 */
+  font-size: 16px; /* 使用区块标题字号。 */
+  font-weight: 600; /* 使用半粗字重。 */
+  flex: 1; /* 占据剩余宽度。 */
+}
+
+/* 解锁广告标签。 */
+.tag {
+  color: #5B7180; /* 使用低饱和蓝灰文字。 */
+  background-color: #E8EFF1; /* 使用蓝灰浅底。 */
+  padding: 5px 9px; /* 设置标签内边距。 */
+  border-radius: 12px; /* 使用胶囊圆角。 */
+  font-size: 12px; /* 使用标签字号。 */
+}
+
+/* 解锁广告标签复用统一蓝灰风格。 */
+.drama-tag {
+  color: #5B7180; /* 与其他标签保持一致。 */
+}
+
+/* 表单字段标题。 */
+.field-label {
+  color: #1F2421; /* 使用主文字颜色。 */
+  font-size: 13px; /* 使用字段标签字号。 */
+  margin-bottom: 6px; /* 与输入框分隔。 */
+}
+
+/* 参数输入框。 */
+.config-input {
+  width: 100%; /* 占满卡片宽度。 */
+  height: 44px; /* 固定输入框高度。 */
+  padding: 0 12px; /* 预留左右输入空间。 */
+  margin-bottom: 12px; /* 与下一个字段分隔。 */
+  border-width: 1px; /* 添加输入框边框。 */
+  border-color: #E4E7E0; /* 使用浅灰绿边框。 */
+  border-radius: 12px; /* 使用柔和圆角。 */
+  background-color: #F6F7F5; /* 使用浅灰绿输入底色。 */
+  color: #1F2421; /* 输入文字使用主文字颜色。 */
+  font-size: 14px; /* 输入文字字号。 */
+}
+
+/* 两个短字段并排的行。 */
+.field-row {
+  flex-direction: row; /* 两个字段水平排列。 */
+}
+
+/* 并排字段容器。 */
+.field-col {
+  flex: 1; /* 两个字段等分宽度。 */
+  margin-right: 10px; /* 与右侧字段分隔。 */
+  margin-bottom: 0px; /* 由输入框自带间距控制。 */
+}
+
+/* 参数使用说明。 */
+.field-hint {
+  color: #5A635D; /* 使用副文字颜色。 */
+  font-size: 12px; /* 使用辅助说明字号。 */
+  line-height: 18px; /* 设置多行提示行距。 */
+}
+
+/* 短剧组件宿主容器。 */
+.drama-host {
+  width: 100%; /* 占满卡片宽度。 */
+  height: 520px; /* 与组件默认高度保持一致。 */
+}
+
+/* 日志卡片。 */
+.log-panel {
+  min-height: 90px; /* 日志区域保留基础高度。 */
+}
+
+/* 日志内容。 */
+.result {
+  color: #1F2421; /* 日志主文字颜色。 */
+  font-size: 13px; /* 日志字号。 */
+  line-height: 20px; /* 多行日志行距。 */
+  white-space: pre-wrap; /* 保留换行并允许长文本换行。 */
+  font-family: monospace; /* 使用等宽字体。 */
+}
+</style>
+
+// trigger
