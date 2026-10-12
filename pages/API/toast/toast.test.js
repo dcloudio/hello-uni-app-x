@@ -171,10 +171,6 @@ describe('API-toast', () => {
     await screenShot('toast-duration-end')
   })
 
-  if(isWeb){
-    return
-  }
-
   it("position-toast-test", async () => {
     if (isIos) {
       const platformInfo = process.env.uniTestPlatformInfo.toLocaleLowerCase()
@@ -201,7 +197,7 @@ describe('API-toast', () => {
     }
   })
 
-  if (isHarmony) {
+  if (isHarmony || isWeb) {
     it("system-toast-hide-test", async () => {
       await resetToastOptions()
       await page.callMethod('toast4Tap')
