@@ -78,4 +78,25 @@ describe('test title', () => {
       expect(testTriggerCancelEvent).toEqual(true)
     });
   }
+
+  if (isApp && !(isHarmony && !isVapor)) {
+    it('cancel restores initial style', async () => {
+      const initialRect = await page.callMethod('getMainViewRectForTest')
+      expect(initialRect).not.toBeNull()
+
+      await page.callMethod('startAnimate')
+      await page.waitFor(1100)
+      const animatingRect = await page.callMethod('getMainViewRectForTest')
+      expect(animatingRect).not.toBeNull()
+      expect(animatingRect.width).toBeLessThan(initialRect.width - 10)
+      expect(animatingRect.height).toBeLessThan(initialRect.height - 10)
+
+      await page.callMethod('cancelAnimate')
+      await page.waitFor(300)
+      const canceledRect = await page.callMethod('getMainViewRectForTest')
+      expect(canceledRect).not.toBeNull()
+      expect(canceledRect.width).toBeCloseTo(initialRect.width, 0)
+      expect(canceledRect.height).toBeCloseTo(initialRect.height, 0)
+    })
+  }
 });
