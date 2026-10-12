@@ -1,24 +1,162 @@
 <template>
 	<view>
-		<image class="logo" src="/static/logo.png"></image>
-		<text class="title">{{title}}</text>
+		<button @click="differentAppId">不同appId的wgt资源不允许更新</button>
+		<button @click="lowerVersion">更低版本的wgt资源不允许更新</button>
+		<button @click="sameVersion">相同版本的wgt资源不允许更新</button>
+    // #ifdef APP-ANDROID
+		<button @click="install217">安装 217</button>
+		// #endif
+		<button @click="upgrateVersion">升级版本，可连续升级</button>
+		<text style="color: red; margin: 0 auto;">appVersion: {{appVersion}}</text>
+		<text style="color: red; margin: 0 auto;">appWgtVersion: {{appWgtVersion}}</text>
+		<button @click="updateBaseInfo">更新版本号信息</button>
+    <text>----------</text>
+    <button @click="onCheckUpdate">升级中心-检查更新</button>
+		<text>----------</text>
+		<text>UpdateManager 示例：{{updateManagerStatus}}</text>
+		<button @click="onManagerCheckUpdate">UpdateManager 检查更新</button>
+		<button @click="onManagerShowUpdate">UpdateManager 打开升级窗</button>
+		<button @click="onManagerApplyUpdate">UpdateManager 应用更新</button>
 	</view>
 </template>
 
-<script setup lang="ts">
-	const title = ref('Hello')
+<script setup lang="uts">
+	import checkUpdate from '@/uni_modules/uni-upgrade-center-app/utils/check-update'
+	import { createUpdateManager, UpdateCheckEvent, UpdateReadyEvent, UpdateFailedEvent } from '@/uni_modules/uni-upgrade-center-app/utils/update-manager'
+	import { CHECK_UPDATE_OPTIONS } from './test-params'
+
+	let appVersion = ref("")
+	let appWgtVersion = ref("")
+	let updateManagerStatus = ref('等待操作')
+	const updateManager = createUpdateManager()
+
+	function onManagerCheckForUpdate(event : UpdateCheckEvent) {
+		if (event.error != null) {
+			updateManagerStatus.value = '检查失败：' + String(event.error)
+		} else if (event.hasUpdate && event.packageInfo != null) {
+			updateManagerStatus.value = '发现更新：' + event.packageInfo.version
+		} else {
+			updateManagerStatus.value = '当前已是最新版本'
+		}
+	}
+
+	function onManagerUpdateReady(event : UpdateReadyEvent) {
+		updateManagerStatus.value = '资源包已安装：' + event.packageInfo.version + '，等待重启'
+	}
+
+	function onManagerUpdateFailed(event : UpdateFailedEvent) {
+		updateManagerStatus.value = '更新失败：' + event.stage + '，' + event.message
+	}
+
+	updateManager.onCheckForUpdate(onManagerCheckForUpdate)
+	updateManager.onUpdateReady(onManagerUpdateReady)
+	updateManager.onUpdateFailed(onManagerUpdateFailed)
+
+	function onManagerCheckUpdate() {
+		updateManagerStatus.value = '正在检查更新'
+    updateManager.checkUpdate(CHECK_UPDATE_OPTIONS)
+	}
+
+	function onManagerApplyUpdate() {
+		updateManager.applyUpdate()
+	}
+
+	function onManagerShowUpdate() {
+		updateManager.showUpdate().catch((error : any) => {
+			updateManagerStatus.value = '打开升级窗失败：' + String(error)
+		})
+	}
+
+	onLoad(() => {
+		updateBaseInfo()
+	})
+
+	// 不同的appId的wgt资源不允许更新
+	function differentAppId() {
+		upgrate("/static/__UNI__1940243.wgt")
+	}
+	// 更低或者相同版本的wgt资源不允许更新
+	function lowerVersion() {
+		// 对应资源版本：2.1.5
+		upgrate("/static/__UNI__CF467B8_215.wgt")
+	}
+  function sameVersion() {
+    // 对应资源版本：2.1.6
+    // #ifdef APP-ANDROID
+    upgrate("/static/__UNI__CF467B8_216_a.wgt")
+    // #endif
+    // #ifdef APP-IOS
+    upgrate("/static/__UNI__CF467B8_216.wgt")
+    // #endif
+  }
+  function install217() {
+    upgrate("/static/__UNI__CF467B8_217_a.wgt")
+  }
+
+	// 升级版本，可连续升级
+	function upgrateVersion() {
+		// #ifdef APP-IOS
+		upgrate("/static/__UNI__CF467B8_217.wgt")
+		// #endif
+
+		// #ifdef APP-ANDROID
+		upgrate("/static/__UNI__CF467B8_217_a.wgt")
+		// #endif
+
+	}
+
+	function updateBaseInfo() {
+		let appBaseInfo = uni.getAppBaseInfo(null)
+		appVersion.value = appBaseInfo.appVersion ?? ""
+		appWgtVersion.value = appBaseInfo.appWgtVersion ?? ""
+		console.log("更新后的 app version ===>", appVersion.value)
+	}
+
+
+
+	// 测试参数通过 TEST_PARAMS 注入（见 test-params.ts）；正式运行不传参则读取真实应用信息
+	function onCheckUpdate() {
+		checkUpdate(CHECK_UPDATE_OPTIONS)
+	}
+
+	function upgrate(path: string) {
+		console.log("path =====> ", path)
+		const startTimestamp = Date.now()
+		console.log("installWgt start timestamp ===>", startTimestamp)
+		uni.installWgt({
+			filePath: path,
+			ignoreVersion: false,
+			success: (res) => {
+				const successTimestamp = Date.now()
+				const duration = successTimestamp - startTimestamp
+				console.log("installWgt success timestamp ===>", successTimestamp)
+				console.log("installWgt duration(ms) ===>", duration)
+				console.log("success ===>", res)
+				uni.showModal({
+				  title: '安装成功',
+				  content: '资源重启后生效',
+				  confirmText: '重启',
+				  cancelText: '取消',
+				  success: (res) => {
+					if (res.confirm) {
+					  getApp().restart()
+					}
+				  }
+						})
+					},
+				  fail: (res) => {
+					console.log("fail ===>", res)
+					uni.showToast({
+						title: res.errMsg
+					})
+				  },
+				  complete: (res) => {
+					console.log("complete ===>", res)
+				  }
+		})
+	}
 </script>
 
 <style>
-	.logo {
-		height: 100px;
-		width: 100px;
-		margin: 100px auto 25px auto;
-	}
 
-	.title {
-		font-size: 18px;
-		color: #8f8f94;
-		text-align: center;
-	}
 </style>
