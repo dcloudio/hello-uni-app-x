@@ -19,6 +19,10 @@
           <text class="tab-text" :class="{ 'tab-text-active': currentKind == 'recommended' }">推荐</text>
           <view class="tab-indicator" v-if="currentKind == 'recommended'"></view>
         </view>
+        <view class="tab-item" :class="{ 'tab-item-active': currentKind == 'rank' }" @click="switchKind('rank')">
+          <text class="tab-text" :class="{ 'tab-text-active': currentKind == 'rank' }">榜单</text>
+          <view class="tab-indicator" v-if="currentKind == 'rank'"></view>
+        </view>
         <view class="tab-item" :class="{ 'tab-item-active': currentKind == 'collection' }" @click="switchKind('collection')">
           <text class="tab-text" :class="{ 'tab-text-active': currentKind == 'collection' }">收藏</text>
           <view class="tab-indicator" v-if="currentKind == 'collection'"></view>
@@ -167,7 +171,7 @@
   /** 数据源：推荐（getRecommendedList）/ 收藏 / 观看记录。
    *  注意：推荐接口的分页行为以实测为准——若翻页返回重复/空导致"提前到底"，
    *  可将 loadPage 中 recommended 分支改为 getList（内容列表接口，确定支持分页）。 */
-  type QueryKind = 'recommended' | 'collection' | 'history'
+  type QueryKind = 'recommended' | 'rank' | 'collection' | 'history'
 
   /** 网格行：list-view 内两列布局的行模型。 */
   type GridRow = {
@@ -325,8 +329,11 @@
     return "暂无内容，下拉刷新试试"
   })
 
-  /** 海报网格行模型：两列一行，奇数自动补位。 */
-  const gridRows = computed<GridRow[]>(() : GridRow[] => {
+  /** 海报网格行模型（ref，避免 computed 在异步回调里触发 Vue effect 嵌套警告）。 */
+  const gridRows = ref<GridRow[]>([])
+
+  /** 根据 dramaList 重建网格行：两列一行，奇数自动补位；在数据更新后同步调用。 */
+  function buildGridRows() {
     const rows: GridRow[] = []
     const list = dramaList.value
     let i = 0
@@ -339,8 +346,8 @@
       rows.push({ key: list[i].dramaId, items: items })
       i = i + 2
     }
-    return rows
-  })
+    gridRows.value = rows
+  }
 
   function toNumber(value: string, fallback: number): number {
     const parsed = parseInt(value)
@@ -402,13 +409,14 @@
     })
   }
 
-  /** 销毁并重建实例（adpid 变更 / 模块失败重试）；清空旧列表避免新旧数据混显。 */
+  /** 销毁并重建实例（adpid 变更 / 模块失败重试）；清空旧列表。 */
   function rebuildInstance() {
     stopDots()
     clearRequestTimeout()
     dramaAd?.destroy()
     dramaAd = null
     dramaList.value = []
+    gridRows.value = [] as GridRow[]
     errorReason.value = ""
     ensureInstance()
   }
@@ -456,11 +464,8 @@
       if (isRefresh) {
         dramaList.value = infos
         currentPage.value = 1
-        // 不用"是否满页"推断到底（推荐等接口可能返回不满页但仍可翻页）：
-        // 只要有数据就允许继续翻页，由实际翻页结果（空/全重复）收敛。
         hasMore.value = infos.length > 0
       } else {
-        // 按 dramaId 去重后追加：翻页返回重复内容时保护列表 key 唯一。
         const existIds: string[] = []
         for (let i = 0; i < dramaList.value.length; i++) {
           existIds.push(dramaList.value[i].dramaId)
@@ -474,15 +479,11 @@
         }
         currentPage.value = page
         dramaList.value = dramaList.value.concat(fresh)
-        // 翻页返回空或全部重复 -> 没有更多；有新增 -> 继续可加载。
         hasMore.value = infos.length > 0 && fresh.length > 0
       }
-      // 分页行为观测日志：对比相邻页返回条数与首条 ID，
-      // 若 page=2 首条 ID 与 page=1 相同或 count=0，说明渠道推荐接口不翻页。
-      let firstId = infos.length > 0 ? infos[0].dramaId : "none"
-      let lastId = infos.length > 0 ? infos[infos.length - 1].dramaId : "none"
-      console.log("[drama-home] " + kind + " page=" + page + " -> count=" + infos.length
-        + " firstId=" + firstId + " lastId=" + lastId + " pageSize=" + size)
+      // 数据变化后同步重建网格行（手动调用，避免 computed 在异步回调里触发 effect 嵌套）。
+      buildGridRows()
+      console.log("[drama-home] " + kind + " page=" + page + " -> count=" + infos.length)
     }
     const failure = (error: IUniDramaError) => {
       if (seq != requestSeq) {
@@ -494,7 +495,11 @@
     }
     switch (kind) {
       case 'recommended':
-        dramaAd?.getRecommendedList({ page: page, pageSize: size, success: success, fail: failure } as DramaListOptions)
+        // 推荐接口翻页返回同一批数据（日志已证实 page=2 firstId 与 page=1 相同），改用可分页的 getList。
+        dramaAd?.getList({ page: page, pageSize: size, order: 'default', success: success, fail: failure } as DramaListOptions)
+        break
+      case 'rank':
+        dramaAd?.getList({ page: page, pageSize: size, order: 'default', success: success, fail: failure } as DramaListOptions)
         break
       case 'collection':
         dramaAd?.getCollectionList({ page: page, pageSize: size, success: success, fail: failure } as DramaListOptions)
@@ -505,7 +510,7 @@
     }
   }
 
-  /** 切换频道：清空旧频道数据 + 骨架过渡，重置分页拉第一页（旧请求结果按序号丢弃）。 */
+  /** 切换频道：清空旧频道数据 + 骨架过渡，重置分页拉第一页。 */
   function switchKind(kind: QueryKind) {
     if (currentKind.value == kind) {
       return
@@ -513,6 +518,7 @@
     currentKind.value = kind
     hasMore.value = true
     dramaList.value = []
+    gridRows.value = [] as GridRow[]
     firstLoading.value = true
     loadPage(1, true)
   }
@@ -622,7 +628,8 @@
 
   onShow(() => {
     // 从播放页返回：收藏/观看记录可能已变化，静默刷新对应频道。
-    if (moduleReady && (currentKind.value == 'history' || currentKind.value == 'collection')) {
+    // 加 loading 守卫防止 onShow 与正在进行的请求重叠导致重复刷新。
+    if (moduleReady && !loading.value && (currentKind.value == 'history' || currentKind.value == 'collection')) {
       loadPage(1, true)
     }
   })
