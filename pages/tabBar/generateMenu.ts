@@ -56,11 +56,15 @@ export function generateMenu(tabBarType : string) : MenuItem[] {
       currentGroups = currentGroups![groupIndex]!.children
     })
     const lastGroup = pageGroups[pageGroups.length - 1]
+    const pagePathList = page.path.split('/')
+    const pageName = pagePathList[pagePathList.length - 1]
+    const groupPageName = lastGroup.name.replace('uni.', '')
     let hasPageGroup = false
     if (
       (
         page.path.endsWith(camelToDash(lastGroup.name)) ||
-        page.path.endsWith(camelToDash(lastGroup.name.replace('uni.', '')))
+        page.path.endsWith(camelToDash(groupPageName)) ||
+        pageName == groupPageName
       ) &&
       pageGroups.length > 1
     ) {
