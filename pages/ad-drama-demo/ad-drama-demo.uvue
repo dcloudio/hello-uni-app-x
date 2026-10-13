@@ -1,12 +1,9 @@
 <template>
   <view class="page-root">
     <!-- #ifdef APP-ANDROID -->
-    <!-- 工具行：搜索入口 + 右上角参数。 -->
+    <!-- 工具行：右上角参数入口（搜索入口在示例导航页）。 -->
     <view class="tool-row">
-      <view class="nav-search" @click="goSearch">
-        <text class="nav-search-icon">🔍</text>
-        <text class="nav-search-placeholder">搜你感兴趣的短剧</text>
-      </view>
+      <view class="tool-spacer"></view>
       <view class="nav-btn" @click="openConfig">
         <text class="nav-btn-text">参数</text>
       </view>
@@ -39,10 +36,9 @@
       <text class="state-text">{{ stateText }}</text>
     </view>
 
-    <!-- 首页内容流：list-view 长列表复用，下拉刷新 + 触底加载更多。
-         结构：播放卡流（上下滑动，点击直接播第一集）+ 穿插分类区（横向滑动浏览）。 -->
+    <!-- 短剧海报流：list-view 长列表复用，下拉刷新 + 触底加载更多。 -->
     <list-view
-      class="home-list"
+      class="drama-list"
       :refresher-enabled="!globalLoading"
       :refresher-triggered="refreshing"
       @refresherrefresh="onRefresh"
@@ -50,50 +46,48 @@
     >
       <!-- 首屏数据骨架屏（模块就绪后、数据到达前的过渡）。 -->
       <list-item class="skeleton-cell" type="1" v-if="firstLoading">
-        <view class="skeleton-player"></view>
-        <view class="skeleton-line"></view>
-        <view class="skeleton-player"></view>
-      </list-item>
-
-      <!-- 内容 sections：播放卡 / 分类区 混排。 -->
-      <list-item class="section-cell" type="2" v-for="sec in sections" :key="sec.key">
-        <!-- 播放卡：满宽大封面 + 播放按钮 + 信息层，点击直接播放第一集。 -->
-        <view class="player-card" v-if="sec.type == 'player'" @click="openDramaById(sec.dramaId, sec.title)">
-          <image class="player-cover" :src="sec.cover" mode="aspectFill"></image>
-          <view class="player-shade"></view>
-          <view class="player-play-btn">
-            <text class="player-play-icon">▶</text>
+        <view class="skeleton-row">
+          <view class="skeleton-card">
+            <view class="skeleton-cover"></view>
+            <view class="skeleton-line"></view>
           </view>
-          <view class="player-info">
-            <text class="player-title">{{ sec.title }}</text>
-            <text class="player-meta">{{ sec.episodes > 0 ? "全" + sec.episodes + "集" : "更新中" }}{{ sec.catName.length > 0 ? " · " + sec.catName : "" }} · 点击直接看第 1 集</text>
+          <view class="skeleton-card skeleton-card-last">
+            <view class="skeleton-cover"></view>
+            <view class="skeleton-line"></view>
           </view>
         </view>
-
-        <!-- 分类区：分类标题 + 横向滑动海报列表。 -->
-        <view class="category-block" v-else>
-          <view class="category-head">
-            <text class="category-name">{{ sec.catName }}</text>
-            <text class="category-more">左右滑动查看 ›</text>
+        <view class="skeleton-row">
+          <view class="skeleton-card">
+            <view class="skeleton-cover"></view>
+            <view class="skeleton-line"></view>
           </view>
-          <scroll-view class="category-scroll" direction="horizontal" :show-scrollbar="false">
-            <view class="category-row">
-              <view class="category-card" v-for="d in sec.catItems" :key="d.dramaId" @click="openDramaById(d.dramaId, d.title)">
-                <view class="category-cover-box">
-                  <image class="category-cover" :src="d.coverUrl" mode="aspectFill"></image>
-                  <view class="category-badge" v-if="d.totalEpisodes > 0">
-                    <text class="category-badge-text">{{ d.totalEpisodes }}集</text>
-                  </view>
-                </view>
-                <text class="category-title">{{ d.title }}</text>
+          <view class="skeleton-card skeleton-card-last">
+            <view class="skeleton-cover"></view>
+            <view class="skeleton-line"></view>
+          </view>
+        </view>
+      </list-item>
+
+      <!-- 海报网格：每行 2 张海报。 -->
+      <list-item class="grid-cell" type="2" v-for="row in gridRows" :key="row.key">
+        <view class="grid-row">
+          <view class="poster-card" v-for="item in row.items" :key="item.dramaId" @click="openDrama(item)">
+            <view class="poster-box">
+              <image class="poster-img" :src="item.coverUrl" mode="aspectFill"></image>
+              <view class="poster-badge" v-if="item.totalEpisodes > 0">
+                <text class="poster-badge-text">{{ item.totalEpisodes }}集</text>
               </view>
             </view>
-          </scroll-view>
+            <text class="poster-title">{{ item.title }}</text>
+            <text class="poster-sub" v-if="item.categoryName.length > 0">{{ item.categoryName }}</text>
+          </view>
+          <!-- 奇数补位：保持网格对齐。 -->
+          <view class="poster-card poster-card-empty" v-if="row.items.length == 1"></view>
         </view>
       </list-item>
 
-      <!-- 底部状态（可点击触发加载更多）。 -->
-      <list-item class="footer-cell" type="3" v-if="sections.length > 0">
+      <!-- 底部状态（可点击触发加载更多：兜底列表不满一屏时 scrolltolower 不触发）。 -->
+      <list-item class="footer-cell" type="3" v-if="dramaList.length > 0">
         <view class="footer-box" @click="loadMore">
           <text class="footer-text" v-if="loading">正在加载...</text>
           <text class="footer-text footer-text-action" v-else-if="hasMore">上滑或点击加载更多</text>
@@ -102,7 +96,7 @@
       </list-item>
 
       <!-- 空态。 -->
-      <list-item class="footer-cell" type="3" v-if="sections.length == 0 && !firstLoading && !globalLoading">
+      <list-item class="footer-cell" type="3" v-if="dramaList.length == 0 && !firstLoading && !globalLoading">
         <view class="empty-box">
           <text class="empty-icon">🎬</text>
           <text class="empty-text" v-if="errorReason.length > 0">{{ errorReason }}</text>
@@ -114,14 +108,14 @@
       </list-item>
     </list-view>
 
-    <!-- 全局 loading 页：短剧模块初始化 / 重建期间全屏展示。 -->
+    <!-- 全局 loading 页：短剧模块初始化 / 重建期间全屏展示，动态文案体现加载阶段。 -->
     <view class="global-loading" v-if="globalLoading">
       <view class="loading-ring"></view>
       <text class="loading-text">{{ loadingText }}</text>
       <text class="loading-sub">首次加载需要初始化短剧能力，请耐心等待</text>
     </view>
 
-    <!-- 参数配置弹窗（开发者调试用）。 -->
+    <!-- 参数配置弹窗（开发者调试用：上架时填好默认 adpid 即可，终端用户无需感知）。 -->
     <view class="mask" v-if="showConfig" @click="closeConfig">
       <view class="dialog" @click.stop="noop">
         <text class="dialog-title">开发配置</text>
@@ -149,11 +143,6 @@
             <input class="config-input" v-model="callbackExtraInput" placeholder="业务透传参数" />
           </view>
         </view>
-        <!-- 抖音式体验开关：进入首页自动播放推荐第一部。 -->
-        <view class="switch-row">
-          <text class="switch-label">进入首页自动播放推荐第一部</text>
-          <switch :checked="autoPlayInput" @change="onAutoPlaySwitch"></switch>
-        </view>
         <text class="field-hint">userId/extra 都为空则不走服务器回调；adpid 变更保存后会重建实例。</text>
         <view class="dialog-btn-row">
           <button class="dialog-btn dialog-btn-cancel" @click="closeConfig">取消</button>
@@ -179,40 +168,24 @@
   /** 数据源：推荐 / 榜单 / 收藏 / 观看记录。 */
   type QueryKind = 'recommended' | 'rank' | 'collection' | 'history'
 
-  /**
-   * 首页内容 section 模型（字段全部非空，规避模板可空访问）：
-   * - type == 'player'：播放卡（dramaId/title/cover/episodes/catName 生效）
-   * - type == 'category'：分类区（catName/catItems 生效）
-   */
-  type HomeSection = {
+  /** 网格行：list-view 内两列布局的行模型。 */
+  type GridRow = {
     key: string,
-    type: string,
-    dramaId: string,
-    title: string,
-    cover: string,
-    episodes: number,
-    catName: string,
-    catItems: DramaInfo[]
+    items: DramaInfo[]
   }
 
   const DEFAULT_PAGE_SIZE = 10
   /** 上架前替换为你自己在 uni-ad 后台申请的短剧广告位 ID（也可在右上角弹窗配置）。 */
   const DEFAULT_ADPID = "1158231135"
-  /** 模块加载兜底超时（毫秒）。 */
+  /** 模块加载兜底超时（毫秒）：超时仍未就绪则关闭 loading 并展示错误界面。 */
   const MODULE_TIMEOUT = 20000
-  /** 单次数据请求兜底超时（毫秒）。 */
+  /** 单次数据请求兜底超时（毫秒）：success/fail 均未回调时按超时失败处理。 */
   const REQUEST_TIMEOUT = 15000
-  /** 首屏播放卡数量：前 N 部做成可直击播放的大卡，其余数据按分类分组展示。 */
-  const PLAYER_CARD_COUNT = 4
-  /** 分类区最少数量：不足则不单独成区。 */
-  const CATEGORY_MIN_COUNT = 2
   /** 请求超时定时器。 */
   let requestTimeoutTimer: number | null = null
 
   // ---- 列表状态 ----
   const dramaList = ref<DramaInfo[]>([])
-  /** 首页渲染 sections：播放卡 + 分类区 混排。 */
-  const sections = ref<HomeSection[]>([])
   const currentKind = ref<QueryKind>('recommended')
   const currentPage = ref(1)
   const hasMore = ref(true)
@@ -222,8 +195,6 @@
   const firstLoading = ref(true)
   /** 错误/提示文案（空串隐藏状态条）。 */
   const stateText = ref("")
-  /** 错误详情（多行，含可能原因）。 */
-  const errorReason = ref("")
 
   // ---- 弹窗可配置参数 ----
   const showConfig = ref(false)
@@ -233,31 +204,30 @@
   const pageSizeInput = ref("" + DEFAULT_PAGE_SIZE)
   const callbackUserIdInput = ref("")
   const callbackExtraInput = ref("")
-  /** 抖音式体验开关（弹窗编辑值）：进入首页自动播放推荐第一部。 */
-  const autoPlayInput = ref(true)
 
-  /** 已生效参数。 */
+  /** 已生效参数：保存弹窗后更新，实例与播放都以此为准。 */
   const appliedAdpid = ref(DEFAULT_ADPID)
   const appliedFree = ref(1)
   const appliedLock = ref(1)
   const appliedPageSize = ref(DEFAULT_PAGE_SIZE)
   const appliedUserId = ref("")
   const appliedExtra = ref("")
-  /** 自动播放已生效值：仅首次数据就绪后自动播放一次。 */
-  const appliedAutoPlay = ref(true)
-  /** 是否已触发过自动播放（避免每次返回/刷新都拉起播放页）。 */
-  let autoPlayed = false
 
   /** 短剧实例：创建即自动加载短剧模块。 */
   let dramaAd: DramaAd | null = null
   let moduleReady = false
-  /** 模块加载失败标记：失败后重试 = 重建实例。 */
+  /** 模块加载是否失败：失败后重试 = 重建实例（onLoad 到达后自动拉取数据）。 */
   let moduleFailed = false
+  /** 错误详情（多行，含可能原因；空串表示无错误详情）。 */
+  const errorReason = ref("")
 
-  /** 请求序号：新请求使旧请求结果失效（快速切频道防脏数据）。 */
+  /**
+   * 请求序号：每次发起新请求自增；回调到达时序号不一致说明已被更新的请求取代，
+   * 直接丢弃结果（解决快速切换频道时旧响应覆盖新频道数据的脏数据问题）。
+   */
   let requestSeq = 0
 
-  // ---- 全局 loading 动态文案：点点动画 + 已等待秒数 ----
+  // ---- 全局 loading 动态文案：点点动画 + 已等待秒数，让"加载流程"可见 ----
   const loadingDots = ref("")
   const loadingSeconds = ref(0)
   let dotsTimer: number | null = null
@@ -267,6 +237,7 @@
     return firstLoading.value
   })
 
+  /** loading 主文案：区分首次初始化 / 失败重试重建，并显示已等待秒数。 */
   const loadingText = computed(() : string => {
     const base = moduleFailed ? "正在重新加载短剧模块" : "正在加载短剧模块"
     return base + loadingDots.value + "（" + loadingSeconds.value + "s）"
@@ -314,7 +285,32 @@
     console.error("[drama-home] 模块加载超时（" + MODULE_TIMEOUT + "ms 无响应）")
   }
 
-  /** 空态文案。 */
+  /** 启动当前请求的兜底超时：超时按失败处理（仅对最新请求生效）。 */
+  function startRequestTimeout(seq: number) {
+    clearRequestTimeout()
+    requestTimeoutTimer = setTimeout(() => {
+      requestTimeoutTimer = null
+      if (seq != requestSeq) {
+        return
+      }
+      loading.value = false
+      refreshing.value = false
+      firstLoading.value = false
+      errorReason.value = "数据请求超过 " + (REQUEST_TIMEOUT / 1000) + " 秒未响应\n\n可能原因：\n1. 网络连接异常或不稳定\n2. 渠道服务暂时不可用"
+      stateText.value = "数据请求超时，请检查网络后重试"
+      console.error("[drama-home] 数据请求超时（seq=" + seq + "）")
+    }, REQUEST_TIMEOUT)
+  }
+
+  function clearRequestTimeout() {
+    const timer = requestTimeoutTimer
+    if (timer != null) {
+      clearTimeout(timer)
+      requestTimeoutTimer = null
+    }
+  }
+
+  /** 空态文案：区分"渠道未返回数据"与"发生错误"。 */
   const emptyText = computed(() : string => {
     if (stateText.value.length > 0) {
       return "加载失败了，请检查网络后重试"
@@ -328,60 +324,22 @@
     return "暂无内容，下拉刷新试试"
   })
 
-  /**
-   * 由 dramaList 重建渲染 sections：
-   * 前 PLAYER_CARD_COUNT 部 -> 播放卡（上下滑动直接播放第一集）；
-   * 其余按 categoryName 分组（>= CATEGORY_MIN_COUNT 部成区）-> 分类横向滑动区。
-   */
-  function buildSections() {
-    const secs: HomeSection[] = []
+  /** 海报网格行模型：两列一行，奇数自动补位。 */
+  const gridRows = computed<GridRow[]>(() : GridRow[] => {
+    const rows: GridRow[] = []
     const list = dramaList.value
-    const playerCount = Math.min(PLAYER_CARD_COUNT, list.length)
-    for (let i = 0; i < playerCount; i++) {
-      const d = list[i]
-      secs.push({
-        key: "p_" + d.dramaId,
-        type: "player",
-        dramaId: d.dramaId,
-        title: d.title,
-        cover: d.coverUrl,
-        episodes: d.totalEpisodes,
-        catName: d.categoryName,
-        catItems: [] as DramaInfo[]
-      })
-    }
-    // 分类分组（保持出现顺序）。
-    const names: string[] = []
-    const groups: DramaInfo[][] = []
-    for (let i = playerCount; i < list.length; i++) {
-      const d = list[i]
-      const name = d.categoryName.length > 0 ? d.categoryName : "其他"
-      const idx = names.indexOf(name)
-      if (idx < 0) {
-        names.push(name)
-        const group: DramaInfo[] = []
-        group.push(d)
-        groups.push(group)
-      } else {
-        groups[idx].push(d)
+    let i = 0
+    while (i < list.length) {
+      const items: DramaInfo[] = []
+      items.push(list[i])
+      if (i + 1 < list.length) {
+        items.push(list[i + 1])
       }
+      rows.push({ key: list[i].dramaId, items: items })
+      i = i + 2
     }
-    for (let g = 0; g < names.length; g++) {
-      if (groups[g].length >= CATEGORY_MIN_COUNT) {
-        secs.push({
-          key: "c_" + names[g],
-          type: "category",
-          dramaId: "",
-          title: "",
-          cover: "",
-          episodes: 0,
-          catName: names[g],
-          catItems: groups[g]
-        })
-      }
-    }
-    sections.value = secs
-  }
+    return rows
+  })
 
   function toNumber(value: string, fallback: number): number {
     const parsed = parseInt(value)
@@ -399,7 +357,9 @@
   }
 
   /**
-   * 创建短剧实例（创建即自动加载），同时启动全局 loading 秒表。
+   * 创建短剧实例（创建即自动加载），同时启动全局 loading。
+   * onLoad 到达：模块就绪，隐藏全局 loading 进入骨架屏，自动拉取当前频道第一页。
+   * onError 到达：标记 moduleFailed，全局 loading 关闭并给出可重试的错误提示。
    */
   function ensureInstance() {
     if (dramaAd != null) {
@@ -424,6 +384,7 @@
     })
     ad.onError((err: IUniDramaError) => {
       console.error("[drama-home] onError code=" + err.errCode + " message=" + err.errMsg)
+      // 模块加载失败：关全局 loading，展示可重试错误（重试 = 重建实例）。
       moduleFailed = true
       loading.value = false
       refreshing.value = false
@@ -440,24 +401,25 @@
     })
   }
 
-  /** 销毁并重建实例（adpid 变更 / 模块失败重试）。 */
+  /** 销毁并重建实例（adpid 变更 / 模块失败重试）；清空旧列表避免新旧数据混显。 */
   function rebuildInstance() {
     stopDots()
     clearRequestTimeout()
     dramaAd?.destroy()
     dramaAd = null
     dramaList.value = []
-    sections.value = [] as HomeSection[]
     errorReason.value = ""
     ensureInstance()
   }
 
   /**
-   * 分页查询：isRefresh 为 true 时整批替换，否则按 dramaId 去重追加。
-   * 每次数据变化后重建 sections（播放卡 + 分类区）。
+   * 分页查询：isRefresh 为 true 时整批替换（首页/切频道/下拉刷新），否则追加（触底加载）。
+   * 返回条数小于每页数量即最后一页。
+   * 刷新类请求允许打断进行中的请求（旧结果按序号丢弃），保证切频道即时响应。
    */
   function loadPage(page: number, isRefresh: boolean) {
     if (!moduleReady) {
+      // 模块未就绪：复位刷新态，等待 onLoad 自动拉取。
       refreshing.value = false
       if (isRefresh) {
         stateText.value = "短剧模块加载中，请稍候..."
@@ -465,6 +427,7 @@
       return
     }
     if (loading.value && !isRefresh) {
+      // 加载更多不加锁打断：进行中直接忽略。
       return
     }
     const seq = ++requestSeq
@@ -475,6 +438,7 @@
     errorReason.value = ""
     startRequestTimeout(seq)
     const finish = () => {
+      // 仅当仍是最新请求时才复位状态，避免旧请求复位新请求的 loading。
       if (seq == requestSeq) {
         clearRequestTimeout()
         loading.value = false
@@ -491,9 +455,9 @@
       if (isRefresh) {
         dramaList.value = infos
         currentPage.value = 1
-        hasMore.value = infos.length >= size
       } else {
-        // 按 dramaId 去重后追加；整页重复视为没有更多。
+        // 按 dramaId 去重后追加：部分渠道（如推荐）翻页可能返回重复内容，
+        // 重复 key 会导致列表渲染异常；整页重复时视为没有更多。
         const existIds: string[] = []
         for (let i = 0; i < dramaList.value.length; i++) {
           existIds.push(dramaList.value[i].dramaId)
@@ -509,16 +473,10 @@
         dramaList.value = dramaList.value.concat(fresh)
         hasMore.value = infos.length >= size && fresh.length > 0
       }
-      buildSections()
-      console.log("[drama-home] " + kind + " page=" + page + " -> count=" + infos.length)
-      // 抖音式体验：首次进入、推荐频道数据就绪后自动播放第一部第 1 集（仅触发一次）。
-      if (!autoPlayed && appliedAutoPlay.value && kind == 'recommended' && isRefresh && dramaList.value.length > 0) {
-        autoPlayed = true
-        const first = dramaList.value[0]
-        setTimeout(() => {
-          openDramaById(first.dramaId, first.title)
-        }, 300)
+      if (isRefresh) {
+        hasMore.value = infos.length >= size
       }
+      console.log("[drama-home] " + kind + " page=" + page + " -> count=" + infos.length)
     }
     const failure = (error: IUniDramaError) => {
       if (seq != requestSeq) {
@@ -544,32 +502,7 @@
     }
   }
 
-  /** 启动当前请求的兜底超时（仅对最新请求生效）。 */
-  function startRequestTimeout(seq: number) {
-    clearRequestTimeout()
-    requestTimeoutTimer = setTimeout(() => {
-      requestTimeoutTimer = null
-      if (seq != requestSeq) {
-        return
-      }
-      loading.value = false
-      refreshing.value = false
-      firstLoading.value = false
-      errorReason.value = "数据请求超过 " + (REQUEST_TIMEOUT / 1000) + " 秒未响应\n\n可能原因：\n1. 网络连接异常或不稳定\n2. 渠道服务暂时不可用"
-      stateText.value = "数据请求超时，请检查网络后重试"
-      console.error("[drama-home] 数据请求超时（seq=" + seq + "）")
-    }, REQUEST_TIMEOUT)
-  }
-
-  function clearRequestTimeout() {
-    const timer = requestTimeoutTimer
-    if (timer != null) {
-      clearTimeout(timer)
-      requestTimeoutTimer = null
-    }
-  }
-
-  /** 切换频道：清空旧数据 + 骨架过渡。 */
+  /** 切换频道：清空旧频道数据 + 骨架过渡，重置分页拉第一页（旧请求结果按序号丢弃）。 */
   function switchKind(kind: QueryKind) {
     if (currentKind.value == kind) {
       return
@@ -577,7 +510,6 @@
     currentKind.value = kind
     hasMore.value = true
     dramaList.value = []
-    sections.value = [] as HomeSection[]
     firstLoading.value = true
     loadPage(1, true)
   }
@@ -596,7 +528,10 @@
     loadPage(currentPage.value + 1, false)
   }
 
-  /** 重试入口：模块失败重建实例，否则刷新当前频道。 */
+  /**
+   * 重试入口（状态条 / 空态按钮）：
+   * 模块失败 -> 重建实例（onLoad 后自动拉取）；模块正常 -> 刷新当前频道。
+   */
   function retryLast() {
     if (moduleFailed || !moduleReady) {
       rebuildInstance()
@@ -605,20 +540,20 @@
     loadPage(1, true)
   }
 
-  /** 播放卡/分类卡点击：直接打开播放页从第 1 集开始。 */
-  function openDramaById(dramaId: string, title: string) {
+  /** 打开短剧播放页。 */
+  function openDrama(item: DramaInfo) {
     if (dramaAd == null || !moduleReady) {
       uni.showToast({ title: "短剧模块加载中，请稍候", icon: "error", position: "bottom" })
       return
     }
     dramaAd?.open({
-      dramaId: dramaId,
-      episode: 1,
+      dramaId: item.dramaId,
+      episode: item.currentEpisode > 0 ? item.currentEpisode : 1,
       free: appliedFree.value,
       lock: appliedLock.value,
       urlCallback: buildUrlCallback(),
       success: () => {
-        console.log("[drama-home] open success -> " + title)
+        console.log("[drama-home] open success -> " + item.title)
       },
       fail: (error: IUniDramaError) => {
         uni.showToast({ title: error.errMsg, icon: "error", position: "bottom" })
@@ -626,13 +561,7 @@
     } as DramaOpenOptions)
   }
 
-  /** 跳转独立搜索页。 */
-  function goSearch() {
-    uni.navigateTo({ url: "/pages/ad-drama-search/ad-drama-search?adpid=" + appliedAdpid.value
-      + "&free=" + appliedFree.value + "&lock=" + appliedLock.value })
-  }
-
-  /** 打开参数弹窗。 */
+  /** 打开参数弹窗：回填当前生效参数。 */
   function openConfig() {
     adpidInput.value = appliedAdpid.value
     freeInput.value = "" + appliedFree.value
@@ -640,13 +569,7 @@
     pageSizeInput.value = "" + appliedPageSize.value
     callbackUserIdInput.value = appliedUserId.value
     callbackExtraInput.value = appliedExtra.value
-    autoPlayInput.value = appliedAutoPlay.value
     showConfig.value = true
-  }
-
-  /** 自动播放开关切换。 */
-  function onAutoPlaySwitch(e: SwitchEvent) {
-    autoPlayInput.value = e.detail.value
   }
 
   function closeConfig() {
@@ -657,7 +580,7 @@
   function noop() {
   }
 
-  /** 保存参数。 */
+  /** 保存参数：adpid 变更重建实例（onLoad 后自动刷新），否则刷新当前频道。 */
   function saveConfig() {
     const pid = adpidInput.value.trim()
     if (pid.length == 0) {
@@ -667,15 +590,12 @@
     const size = toNumber(pageSizeInput.value, DEFAULT_PAGE_SIZE)
     const adpidChanged = pid != appliedAdpid.value
     appliedAdpid.value = pid
+    // 免费集数/解锁集数下限保护：至少为 1。
     appliedFree.value = Math.max(1, toNumber(freeInput.value, 1))
     appliedLock.value = Math.max(1, toNumber(lockInput.value, 1))
     appliedPageSize.value = size <= 0 ? DEFAULT_PAGE_SIZE : size
     appliedUserId.value = callbackUserIdInput.value.trim()
     appliedExtra.value = callbackExtraInput.value.trim()
-    appliedAutoPlay.value = autoPlayInput.value
-    if (!appliedAutoPlay.value) {
-      autoPlayed = true
-    }
     showConfig.value = false
     hasMore.value = true
     if (adpidChanged) {
@@ -687,6 +607,7 @@
   }
 
   onMounted(() => {
+    // 进入页面即创建实例（创建即自动加载短剧模块），启动全局 loading 秒表。
     ensureInstance()
   })
 
@@ -707,14 +628,14 @@
 </script>
 
 <style>
-  /* 页面根容器。 */
+  /* 页面根容器：工具行/tab 固定，列表占满剩余。 */
   .page-root {
     flex: 1;
     flex-direction: column;
     background-color: #F6F7F5;
   }
 
-  /* 工具行。 */
+  /* 工具行：搜索入口 + 参数按钮。 */
   .tool-row {
     flex-direction: row;
     align-items: center;
@@ -722,30 +643,15 @@
     background-color: #FFFFFF;
   }
 
-  .nav-search {
+  /* 工具行右侧占位：参数按钮靠右。 */
+  .tool-spacer {
     flex: 1;
-    flex-direction: row;
-    align-items: center;
-    height: 34px;
-    padding: 0 12px;
-    border-radius: 17px;
-    background-color: #F1F3F1;
   }
 
-  .nav-search-icon {
-    font-size: 12px;
-    margin-right: 6px;
-  }
-
-  .nav-search-placeholder {
-    font-size: 13px;
-    color: #9aa7b4;
-  }
-
+  /* 右上角参数按钮。 */
   .nav-btn {
     height: 30px;
     padding: 0 14px;
-    margin-left: 10px;
     border-radius: 15px;
     background-color: #EAF3EE;
     align-items: center;
@@ -757,7 +663,7 @@
     color: #2F7D5B;
   }
 
-  /* 频道 tab。 */
+  /* 频道 tab 栏。 */
   .tab-bar {
     background-color: #FFFFFF;
     border-bottom-width: 1px;
@@ -785,6 +691,7 @@
     font-weight: 700;
   }
 
+  /* 选中 tab 底部指示条。 */
   .tab-indicator {
     width: 20px;
     height: 3px;
@@ -804,173 +711,84 @@
     color: #B4544A;
   }
 
-  /* 内容流列表。 */
-  .home-list {
+  /* 海报流列表。 */
+  .drama-list {
     flex: 1;
     background-color: #F6F7F5;
   }
 
-  /* section 单元格。 */
-  .section-cell {
+  /* 网格行单元格：list-item 不支持 margin，用 padding。 */
+  .grid-cell {
     padding: 6px 12px;
     background-color: #F6F7F5;
   }
 
-  /* 播放卡：满宽大封面，点击直接播放第一集。 */
-  .player-card {
-    position: relative;
-    width: 100%;
-    height: 440px;
-    border-radius: 14px;
-    background-color: #1A1F1C;
-    overflow: hidden;
+  .grid-row {
+    flex-direction: row;
   }
 
-  .player-cover {
-    position: absolute;
-    top: 0;
-    left: 0;
-    width: 100%;
-    height: 440px;
-  }
-
-  /* 底部信息渐变遮罩。 */
-  .player-shade {
-    position: absolute;
-    left: 0;
-    right: 0;
-    bottom: 0;
-    height: 150px;
-    background-image: linear-gradient(to bottom, rgba(0, 0, 0, 0), rgba(0, 0, 0, 0.72));
-  }
-
-  /* 中央播放按钮。 */
-  .player-play-btn {
-    position: absolute;
-    left: 50%;
-    top: 50%;
-    width: 62px;
-    height: 62px;
-    margin-left: -31px;
-    margin-top: -31px;
-    border-radius: 31px;
-    background-color: rgba(0, 0, 0, 0.45);
-    border-width: 2px;
-    border-style: solid;
-    border-color: rgba(255, 255, 255, 0.85);
-    align-items: center;
-    justify-content: center;
-  }
-
-  .player-play-icon {
-    font-size: 22px;
-    color: #FFFFFF;
-    margin-left: 4px;
-  }
-
-  /* 底部信息层。 */
-  .player-info {
-    position: absolute;
-    left: 14px;
-    right: 14px;
-    bottom: 12px;
-    flex-direction: column;
-  }
-
-  .player-title {
-    font-size: 18px;
-    line-height: 25px;
-    font-weight: 700;
-    color: #FFFFFF;
-    lines: 1;
-    text-overflow: ellipsis;
-    margin-bottom: 4px;
-  }
-
-  .player-meta {
-    font-size: 12px;
-    line-height: 17px;
-    color: rgba(255, 255, 255, 0.85);
-    lines: 1;
-    text-overflow: ellipsis;
-  }
-
-  /* 分类区。 */
-  .category-block {
+  /* 海报卡片。 */
+  .poster-card {
+    flex: 1;
     flex-direction: column;
     background-color: #FFFFFF;
-    border-radius: 14px;
-    padding: 12px;
-  }
-
-  .category-head {
-    flex-direction: row;
-    align-items: center;
-    margin-bottom: 10px;
-  }
-
-  .category-name {
-    flex: 1;
-    font-size: 16px;
-    font-weight: 700;
-    color: #1F2421;
-  }
-
-  .category-more {
-    font-size: 11px;
-    color: #9aa7b4;
-  }
-
-  /* 横向滑动列表。 */
-  .category-scroll {
-    width: 100%;
-    height: 210px;
-  }
-
-  .category-row {
-    flex-direction: row;
-  }
-
-  .category-card {
-    width: 112px;
-    flex-direction: column;
+    border-radius: 12px;
+    padding: 8px;
     margin-right: 10px;
   }
 
-  .category-cover-box {
+  /* 奇数补位卡片：透明占位。 */
+  .poster-card-empty {
+    background-color: #F6F7F5;
+    margin-right: 0px;
+  }
+
+  .poster-box {
     position: relative;
-    width: 112px;
-    height: 150px;
+    width: 100%;
+    height: 190px;
     border-radius: 10px;
     background-color: #EEF1F4;
-    margin-bottom: 6px;
+    margin-bottom: 8px;
   }
 
-  .category-cover {
-    width: 112px;
-    height: 150px;
+  .poster-img {
+    width: 100%;
+    height: 190px;
     border-radius: 10px;
   }
 
-  .category-badge {
+  /* 海报角标：总集数。 */
+  .poster-badge {
     position: absolute;
-    right: 4px;
-    bottom: 4px;
-    padding: 1px 6px;
-    border-radius: 8px;
+    right: 6px;
+    bottom: 6px;
+    padding: 2px 7px;
+    border-radius: 10px;
     background-color: rgba(0, 0, 0, 0.55);
   }
 
-  .category-badge-text {
-    font-size: 9px;
+  .poster-badge-text {
+    font-size: 10px;
     color: #FFFFFF;
   }
 
-  .category-title {
-    font-size: 12px;
-    line-height: 17px;
-    height: 17px;
+  .poster-title {
+    font-size: 14px;
+    line-height: 20px;
+    height: 20px;
+    font-weight: 600;
     color: #1F2421;
+    lines: 1;
+    text-overflow: ellipsis;
+    margin-bottom: 3px;
+  }
+
+  .poster-sub {
+    font-size: 11px;
+    line-height: 16px;
+    height: 16px;
+    color: #9aa7b4;
     lines: 1;
     text-overflow: ellipsis;
   }
@@ -981,20 +799,34 @@
     background-color: #F6F7F5;
   }
 
-  .skeleton-player {
-    width: 100%;
-    height: 440px;
-    border-radius: 14px;
-    background-color: #E9ECE8;
+  .skeleton-row {
+    flex-direction: row;
     margin-bottom: 10px;
   }
 
+  .skeleton-card {
+    flex: 1;
+    flex-direction: column;
+    margin-right: 10px;
+  }
+
+  .skeleton-card-last {
+    margin-right: 0px;
+  }
+
+  .skeleton-cover {
+    width: 100%;
+    height: 190px;
+    border-radius: 10px;
+    background-color: #E9ECE8;
+    margin-bottom: 8px;
+  }
+
   .skeleton-line {
-    width: 50%;
+    width: 60%;
     height: 14px;
     border-radius: 7px;
     background-color: #E9ECE8;
-    margin-bottom: 14px;
   }
 
   /* 底部状态。 */
@@ -1013,6 +845,7 @@
     color: #9aa7b4;
   }
 
+  /* 可点击的加载更多提示：强调可交互。 */
   .footer-text-action {
     color: #2F7D5B;
     font-weight: 600;
@@ -1048,7 +881,7 @@
     color: #FFFFFF;
   }
 
-  /* 全局 loading 页。 */
+  /* 全局 loading 页：白底全屏，居中转环 + 动态文案。 */
   .global-loading {
     position: absolute;
     top: 0;
@@ -1060,6 +893,7 @@
     justify-content: center;
   }
 
+  /* 转环：圆环边框 + 旋转动画。 */
   .loading-ring {
     width: 42px;
     height: 42px;
@@ -1093,7 +927,7 @@
     color: #9aa7b4;
   }
 
-  /* 弹窗。 */
+  /* 弹窗遮罩。 */
   .mask {
     position: absolute;
     top: 0;
@@ -1105,6 +939,7 @@
     justify-content: center;
   }
 
+  /* 弹窗卡片。 */
   .dialog {
     width: 620rpx;
     border-radius: 16px;
@@ -1157,19 +992,6 @@
     color: #5A635D;
     line-height: 18px;
     margin-bottom: 12px;
-  }
-
-  /* 自动播放开关行。 */
-  .switch-row {
-    flex-direction: row;
-    align-items: center;
-    margin-bottom: 12px;
-  }
-
-  .switch-label {
-    flex: 1;
-    font-size: 13px;
-    color: #1F2421;
   }
 
   .dialog-btn-row {
