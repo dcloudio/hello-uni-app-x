@@ -94,10 +94,11 @@
       <list-item class="footer-cell" v-if="resultList.length == 0 && !loading && hasSearched && !firstSearchLoading">
         <view class="empty-box">
           <text class="empty-icon">🔍</text>
-          <text class="empty-text" v-if="stateText.length == 0">没有找到相关短剧，换个词试试</text>
+          <text class="empty-text" v-if="errorReason.length > 0">{{ errorReason }}</text>
+          <text class="empty-text" v-else-if="stateText.length == 0">没有找到相关短剧，换个词试试</text>
           <text class="empty-text" v-else>{{ stateText }}</text>
-          <view class="empty-btn" v-if="stateText.length > 0" @click="retryLast">
-            <text class="empty-btn-text">点击重试</text>
+          <view class="empty-btn" @click="retryLast">
+            <text class="empty-btn-text">{{ errorReason.length > 0 ? "重新加载" : "换个词搜搜" }}</text>
           </view>
         </view>
       </list-item>
@@ -135,6 +136,10 @@
   const HISTORY_MAX = 10
   /** 历史存储 key。 */
   const HISTORY_KEY = "uni_drama_search_history"
+  /** 模块加载兜底超时（毫秒）。 */
+  const MODULE_TIMEOUT = 20000
+  /** 单次搜索请求兜底超时（毫秒）。 */
+  const REQUEST_TIMEOUT = 15000
 
   // ---- 搜索状态 ----
   const keyword = ref("")
@@ -162,11 +167,17 @@
   /** 模块加载失败标记：重试 = 重建实例。 */
   let moduleFailed = false
 
+  /** 搜索请求兜底超时定时器。 */
+  let requestTimeoutTimer: number | null = null
+  /** 错误详情（多行，含可能原因；空串表示无错误详情）。 */
+  const errorReason = ref("")
+
   /** 请求序号：新请求使旧请求结果失效（连续搜索时丢弃过期响应）。 */
   let requestSeq = 0
 
-  // ---- 全局 loading 动态文案 ----
+  // ---- 全局 loading 动态文案：点点动画 + 已等待秒数 ----
   const loadingDots = ref("")
+  const loadingSeconds = ref(0)
   let dotsTimer: number | null = null
 
   /** 全局 loading 展示条件：模块初始化中。 */
@@ -176,18 +187,24 @@
 
   const loadingText = computed(() : string => {
     const base = moduleFailed ? "正在重新加载短剧模块" : "正在加载短剧模块"
-    return base + loadingDots.value
+    return base + loadingDots.value + "（" + loadingSeconds.value + "s）"
   })
 
+  /** 启动秒表：动态点点 + 已等待秒数；到达兜底时间触发超时错误界面。 */
   function startDots() {
     stopDots()
+    loadingSeconds.value = 0
     dotsTimer = setInterval(() => {
+      loadingSeconds.value = loadingSeconds.value + 1
       if (loadingDots.value.length >= 3) {
         loadingDots.value = ""
       } else {
         loadingDots.value = loadingDots.value + "."
       }
-    }, 400)
+      if (loadingSeconds.value >= MODULE_TIMEOUT / 1000) {
+        onModuleTimeout()
+      }
+    }, 1000)
   }
 
   function stopDots() {
@@ -197,6 +214,47 @@
       dotsTimer = null
     }
     loadingDots.value = ""
+    loadingSeconds.value = 0
+  }
+
+  /** 模块加载超时：关闭全局 loading，展示错误界面与可能原因。 */
+  function onModuleTimeout() {
+    if (moduleReady || !firstSearchLoading.value) {
+      return
+    }
+    moduleFailed = true
+    firstSearchLoading.value = false
+    loading.value = false
+    refreshing.value = false
+    stopDots()
+    errorReason.value = "等待 " + (MODULE_TIMEOUT / 1000) + " 秒仍未收到模块加载结果\n\n可能原因：\n1. 网络连接异常\n2. adpid 未开通短剧能力或配置有误\n3. 打包包名与 gm_SDK_Setting.json 中 license 包名不一致\n4. 渠道服务暂时不可用"
+    stateText.value = "模块加载超时，请检查网络后重试"
+    console.error("[drama-search] 模块加载超时（" + MODULE_TIMEOUT + "ms 无响应）")
+  }
+
+  /** 启动当前搜索请求的兜底超时（仅对最新请求生效）。 */
+  function startRequestTimeout(seq: number) {
+    clearRequestTimeout()
+    requestTimeoutTimer = setTimeout(() => {
+      requestTimeoutTimer = null
+      if (seq != requestSeq) {
+        return
+      }
+      loading.value = false
+      refreshing.value = false
+      firstSearchLoading.value = false
+      errorReason.value = "搜索请求超过 " + (REQUEST_TIMEOUT / 1000) + " 秒未响应\n\n可能原因：\n1. 网络连接异常或不稳定\n2. 渠道服务暂时不可用"
+      stateText.value = "搜索请求超时，请检查网络后重试"
+      console.error("[drama-search] 搜索请求超时（seq=" + seq + "）")
+    }, REQUEST_TIMEOUT)
+  }
+
+  function clearRequestTimeout() {
+    const timer = requestTimeoutTimer
+    if (timer != null) {
+      clearTimeout(timer)
+      requestTimeoutTimer = null
+    }
   }
 
   /** 网格行模型：两列一行，奇数补位。 */
@@ -277,6 +335,7 @@
     moduleReady = false
     moduleFailed = false
     firstSearchLoading.value = true
+    errorReason.value = ""
     startDots()
     const ad = uni.createDramaAd({ adpid: appliedAdpid.value } as CreateDramaAdOptions)
     dramaAd = ad
@@ -301,6 +360,7 @@
       refreshing.value = false
       firstSearchLoading.value = false
       stopDots()
+      errorReason.value = "错误码 " + err.errCode + "\n\n" + err.errMsg + "\n\n可能原因：\n1. adpid 未开通短剧能力或配置有误\n2. 当前基座缺少短剧运行时（需自定义基座）\n3. 网络连接异常"
       stateText.value = "模块加载失败：" + err.errMsg + "，点击重试"
     })
     ad.onPlayEvent((res: DramaEventResult) => {
@@ -311,9 +371,11 @@
   /** 销毁并重建实例（模块失败重试）；清空旧结果避免新旧数据混显。 */
   function rebuildInstance() {
     stopDots()
+    clearRequestTimeout()
     dramaAd?.destroy()
     dramaAd = null
     resultList.value = []
+    errorReason.value = ""
     ensureInstance()
   }
 
@@ -361,9 +423,12 @@
     const seq = ++requestSeq
     loading.value = true
     stateText.value = ""
+    errorReason.value = ""
+    startRequestTimeout(seq)
     const size = DEFAULT_PAGE_SIZE
     const finish = () => {
       if (seq == requestSeq) {
+        clearRequestTimeout()
         loading.value = false
         refreshing.value = false
         firstSearchLoading.value = false
@@ -454,6 +519,7 @@
 
   onUnmounted(() => {
     stopDots()
+    clearRequestTimeout()
     dramaAd?.destroy()
     dramaAd = null
   })
@@ -621,6 +687,8 @@
 
   .poster-title {
     font-size: 14px;
+    line-height: 20px;
+    height: 20px;
     font-weight: 600;
     color: #1F2421;
     lines: 1;
@@ -630,6 +698,8 @@
 
   .poster-sub {
     font-size: 11px;
+    line-height: 16px;
+    height: 16px;
     color: #9aa7b4;
     lines: 1;
     text-overflow: ellipsis;
