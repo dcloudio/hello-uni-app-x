@@ -1,7 +1,7 @@
 <template>
   <view class="page-root">
     <!-- #ifdef APP-ANDROID -->
-    <!-- 搜索栏：系统导航自带返回，这里只放输入框 + 搜索按钮。 -->
+    <!-- 搜索栏：输入框 + 明显的搜索按钮。 -->
     <view class="search-bar">
       <input
         class="search-input"
@@ -30,21 +30,40 @@
     </view>
 
     <!-- 状态提示条（点击可重试）。 -->
-    <view class="state-line" v-if="stateText.length > 0 && hasSearched" @click="retryLast">
+    <view class="state-line" v-if="stateText.length > 0 && hasSearched && !globalLoading" @click="retryLast">
       <text class="state-text">{{ stateText }}</text>
     </view>
 
     <!-- 搜索结果海报流：list-view，下拉刷新 + 触底加载。 -->
     <list-view
       class="result-list"
-      :refresher-enabled="hasSearched"
+      :refresher-enabled="hasSearched && !globalLoading"
       :refresher-triggered="refreshing"
       @refresherrefresh="onRefresh"
       @scrolltolower="loadMore"
     >
-      <!-- 首次搜索 loading。 -->
-      <list-item class="footer-cell" v-if="loading && resultList.length == 0 && hasSearched">
-        <text class="footer-text">正在搜索...</text>
+      <!-- 首次搜索数据骨架屏。 -->
+      <list-item class="skeleton-cell" v-if="firstSearchLoading">
+        <view class="skeleton-row">
+          <view class="skeleton-card">
+            <view class="skeleton-cover"></view>
+            <view class="skeleton-line"></view>
+          </view>
+          <view class="skeleton-card skeleton-card-last">
+            <view class="skeleton-cover"></view>
+            <view class="skeleton-line"></view>
+          </view>
+        </view>
+        <view class="skeleton-row">
+          <view class="skeleton-card">
+            <view class="skeleton-cover"></view>
+            <view class="skeleton-line"></view>
+          </view>
+          <view class="skeleton-card skeleton-card-last">
+            <view class="skeleton-cover"></view>
+            <view class="skeleton-line"></view>
+          </view>
+        </view>
       </list-item>
 
       <!-- 结果网格：每行 2 张海报。 -->
@@ -72,7 +91,7 @@
       </list-item>
 
       <!-- 空态：未搜索 / 无结果 / 出错。 -->
-      <list-item class="footer-cell" v-if="resultList.length == 0 && !loading && hasSearched">
+      <list-item class="footer-cell" v-if="resultList.length == 0 && !loading && hasSearched && !firstSearchLoading">
         <view class="empty-box">
           <text class="empty-icon">🔍</text>
           <text class="empty-text" v-if="stateText.length == 0">没有找到相关短剧，换个词试试</text>
@@ -83,6 +102,13 @@
         </view>
       </list-item>
     </list-view>
+
+    <!-- 全局 loading 页：短剧模块初始化 / 重建期间全屏展示。 -->
+    <view class="global-loading" v-if="globalLoading">
+      <view class="loading-ring"></view>
+      <text class="loading-text">{{ loadingText }}</text>
+      <text class="loading-sub">首次搜索需要初始化短剧能力，请耐心等待</text>
+    </view>
     <!-- #endif -->
 
     <!-- #ifndef APP-ANDROID -->
@@ -122,8 +148,10 @@
   const inputFocus = ref(true)
   /** 搜索历史（本地存储，最近在前）。 */
   const historyList = ref<string[]>([])
+  /** 模块初始化中（全局 loading 页展示中）。 */
+  const firstSearchLoading = ref(true)
 
-  // ---- 播放参数 ----
+  // ---- 播放参数（首页跳转携带，保持两端一致） ----
   const appliedAdpid = ref("1158231135")
   const appliedFree = ref(1)
   const appliedLock = ref(1)
@@ -131,11 +159,45 @@
   /** 短剧实例：搜索页独立创建（创建即自动加载）。 */
   let dramaAd: DramaAd | null = null
   let moduleReady = false
+  /** 模块加载失败标记：重试 = 重建实例。 */
+  let moduleFailed = false
 
-  /**
-   * 请求序号：新请求使旧请求结果失效（连续搜索时丢弃过期响应）。
-   */
+  /** 请求序号：新请求使旧请求结果失效（连续搜索时丢弃过期响应）。 */
   let requestSeq = 0
+
+  // ---- 全局 loading 动态文案 ----
+  const loadingDots = ref("")
+  let dotsTimer: number | null = null
+
+  /** 全局 loading 展示条件：模块初始化中。 */
+  const globalLoading = computed(() : boolean => {
+    return firstSearchLoading.value
+  })
+
+  const loadingText = computed(() : string => {
+    const base = moduleFailed ? "正在重新加载短剧模块" : "正在加载短剧模块"
+    return base + loadingDots.value
+  })
+
+  function startDots() {
+    stopDots()
+    dotsTimer = setInterval(() => {
+      if (loadingDots.value.length >= 3) {
+        loadingDots.value = ""
+      } else {
+        loadingDots.value = loadingDots.value + "."
+      }
+    }, 400)
+  }
+
+  function stopDots() {
+    const timer = dotsTimer
+    if (timer != null) {
+      clearInterval(timer)
+      dotsTimer = null
+    }
+    loadingDots.value = ""
+  }
 
   /** 网格行模型：两列一行，奇数补位。 */
   const gridRows = computed<GridRow[]>(() : GridRow[] => {
@@ -204,14 +266,18 @@
   }
 
   /**
-   * 创建短剧实例（创建即自动加载）。
-   * onLoad 到达后：若用户已提前发起搜索（hasSearched），自动补发第一页。
+   * 创建短剧实例（创建即自动加载），启动全局 loading。
+   * onLoad 到达：模块就绪，若用户已提前发起搜索则自动补发第一页。
+   * onError 到达：标记 moduleFailed，全局 loading 关闭并给出可重试错误。
    */
   function ensureInstance() {
     if (dramaAd != null) {
       return
     }
     moduleReady = false
+    moduleFailed = false
+    firstSearchLoading.value = true
+    startDots()
     const ad = uni.createDramaAd({ adpid: appliedAdpid.value } as CreateDramaAdOptions)
     dramaAd = ad
     ad.onLoad((res: UTSJSONObject) => {
@@ -220,19 +286,35 @@
         return
       }
       moduleReady = true
+      moduleFailed = false
+      stopDots()
       if (hasSearched.value && resultList.value.length == 0 && keyword.value.trim().length > 0) {
         searchPage(1, true)
+      } else {
+        firstSearchLoading.value = false
       }
     })
     ad.onError((err: IUniDramaError) => {
       console.error("[drama-search] onError code=" + err.errCode + " message=" + err.errMsg)
+      moduleFailed = true
       loading.value = false
       refreshing.value = false
-      stateText.value = "模块加载失败：" + err.errMsg
+      firstSearchLoading.value = false
+      stopDots()
+      stateText.value = "模块加载失败：" + err.errMsg + "，点击重试"
     })
     ad.onPlayEvent((res: DramaEventResult) => {
       console.log("[drama-search] onPlayEvent -> " + JSON.stringify(res))
     })
+  }
+
+  /** 销毁并重建实例（模块失败重试）；清空旧结果避免新旧数据混显。 */
+  function rebuildInstance() {
+    stopDots()
+    dramaAd?.destroy()
+    dramaAd = null
+    resultList.value = []
+    ensureInstance()
   }
 
   /** 发起搜索（读输入框）：校验关键词并记录历史。 */
@@ -246,7 +328,12 @@
     hasSearched.value = true
     inputFocus.value = false
     if (!moduleReady) {
-      // 模块未就绪：提示等待，onLoad 到达后会自动补发。
+      if (moduleFailed) {
+        // 模块之前加载失败：重建实例，onLoad 后自动补发搜索。
+        rebuildInstance()
+        return
+      }
+      // 模块初始化中：提示等待，onLoad 到达后自动补发。
       stateText.value = "正在初始化，请稍候..."
       loading.value = true
       return
@@ -279,6 +366,7 @@
       if (seq == requestSeq) {
         loading.value = false
         refreshing.value = false
+        firstSearchLoading.value = false
       }
     }
     const success = (res: DramaListResult) => {
@@ -322,12 +410,16 @@
     searchPage(currentPage.value + 1, false)
   }
 
-  /** 重试。 */
+  /** 重试入口：模块失败重建实例，否则重新搜索。 */
   function retryLast() {
+    if (moduleFailed || !moduleReady) {
+      rebuildInstance()
+      return
+    }
     searchPage(1, true)
   }
 
-  /** 打开短剧播放页。 */
+  /** 打开短剧播放页：free/lock 与首页保持一致。 */
   function openDrama(item: DramaInfo) {
     if (dramaAd == null || !moduleReady) {
       uni.showToast({ title: "短剧模块加载中，请稍候", icon: "error", position: "bottom" })
@@ -349,18 +441,19 @@
   }
 
   onLoad((options: OnLoadOptions) => {
-    // 支持从首页携带 adpid；未传时用默认值，搜索页可完全独立使用。
+    // 支持从首页携带 adpid 与播放参数；未传时用默认值，搜索页可完全独立使用。
     const pid = options["adpid"]
     if (pid != null && pid.length > 0) {
       appliedAdpid.value = pid
     }
-    appliedFree.value = 1
-    appliedLock.value = 1
+    appliedFree.value = Math.max(1, toNumber(options["free"], 1))
+    appliedLock.value = Math.max(1, toNumber(options["lock"], 1))
     loadHistory()
     ensureInstance()
   })
 
   onUnmounted(() => {
+    stopDots()
     dramaAd?.destroy()
     dramaAd = null
   })
@@ -394,10 +487,10 @@
     font-size: 14px;
   }
 
-  /* 搜索按钮。 */
+  /* 搜索按钮（醒目常驻）。 */
   .search-btn {
     height: 36px;
-    padding: 0 16px;
+    padding: 0 18px;
     margin-left: 8px;
     border-radius: 18px;
     background-color: #2F7D5B;
@@ -406,7 +499,8 @@
   }
 
   .search-btn-text {
-    font-size: 13px;
+    font-size: 14px;
+    font-weight: 600;
     color: #FFFFFF;
   }
 
@@ -541,6 +635,42 @@
     text-overflow: ellipsis;
   }
 
+  /* 骨架屏。 */
+  .skeleton-cell {
+    padding: 6px 12px;
+    background-color: #F6F7F5;
+  }
+
+  .skeleton-row {
+    flex-direction: row;
+    margin-bottom: 10px;
+  }
+
+  .skeleton-card {
+    flex: 1;
+    flex-direction: column;
+    margin-right: 10px;
+  }
+
+  .skeleton-card-last {
+    margin-right: 0px;
+  }
+
+  .skeleton-cover {
+    width: 100%;
+    height: 190px;
+    border-radius: 10px;
+    background-color: #E9ECE8;
+    margin-bottom: 8px;
+  }
+
+  .skeleton-line {
+    width: 60%;
+    height: 14px;
+    border-radius: 7px;
+    background-color: #E9ECE8;
+  }
+
   /* 底部状态。 */
   .footer-cell {
     padding: 12px 0 30px 0;
@@ -581,6 +711,52 @@
   .empty-btn-text {
     font-size: 13px;
     color: #FFFFFF;
+  }
+
+  /* 全局 loading 页：白底全屏，居中转环 + 动态文案。 */
+  .global-loading {
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    background-color: #F6F7F5;
+    align-items: center;
+    justify-content: center;
+  }
+
+  /* 转环。 */
+  .loading-ring {
+    width: 42px;
+    height: 42px;
+    border-radius: 21px;
+    border-width: 4px;
+    border-style: solid;
+    border-color: #DDE5DF;
+    border-top-color: #2F7D5B;
+    margin-bottom: 16px;
+    animation: ring-spin 0.9s linear infinite;
+  }
+
+  @keyframes ring-spin {
+    from {
+      transform: rotate(0deg);
+    }
+    to {
+      transform: rotate(360deg);
+    }
+  }
+
+  .loading-text {
+    font-size: 15px;
+    font-weight: 600;
+    color: #1F2421;
+    margin-bottom: 8px;
+  }
+
+  .loading-sub {
+    font-size: 12px;
+    color: #9aa7b4;
   }
 
   /* 非 Android 提示。 */

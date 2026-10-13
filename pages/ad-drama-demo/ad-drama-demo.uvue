@@ -42,12 +42,12 @@
     <!-- 短剧海报流：list-view 长列表复用，下拉刷新 + 触底加载更多。 -->
     <list-view
       class="drama-list"
-      :refresher-enabled="true"
+      :refresher-enabled="!globalLoading"
       :refresher-triggered="refreshing"
       @refresherrefresh="onRefresh"
       @scrolltolower="loadMore"
     >
-      <!-- 首次加载骨架屏（静态两行，避免数字 v-for 兼容问题）。 -->
+      <!-- 首屏数据骨架屏（模块就绪后、数据到达前的过渡）。 -->
       <list-item class="skeleton-cell" v-if="firstLoading">
         <view class="skeleton-row">
           <view class="skeleton-card">
@@ -99,7 +99,7 @@
       </list-item>
 
       <!-- 空态。 -->
-      <list-item class="footer-cell" v-if="dramaList.length == 0 && !firstLoading">
+      <list-item class="footer-cell" v-if="dramaList.length == 0 && !firstLoading && !globalLoading">
         <view class="empty-box">
           <text class="empty-icon">🎬</text>
           <text class="empty-text">{{ emptyText }}</text>
@@ -109,6 +109,13 @@
         </view>
       </list-item>
     </list-view>
+
+    <!-- 全局 loading 页：短剧模块初始化 / 重建期间全屏展示，动态文案体现加载阶段。 -->
+    <view class="global-loading" v-if="globalLoading">
+      <view class="loading-ring"></view>
+      <text class="loading-text">{{ loadingText }}</text>
+      <text class="loading-sub">首次加载需要初始化短剧能力，请耐心等待</text>
+    </view>
 
     <!-- 参数配置弹窗（开发者调试用：上架时填好默认 adpid 即可，终端用户无需感知）。 -->
     <view class="mask" v-if="showConfig" @click="closeConfig">
@@ -180,7 +187,7 @@
   const hasMore = ref(true)
   const loading = ref(false)
   const refreshing = ref(false)
-  /** 首屏骨架（模块未就绪且列表为空时展示）。 */
+  /** 模块初始化中（全局 loading 页展示中）。 */
   const firstLoading = ref(true)
   /** 错误/提示文案（空串隐藏状态条）。 */
   const stateText = ref("")
@@ -205,12 +212,50 @@
   /** 短剧实例：创建即自动加载短剧模块。 */
   let dramaAd: DramaAd | null = null
   let moduleReady = false
+  /** 模块加载是否失败：失败后重试 = 重建实例（onLoad 到达后自动拉取数据）。 */
+  let moduleFailed = false
 
   /**
    * 请求序号：每次发起新请求自增；回调到达时序号不一致说明已被更新的请求取代，
    * 直接丢弃结果（解决快速切换频道时旧响应覆盖新频道数据的脏数据问题）。
    */
   let requestSeq = 0
+
+  // ---- 全局 loading 动态文案：点点动画让"加载流程"可见 ----
+  const loadingDots = ref("")
+  let dotsTimer: number | null = null
+
+  /** 全局 loading 展示条件：模块初始化中或重建中。 */
+  const globalLoading = computed(() : boolean => {
+    return firstLoading.value
+  })
+
+  /** loading 主文案：区分首次初始化 / 失败重试重建。 */
+  const loadingText = computed(() : string => {
+    const base = moduleFailed ? "正在重新加载短剧模块" : "正在加载短剧模块"
+    return base + loadingDots.value
+  })
+
+  /** 启动点点动画。 */
+  function startDots() {
+    stopDots()
+    dotsTimer = setInterval(() => {
+      if (loadingDots.value.length >= 3) {
+        loadingDots.value = ""
+      } else {
+        loadingDots.value = loadingDots.value + "."
+      }
+    }, 400)
+  }
+
+  function stopDots() {
+    const timer = dotsTimer
+    if (timer != null) {
+      clearInterval(timer)
+      dotsTimer = null
+    }
+    loadingDots.value = ""
+  }
 
   /** 空态文案：区分"渠道未返回数据"与"发生错误"。 */
   const emptyText = computed(() : string => {
@@ -259,15 +304,18 @@
   }
 
   /**
-   * 创建短剧实例（创建即自动加载）。
-   * onLoad 到达后标记模块就绪并自动拉取当前频道第一页。
+   * 创建短剧实例（创建即自动加载），同时启动全局 loading。
+   * onLoad 到达：模块就绪，隐藏全局 loading 进入骨架屏，自动拉取当前频道第一页。
+   * onError 到达：标记 moduleFailed，全局 loading 关闭并给出可重试的错误提示。
    */
   function ensureInstance() {
     if (dramaAd != null) {
       return
     }
     moduleReady = false
+    moduleFailed = false
     firstLoading.value = true
+    startDots()
     const ad = uni.createDramaAd({ adpid: appliedAdpid.value } as CreateDramaAdOptions)
     dramaAd = ad
     ad.onLoad((res: UTSJSONObject) => {
@@ -276,14 +324,19 @@
         return
       }
       moduleReady = true
+      moduleFailed = false
+      stopDots()
       loadPage(1, true)
     })
     ad.onError((err: IUniDramaError) => {
       console.error("[drama-home] onError code=" + err.errCode + " message=" + err.errMsg)
+      // 模块加载失败：关全局 loading，展示可重试错误（重试 = 重建实例）。
+      moduleFailed = true
       loading.value = false
       refreshing.value = false
       firstLoading.value = false
-      stateText.value = "模块加载失败：" + err.errMsg + "（" + err.errCode + "）"
+      stopDots()
+      stateText.value = "模块加载失败：" + err.errMsg + "（" + err.errCode + "），点击重试"
     })
     ad.onPlayEvent((res: DramaEventResult) => {
       console.log("[drama-home] onPlayEvent -> " + JSON.stringify(res))
@@ -293,10 +346,12 @@
     })
   }
 
-  /** 销毁并重建实例（adpid 变更时）。 */
+  /** 销毁并重建实例（adpid 变更 / 模块失败重试）；清空旧列表避免新旧数据混显。 */
   function rebuildInstance() {
+    stopDots()
     dramaAd?.destroy()
     dramaAd = null
+    dramaList.value = []
     ensureInstance()
   }
 
@@ -371,13 +426,15 @@
     }
   }
 
-  /** 切换频道：重置分页并拉第一页（刷新类请求可打断进行中的请求）。 */
+  /** 切换频道：清空旧频道数据 + 骨架过渡，重置分页拉第一页（旧请求结果按序号丢弃）。 */
   function switchKind(kind: QueryKind) {
     if (currentKind.value == kind) {
       return
     }
     currentKind.value = kind
     hasMore.value = true
+    dramaList.value = []
+    firstLoading.value = true
     loadPage(1, true)
   }
 
@@ -395,8 +452,15 @@
     loadPage(currentPage.value + 1, false)
   }
 
-  /** 状态条 / 空态重试：刷新当前频道。 */
+  /**
+   * 重试入口（状态条 / 空态按钮）：
+   * 模块失败 -> 重建实例（onLoad 后自动拉取）；模块正常 -> 刷新当前频道。
+   */
   function retryLast() {
+    if (moduleFailed || !moduleReady) {
+      rebuildInstance()
+      return
+    }
     loadPage(1, true)
   }
 
@@ -421,9 +485,10 @@
     } as DramaOpenOptions)
   }
 
-  /** 跳转独立搜索页：携带当前 adpid。 */
+  /** 跳转独立搜索页：携带 adpid 与播放参数，搜索页播放体验与首页一致。 */
   function goSearch() {
-    uni.navigateTo({ url: "/pages/ad-drama-search/ad-drama-search?adpid=" + appliedAdpid.value })
+    uni.navigateTo({ url: "/pages/ad-drama-search/ad-drama-search?adpid=" + appliedAdpid.value
+      + "&free=" + appliedFree.value + "&lock=" + appliedLock.value })
   }
 
   /** 打开参数弹窗：回填当前生效参数。 */
@@ -471,7 +536,15 @@
     uni.showToast({ title: "配置已生效", position: "bottom" })
   }
 
+  onShow(() => {
+    // 从播放页返回：收藏/观看记录可能已变化，静默刷新对应频道。
+    if (moduleReady && (currentKind.value == 'history' || currentKind.value == 'collection')) {
+      loadPage(1, true)
+    }
+  })
+
   onUnmounted(() => {
+    stopDots()
     dramaAd?.destroy()
     dramaAd = null
   })
@@ -737,6 +810,52 @@
   .empty-btn-text {
     font-size: 13px;
     color: #FFFFFF;
+  }
+
+  /* 全局 loading 页：白底全屏，居中转环 + 动态文案。 */
+  .global-loading {
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    background-color: #F6F7F5;
+    align-items: center;
+    justify-content: center;
+  }
+
+  /* 转环：圆环边框 + 旋转动画。 */
+  .loading-ring {
+    width: 42px;
+    height: 42px;
+    border-radius: 21px;
+    border-width: 4px;
+    border-style: solid;
+    border-color: #DDE5DF;
+    border-top-color: #2F7D5B;
+    margin-bottom: 16px;
+    animation: ring-spin 0.9s linear infinite;
+  }
+
+  @keyframes ring-spin {
+    from {
+      transform: rotate(0deg);
+    }
+    to {
+      transform: rotate(360deg);
+    }
+  }
+
+  .loading-text {
+    font-size: 15px;
+    font-weight: 600;
+    color: #1F2421;
+    margin-bottom: 8px;
+  }
+
+  .loading-sub {
+    font-size: 12px;
+    color: #9aa7b4;
   }
 
   /* 弹窗遮罩。 */
