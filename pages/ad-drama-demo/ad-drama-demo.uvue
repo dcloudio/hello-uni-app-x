@@ -19,6 +19,10 @@
           <text class="tab-text" :class="{ 'tab-text-active': currentKind == 'recommended' }">推荐</text>
           <view class="tab-indicator" v-if="currentKind == 'recommended'"></view>
         </view>
+        <view class="tab-item" :class="{ 'tab-item-active': currentKind == 'rank' }" @click="switchKind('rank')">
+          <text class="tab-text" :class="{ 'tab-text-active': currentKind == 'rank' }">榜单</text>
+          <view class="tab-indicator" v-if="currentKind == 'rank'"></view>
+        </view>
         <view class="tab-item" :class="{ 'tab-item-active': currentKind == 'collection' }" @click="switchKind('collection')">
           <text class="tab-text" :class="{ 'tab-text-active': currentKind == 'collection' }">收藏</text>
           <view class="tab-indicator" v-if="currentKind == 'collection'"></view>
@@ -167,7 +171,7 @@
   /** 数据源：推荐（getRecommendedList）/ 收藏 / 观看记录。
    *  注意：推荐接口的分页行为以实测为准——若翻页返回重复/空导致"提前到底"，
    *  可将 loadPage 中 recommended 分支改为 getList（内容列表接口，确定支持分页）。 */
-  type QueryKind = 'recommended' | 'collection' | 'history'
+  type QueryKind = 'recommended' | 'rank' | 'collection' | 'history'
 
   /** 网格行：list-view 内两列布局的行模型。 */
   type GridRow = {
@@ -495,6 +499,9 @@
     switch (kind) {
       case 'recommended':
         dramaAd?.getRecommendedList({ page: page, pageSize: size, success: success, fail: failure } as DramaListOptions)
+        break
+      case 'rank':
+        dramaAd?.getList({ page: page, pageSize: size, order: 'default', success: success, fail: failure } as DramaListOptions)
         break
       case 'collection':
         dramaAd?.getCollectionList({ page: page, pageSize: size, success: success, fail: failure } as DramaListOptions)
