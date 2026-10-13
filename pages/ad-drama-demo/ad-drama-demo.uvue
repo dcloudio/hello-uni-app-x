@@ -456,9 +456,11 @@
       if (isRefresh) {
         dramaList.value = infos
         currentPage.value = 1
+        // 不用"是否满页"推断到底（推荐等接口可能返回不满页但仍可翻页）：
+        // 只要有数据就允许继续翻页，由实际翻页结果（空/全重复）收敛。
+        hasMore.value = infos.length > 0
       } else {
-        // 按 dramaId 去重后追加：部分渠道（如推荐）翻页可能返回重复内容，
-        // 重复 key 会导致列表渲染异常；整页重复时视为没有更多。
+        // 按 dramaId 去重后追加：翻页返回重复内容时保护列表 key 唯一。
         const existIds: string[] = []
         for (let i = 0; i < dramaList.value.length; i++) {
           existIds.push(dramaList.value[i].dramaId)
@@ -472,10 +474,8 @@
         }
         currentPage.value = page
         dramaList.value = dramaList.value.concat(fresh)
-        hasMore.value = infos.length >= size && fresh.length > 0
-      }
-      if (isRefresh) {
-        hasMore.value = infos.length >= size
+        // 翻页返回空或全部重复 -> 没有更多；有新增 -> 继续可加载。
+        hasMore.value = infos.length > 0 && fresh.length > 0
       }
       // 分页行为观测日志：对比相邻页返回条数与首条 ID，
       // 若 page=2 首条 ID 与 page=1 相同或 count=0，说明渠道推荐接口不翻页。
