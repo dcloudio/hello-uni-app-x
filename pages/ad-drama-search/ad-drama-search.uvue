@@ -83,11 +83,13 @@
         </view>
       </list-item>
 
-      <!-- 底部状态。 -->
+      <!-- 底部状态（可点击触发加载更多）。 -->
       <list-item class="footer-cell" v-if="resultList.length > 0">
-        <text class="footer-text" v-if="loading">正在加载...</text>
-        <text class="footer-text" v-else-if="hasMore">上滑加载更多</text>
-        <text class="footer-text" v-else>— 已经到底啦 —</text>
+        <view class="footer-box" @click="loadMore">
+          <text class="footer-text" v-if="loading">正在加载...</text>
+          <text class="footer-text footer-text-action" v-else-if="hasMore">上滑或点击加载更多</text>
+          <text class="footer-text" v-else>— 已经到底啦 —</text>
+        </view>
       </list-item>
 
       <!-- 空态：未搜索 / 无结果 / 出错。 -->
@@ -167,8 +169,6 @@
   /** 模块加载失败标记：重试 = 重建实例。 */
   let moduleFailed = false
 
-  /** 模块加载兜底超时定时器。 */
-  let moduleTimeoutTimer: number | null = null
   /** 搜索请求兜底超时定时器。 */
   let requestTimeoutTimer: number | null = null
   /** 错误详情（多行，含可能原因；空串表示无错误详情）。 */
@@ -177,8 +177,9 @@
   /** 请求序号：新请求使旧请求结果失效（连续搜索时丢弃过期响应）。 */
   let requestSeq = 0
 
-  // ---- 全局 loading 动态文案 ----
+  // ---- 全局 loading 动态文案：点点动画 + 已等待秒数 ----
   const loadingDots = ref("")
+  const loadingSeconds = ref(0)
   let dotsTimer: number | null = null
 
   /** 全局 loading 展示条件：模块初始化中。 */
@@ -188,18 +189,24 @@
 
   const loadingText = computed(() : string => {
     const base = moduleFailed ? "正在重新加载短剧模块" : "正在加载短剧模块"
-    return base + loadingDots.value
+    return base + loadingDots.value + "（" + loadingSeconds.value + "s）"
   })
 
+  /** 启动秒表：动态点点 + 已等待秒数；到达兜底时间触发超时错误界面。 */
   function startDots() {
     stopDots()
+    loadingSeconds.value = 0
     dotsTimer = setInterval(() => {
+      loadingSeconds.value = loadingSeconds.value + 1
       if (loadingDots.value.length >= 3) {
         loadingDots.value = ""
       } else {
         loadingDots.value = loadingDots.value + "."
       }
-    }, 400)
+      if (loadingSeconds.value >= MODULE_TIMEOUT / 1000) {
+        onModuleTimeout()
+      }
+    }, 1000)
   }
 
   function stopDots() {
@@ -209,33 +216,22 @@
       dotsTimer = null
     }
     loadingDots.value = ""
+    loadingSeconds.value = 0
   }
 
-  /** 启动模块加载兜底超时：超时关闭全局 loading 并展示错误界面与可能原因。 */
-  function startModuleTimeout() {
-    clearModuleTimeout()
-    moduleTimeoutTimer = setTimeout(() => {
-      moduleTimeoutTimer = null
-      if (moduleReady || !firstSearchLoading.value) {
-        return
-      }
-      moduleFailed = true
-      firstSearchLoading.value = false
-      loading.value = false
-      refreshing.value = false
-      stopDots()
-      errorReason.value = "等待 " + (MODULE_TIMEOUT / 1000) + " 秒仍未收到模块加载结果\n\n可能原因：\n1. 网络连接异常\n2. adpid 未开通短剧能力或配置有误\n3. 渠道服务暂时不可用"
-      stateText.value = "模块加载超时，请检查网络后重试"
-      console.error("[drama-search] 模块加载超时（" + MODULE_TIMEOUT + "ms 无响应）")
-    }, MODULE_TIMEOUT)
-  }
-
-  function clearModuleTimeout() {
-    const timer = moduleTimeoutTimer
-    if (timer != null) {
-      clearTimeout(timer)
-      moduleTimeoutTimer = null
+  /** 模块加载超时：关闭全局 loading，展示错误界面与可能原因。 */
+  function onModuleTimeout() {
+    if (moduleReady || !firstSearchLoading.value) {
+      return
     }
+    moduleFailed = true
+    firstSearchLoading.value = false
+    loading.value = false
+    refreshing.value = false
+    stopDots()
+    errorReason.value = "等待 " + (MODULE_TIMEOUT / 1000) + " 秒仍未收到模块加载结果\n\n可能原因：\n1. 网络连接异常\n2. adpid 未开通短剧能力或配置有误\n3. 打包包名与 gm_SDK_Setting.json 中 license 包名不一致\n4. 渠道服务暂时不可用"
+    stateText.value = "模块加载超时，请检查网络后重试"
+    console.error("[drama-search] 模块加载超时（" + MODULE_TIMEOUT + "ms 无响应）")
   }
 
   /** 启动当前搜索请求的兜底超时（仅对最新请求生效）。 */
@@ -343,7 +339,6 @@
     firstSearchLoading.value = true
     errorReason.value = ""
     startDots()
-    startModuleTimeout()
     const ad = uni.createDramaAd({ adpid: appliedAdpid.value } as CreateDramaAdOptions)
     dramaAd = ad
     ad.onLoad((res: UTSJSONObject) => {
@@ -351,7 +346,6 @@
       if (type == "detail") {
         return
       }
-      clearModuleTimeout()
       moduleReady = true
       moduleFailed = false
       stopDots()
@@ -363,7 +357,6 @@
     })
     ad.onError((err: IUniDramaError) => {
       console.error("[drama-search] onError code=" + err.errCode + " message=" + err.errMsg)
-      clearModuleTimeout()
       moduleFailed = true
       loading.value = false
       refreshing.value = false
@@ -380,7 +373,6 @@
   /** 销毁并重建实例（模块失败重试）；清空旧结果避免新旧数据混显。 */
   function rebuildInstance() {
     stopDots()
-    clearModuleTimeout()
     clearRequestTimeout()
     dramaAd?.destroy()
     dramaAd = null
@@ -453,11 +445,25 @@
       if (isRefresh) {
         resultList.value = infos
         currentPage.value = 1
+        // 不用"是否满页"推断到底：有数据就允许继续翻页，由实测翻页结果收敛。
+        hasMore.value = infos.length > 0
       } else {
+        // 按 dramaId 去重后追加，翻页返回空或全部重复时判定没有更多。
+        const existIds: string[] = []
+        for (let i = 0; i < resultList.value.length; i++) {
+          existIds.push(resultList.value[i].dramaId)
+        }
+        const fresh: DramaInfo[] = []
+        for (let i = 0; i < infos.length; i++) {
+          const info = infos[i]
+          if (existIds.indexOf(info.dramaId) < 0) {
+            fresh.push(info)
+          }
+        }
         currentPage.value = page
-        resultList.value = resultList.value.concat(infos)
+        resultList.value = resultList.value.concat(fresh)
+        hasMore.value = infos.length > 0 && fresh.length > 0
       }
-      hasMore.value = infos.length >= size
       console.log("[drama-search] search page=" + page + " word=" + word + " -> count=" + infos.length)
     }
     const failure = (error: IUniDramaError) => {
@@ -529,6 +535,7 @@
 
   onUnmounted(() => {
     stopDots()
+    clearRequestTimeout()
     dramaAd?.destroy()
     dramaAd = null
   })
@@ -696,6 +703,8 @@
 
   .poster-title {
     font-size: 14px;
+    line-height: 20px;
+    height: 20px;
     font-weight: 600;
     color: #1F2421;
     lines: 1;
@@ -705,6 +714,8 @@
 
   .poster-sub {
     font-size: 11px;
+    line-height: 16px;
+    height: 16px;
     color: #9aa7b4;
     lines: 1;
     text-overflow: ellipsis;
@@ -756,6 +767,12 @@
   .footer-text {
     font-size: 12px;
     color: #9aa7b4;
+  }
+
+  /* 可点击的加载更多提示。 */
+  .footer-text-action {
+    color: #2F7D5B;
+    font-weight: 600;
   }
 
   /* 空态。 */
