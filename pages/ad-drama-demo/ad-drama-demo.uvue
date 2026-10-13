@@ -1,43 +1,40 @@
 <template>
   <view class="page-root">
     <!-- #ifdef APP-ANDROID -->
-    <!-- 沉浸式顶栏：标题 + 搜索入口 + 右上角参数。 -->
-    <view class="nav-bar">
-      <text class="nav-title">短剧场</text>
+    <!-- 工具行：搜索入口 + 右上角参数。 -->
+    <view class="tool-row">
       <view class="nav-search" @click="goSearch">
         <text class="nav-search-icon">🔍</text>
         <text class="nav-search-placeholder">搜你感兴趣的短剧</text>
       </view>
       <view class="nav-btn" @click="openConfig">
-        <text class="nav-btn-text">⚙</text>
+        <text class="nav-btn-text">参数</text>
       </view>
     </view>
 
     <!-- 频道 tab：推荐 / 榜单 / 收藏 / 记录。 -->
     <view class="tab-bar">
-      <view class="tab-scroll">
-        <view class="tab-row">
-          <view class="tab-item" :class="{ 'tab-item-active': currentKind == 'recommended' }" @click="switchKind('recommended')">
-            <text class="tab-text" :class="{ 'tab-text-active': currentKind == 'recommended' }">推荐</text>
-            <view class="tab-indicator" v-if="currentKind == 'recommended'"></view>
-          </view>
-          <view class="tab-item" :class="{ 'tab-item-active': currentKind == 'rank' }" @click="switchKind('rank')">
-            <text class="tab-text" :class="{ 'tab-text-active': currentKind == 'rank' }">榜单</text>
-            <view class="tab-indicator" v-if="currentKind == 'rank'"></view>
-          </view>
-          <view class="tab-item" :class="{ 'tab-item-active': currentKind == 'collection' }" @click="switchKind('collection')">
-            <text class="tab-text" :class="{ 'tab-text-active': currentKind == 'collection' }">收藏</text>
-            <view class="tab-indicator" v-if="currentKind == 'collection'"></view>
-          </view>
-          <view class="tab-item" :class="{ 'tab-item-active': currentKind == 'history' }" @click="switchKind('history')">
-            <text class="tab-text" :class="{ 'tab-text-active': currentKind == 'history' }">记录</text>
-            <view class="tab-indicator" v-if="currentKind == 'history'"></view>
-          </view>
+      <view class="tab-row">
+        <view class="tab-item" :class="{ 'tab-item-active': currentKind == 'recommended' }" @click="switchKind('recommended')">
+          <text class="tab-text" :class="{ 'tab-text-active': currentKind == 'recommended' }">推荐</text>
+          <view class="tab-indicator" v-if="currentKind == 'recommended'"></view>
+        </view>
+        <view class="tab-item" :class="{ 'tab-item-active': currentKind == 'rank' }" @click="switchKind('rank')">
+          <text class="tab-text" :class="{ 'tab-text-active': currentKind == 'rank' }">榜单</text>
+          <view class="tab-indicator" v-if="currentKind == 'rank'"></view>
+        </view>
+        <view class="tab-item" :class="{ 'tab-item-active': currentKind == 'collection' }" @click="switchKind('collection')">
+          <text class="tab-text" :class="{ 'tab-text-active': currentKind == 'collection' }">收藏</text>
+          <view class="tab-indicator" v-if="currentKind == 'collection'"></view>
+        </view>
+        <view class="tab-item" :class="{ 'tab-item-active': currentKind == 'history' }" @click="switchKind('history')">
+          <text class="tab-text" :class="{ 'tab-text-active': currentKind == 'history' }">记录</text>
+          <view class="tab-indicator" v-if="currentKind == 'history'"></view>
         </view>
       </view>
     </view>
 
-    <!-- 错误 / 提示条（仅在有内容时显示）。 -->
+    <!-- 错误 / 提示条（点击可重试）。 -->
     <view class="state-line" v-if="stateText.length > 0" @click="retryLast">
       <text class="state-text">{{ stateText }}</text>
     </view>
@@ -50,16 +47,24 @@
       @refresherrefresh="onRefresh"
       @scrolltolower="loadMore"
     >
-      <!-- 首次加载骨架屏。 -->
+      <!-- 首次加载骨架屏（静态两行，避免数字 v-for 兼容问题）。 -->
       <list-item class="skeleton-cell" v-if="firstLoading">
         <view class="skeleton-row">
-          <view class="skeleton-card" v-for="i in 2" :key="i">
+          <view class="skeleton-card">
+            <view class="skeleton-cover"></view>
+            <view class="skeleton-line"></view>
+          </view>
+          <view class="skeleton-card skeleton-card-last">
             <view class="skeleton-cover"></view>
             <view class="skeleton-line"></view>
           </view>
         </view>
         <view class="skeleton-row">
-          <view class="skeleton-card" v-for="i in 2" :key="i">
+          <view class="skeleton-card">
+            <view class="skeleton-cover"></view>
+            <view class="skeleton-line"></view>
+          </view>
+          <view class="skeleton-card skeleton-card-last">
             <view class="skeleton-cover"></view>
             <view class="skeleton-line"></view>
           </view>
@@ -71,7 +76,7 @@
         <view class="grid-row">
           <view class="poster-card" v-for="item in row.items" :key="item.dramaId" @click="openDrama(item)">
             <view class="poster-box">
-              <image class="poster-img" :src="item.coverUrl" mode="aspectFill" :fade-show="true"></image>
+              <image class="poster-img" :src="item.coverUrl" mode="aspectFill"></image>
               <view class="poster-badge" v-if="item.totalEpisodes > 0">
                 <text class="poster-badge-text">{{ item.totalEpisodes }}集</text>
               </view>
@@ -201,6 +206,12 @@
   let dramaAd: DramaAd | null = null
   let moduleReady = false
 
+  /**
+   * 请求序号：每次发起新请求自增；回调到达时序号不一致说明已被更新的请求取代，
+   * 直接丢弃结果（解决快速切换频道时旧响应覆盖新频道数据的脏数据问题）。
+   */
+  let requestSeq = 0
+
   /** 空态文案：区分"渠道未返回数据"与"发生错误"。 */
   const emptyText = computed(() : string => {
     if (stateText.value.length > 0) {
@@ -292,23 +303,39 @@
   /**
    * 分页查询：isRefresh 为 true 时整批替换（首页/切频道/下拉刷新），否则追加（触底加载）。
    * 返回条数小于每页数量即最后一页。
+   * 刷新类请求允许打断进行中的请求（旧结果按序号丢弃），保证切频道即时响应。
    */
   function loadPage(page: number, isRefresh: boolean) {
-    if (loading.value) {
-      return
-    }
     if (!moduleReady) {
-      stateText.value = "短剧模块加载中，请稍候..."
+      // 模块未就绪：复位刷新态，等待 onLoad 自动拉取。
+      refreshing.value = false
+      if (isRefresh) {
+        stateText.value = "短剧模块加载中，请稍候..."
+      }
       return
     }
-    loading.value = true
-    stateText.value = ""
+    if (loading.value && !isRefresh) {
+      // 加载更多不加锁打断：进行中直接忽略。
+      return
+    }
+    const seq = ++requestSeq
     const kind = currentKind.value
     const size = appliedPageSize.value
+    loading.value = true
+    stateText.value = ""
+    const finish = () => {
+      // 仅当仍是最新请求时才复位状态，避免旧请求复位新请求的 loading。
+      if (seq == requestSeq) {
+        loading.value = false
+        refreshing.value = false
+        firstLoading.value = false
+      }
+    }
     const success = (res: DramaListResult) => {
-      loading.value = false
-      refreshing.value = false
-      firstLoading.value = false
+      if (seq != requestSeq) {
+        return
+      }
+      finish()
       const infos = res.dramas
       if (isRefresh) {
         dramaList.value = infos
@@ -321,9 +348,10 @@
       console.log("[drama-home] " + kind + " page=" + page + " -> count=" + infos.length)
     }
     const failure = (error: IUniDramaError) => {
-      loading.value = false
-      refreshing.value = false
-      firstLoading.value = false
+      if (seq != requestSeq) {
+        return
+      }
+      finish()
       stateText.value = "加载失败：" + error.errMsg + "（" + error.errCode + "）"
       console.error("[drama-home] " + kind + " page=" + page + " fail -> " + error.errMsg)
     }
@@ -343,16 +371,14 @@
     }
   }
 
-  /** 切换频道：重置分页并拉第一页。 */
+  /** 切换频道：重置分页并拉第一页（刷新类请求可打断进行中的请求）。 */
   function switchKind(kind: QueryKind) {
     if (currentKind.value == kind) {
       return
     }
     currentKind.value = kind
     hasMore.value = true
-    if (moduleReady) {
-      loadPage(1, true)
-    }
+    loadPage(1, true)
   }
 
   /** 下拉刷新。 */
@@ -429,8 +455,9 @@
     const size = toNumber(pageSizeInput.value, DEFAULT_PAGE_SIZE)
     const adpidChanged = pid != appliedAdpid.value
     appliedAdpid.value = pid
-    appliedFree.value = toNumber(freeInput.value, 1)
-    appliedLock.value = toNumber(lockInput.value, 1)
+    // 免费集数/解锁集数下限保护：至少为 1。
+    appliedFree.value = Math.max(1, toNumber(freeInput.value, 1))
+    appliedLock.value = Math.max(1, toNumber(lockInput.value, 1))
     appliedPageSize.value = size <= 0 ? DEFAULT_PAGE_SIZE : size
     appliedUserId.value = callbackUserIdInput.value.trim()
     appliedExtra.value = callbackExtraInput.value.trim()
@@ -452,33 +479,22 @@
 </script>
 
 <style>
-  /* 页面根容器：顶栏 / tab 固定，列表占满剩余。 */
+  /* 页面根容器：工具行/tab 固定，列表占满剩余。 */
   .page-root {
     flex: 1;
     flex-direction: column;
     background-color: #F6F7F5;
   }
 
-  /* 顶栏。 */
-  .nav-bar {
+  /* 工具行：搜索入口 + 参数按钮。 */
+  .tool-row {
     flex-direction: row;
     align-items: center;
-    height: 56px;
-    padding: 0 14px;
+    padding: 8px 12px;
     background-color: #FFFFFF;
-    border-bottom-width: 1px;
-    border-bottom-style: solid;
-    border-bottom-color: #ECEFEA;
   }
 
-  .nav-title {
-    font-size: 20px;
-    font-weight: 700;
-    color: #1F2421;
-    margin-right: 14px;
-  }
-
-  /* 顶栏搜索入口胶囊。 */
+  /* 搜索入口胶囊。 */
   .nav-search {
     flex: 1;
     flex-direction: row;
@@ -501,18 +517,18 @@
 
   /* 右上角参数按钮。 */
   .nav-btn {
-    width: 34px;
-    height: 34px;
+    height: 30px;
+    padding: 0 14px;
     margin-left: 10px;
-    border-radius: 17px;
-    background-color: #F1F3F1;
+    border-radius: 15px;
+    background-color: #EAF3EE;
     align-items: center;
     justify-content: center;
   }
 
   .nav-btn-text {
-    font-size: 15px;
-    color: #405366;
+    font-size: 13px;
+    color: #2F7D5B;
   }
 
   /* 频道 tab 栏。 */
@@ -523,18 +539,14 @@
     border-bottom-color: #ECEFEA;
   }
 
-  .tab-scroll {
+  .tab-row {
     flex-direction: row;
     padding: 0 10px;
   }
 
-  .tab-row {
-    flex-direction: row;
-  }
-
   .tab-item {
     align-items: center;
-    padding: 10px 14px 8px 14px;
+    padding: 8px 14px 6px 14px;
   }
 
   .tab-text {
@@ -660,6 +672,10 @@
     flex: 1;
     flex-direction: column;
     margin-right: 10px;
+  }
+
+  .skeleton-card-last {
+    margin-right: 0px;
   }
 
   .skeleton-cover {

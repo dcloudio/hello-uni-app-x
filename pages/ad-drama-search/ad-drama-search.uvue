@@ -1,11 +1,8 @@
 <template>
   <view class="page-root">
     <!-- #ifdef APP-ANDROID -->
-    <!-- 搜索栏：返回 + 输入框 + 搜索按钮。 -->
+    <!-- 搜索栏：系统导航自带返回，这里只放输入框 + 搜索按钮。 -->
     <view class="search-bar">
-      <view class="back-btn" @click="goBack">
-        <text class="back-icon">‹</text>
-      </view>
       <input
         class="search-input"
         v-model="keyword"
@@ -19,7 +16,7 @@
       </view>
     </view>
 
-    <!-- 搜索历史（无结果时展示）。 -->
+    <!-- 搜索历史（未发起搜索时展示）。 -->
     <view class="history-box" v-if="!hasSearched && historyList.length > 0">
       <view class="history-head">
         <text class="history-title">搜索历史</text>
@@ -32,8 +29,8 @@
       </view>
     </view>
 
-    <!-- 状态提示条。 -->
-    <view class="state-line" v-if="stateText.length > 0" @click="retryLast">
+    <!-- 状态提示条（点击可重试）。 -->
+    <view class="state-line" v-if="stateText.length > 0 && hasSearched" @click="retryLast">
       <text class="state-text">{{ stateText }}</text>
     </view>
 
@@ -46,7 +43,7 @@
       @scrolltolower="loadMore"
     >
       <!-- 首次搜索 loading。 -->
-      <list-item class="footer-cell" v-if="loading && resultList.length == 0">
+      <list-item class="footer-cell" v-if="loading && resultList.length == 0 && hasSearched">
         <text class="footer-text">正在搜索...</text>
       </list-item>
 
@@ -75,13 +72,12 @@
       </list-item>
 
       <!-- 空态：未搜索 / 无结果 / 出错。 -->
-      <list-item class="footer-cell" v-if="resultList.length == 0 && !loading">
+      <list-item class="footer-cell" v-if="resultList.length == 0 && !loading && hasSearched">
         <view class="empty-box">
           <text class="empty-icon">🔍</text>
-          <text class="empty-text" v-if="!hasSearched">输入关键词，找找想看的短剧</text>
-          <text class="empty-text" v-else-if="stateText.length == 0">没有找到相关短剧，换个词试试</text>
+          <text class="empty-text" v-if="stateText.length == 0">没有找到相关短剧，换个词试试</text>
           <text class="empty-text" v-else>{{ stateText }}</text>
-          <view class="empty-btn" v-if="hasSearched && stateText.length > 0" @click="retryLast">
+          <view class="empty-btn" v-if="stateText.length > 0" @click="retryLast">
             <text class="empty-btn-text">点击重试</text>
           </view>
         </view>
@@ -100,7 +96,7 @@
 
 <script setup lang="uts">
   // #ifdef APP-ANDROID
-  import { DramaAd, DramaInfo, DramaUrlCallback, IUniDramaError, DramaListResult, DramaEventResult, CreateDramaAdOptions, DramaSearchOptions, DramaOpenOptions } from "@/uni_modules/uni-drama"
+  import { DramaAd, DramaInfo, IUniDramaError, DramaListResult, DramaEventResult, CreateDramaAdOptions, DramaSearchOptions, DramaOpenOptions } from "@/uni_modules/uni-drama"
 
   /** 网格行模型。 */
   type GridRow = {
@@ -136,6 +132,11 @@
   let dramaAd: DramaAd | null = null
   let moduleReady = false
 
+  /**
+   * 请求序号：新请求使旧请求结果失效（连续搜索时丢弃过期响应）。
+   */
+  let requestSeq = 0
+
   /** 网格行模型：两列一行，奇数补位。 */
   const gridRows = computed<GridRow[]>(() : GridRow[] => {
     const rows: GridRow[] = []
@@ -161,18 +162,19 @@
     return isNaN(parsed) ? fallback : parsed
   }
 
-  /** 读取本地搜索历史。 */
+  /** 读取本地搜索历史（英文逗号分隔存储）。 */
   function loadHistory() {
     const saved = uni.getStorageSync(HISTORY_KEY)
-    if (saved instanceof String || typeof saved == "string") {
-      const raw = "" + saved
-      if (raw.length > 0) {
-        historyList.value = raw.split(",").filter((it: string): boolean => it.length > 0)
-      }
+    if (saved == null) {
+      return
+    }
+    const raw = "" + saved
+    if (raw.length > 0) {
+      historyList.value = raw.split(",").filter((it: string): boolean => it.length > 0)
     }
   }
 
-  /** 保存搜索词：去重、置顶、超限截断；多个词用英文逗号拼接存储。 */
+  /** 保存搜索词：去重、置顶、超限截断。 */
   function saveHistory(word: string) {
     const w = word.trim()
     if (w.length == 0) {
@@ -203,7 +205,7 @@
 
   /**
    * 创建短剧实例（创建即自动加载）。
-   * onLoad 到达后：若已有待搜索关键词则自动发起搜索。
+   * onLoad 到达后：若用户已提前发起搜索（hasSearched），自动补发第一页。
    */
   function ensureInstance() {
     if (dramaAd != null) {
@@ -218,7 +220,6 @@
         return
       }
       moduleReady = true
-      // 模块就绪：若用户已输入关键词（onLoad 晚于搜索请求时），补发搜索。
       if (hasSearched.value && resultList.value.length == 0 && keyword.value.trim().length > 0) {
         searchPage(1, true)
       }
@@ -245,6 +246,7 @@
     hasSearched.value = true
     inputFocus.value = false
     if (!moduleReady) {
+      // 模块未就绪：提示等待，onLoad 到达后会自动补发。
       stateText.value = "正在初始化，请稍候..."
       loading.value = true
       return
@@ -254,26 +256,36 @@
 
   /**
    * 分页搜索：isRefresh 为 true 整批替换，否则追加。
-   * 返回条数小于每页数量即最后一页。
+   * 返回条数小于每页数量即最后一页；新请求使旧请求结果失效。
    */
   function searchPage(page: number, isRefresh: boolean) {
-    if (loading.value) {
-      return
-    }
     if (!moduleReady) {
-      stateText.value = "短剧模块加载中，请稍候..."
+      refreshing.value = false
       return
     }
     const word = keyword.value.trim()
     if (word.length == 0) {
+      refreshing.value = false
       return
     }
+    if (loading.value && !isRefresh) {
+      return
+    }
+    const seq = ++requestSeq
     loading.value = true
     stateText.value = ""
     const size = DEFAULT_PAGE_SIZE
+    const finish = () => {
+      if (seq == requestSeq) {
+        loading.value = false
+        refreshing.value = false
+      }
+    }
     const success = (res: DramaListResult) => {
-      loading.value = false
-      refreshing.value = false
+      if (seq != requestSeq) {
+        return
+      }
+      finish()
       const infos = res.dramas
       if (isRefresh) {
         resultList.value = infos
@@ -286,8 +298,10 @@
       console.log("[drama-search] search page=" + page + " word=" + word + " -> count=" + infos.length)
     }
     const failure = (error: IUniDramaError) => {
-      loading.value = false
-      refreshing.value = false
+      if (seq != requestSeq) {
+        return
+      }
+      finish()
       stateText.value = "搜索失败：" + error.errMsg
       console.error("[drama-search] search page=" + page + " fail -> " + error.errMsg)
     }
@@ -322,8 +336,8 @@
     dramaAd?.open({
       dramaId: item.dramaId,
       episode: item.currentEpisode > 0 ? item.currentEpisode : 1,
-      free: appliedFree.value,
-      lock: appliedLock.value,
+      free: Math.max(1, appliedFree.value),
+      lock: Math.max(1, appliedLock.value),
       urlCallback: null,
       success: () => {
         console.log("[drama-search] open success -> " + item.title)
@@ -334,16 +348,14 @@
     } as DramaOpenOptions)
   }
 
-  function goBack() {
-    uni.navigateBack()
-  }
-
   onLoad((options: OnLoadOptions) => {
-    // 支持从首页携带 adpid，搜索页可独立使用（未传时用默认值）。
+    // 支持从首页携带 adpid；未传时用默认值，搜索页可完全独立使用。
     const pid = options["adpid"]
     if (pid != null && pid.length > 0) {
       appliedAdpid.value = pid
     }
+    appliedFree.value = 1
+    appliedLock.value = 1
     loadHistory()
     ensureInstance()
   })
@@ -367,25 +379,8 @@
   .search-bar {
     flex-direction: row;
     align-items: center;
-    height: 56px;
-    padding: 0 12px;
+    padding: 8px 12px;
     background-color: #FFFFFF;
-    border-bottom-width: 1px;
-    border-bottom-style: solid;
-    border-bottom-color: #ECEFEA;
-  }
-
-  /* 返回按钮。 */
-  .back-btn {
-    width: 34px;
-    height: 34px;
-    align-items: center;
-    justify-content: center;
-  }
-
-  .back-icon {
-    font-size: 26px;
-    color: #1F2421;
   }
 
   /* 搜索输入框。 */
