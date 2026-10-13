@@ -149,6 +149,11 @@
             <input class="config-input" v-model="callbackExtraInput" placeholder="业务透传参数" />
           </view>
         </view>
+        <!-- 抖音式体验开关：进入首页自动播放推荐第一部。 -->
+        <view class="switch-row">
+          <text class="switch-label">进入首页自动播放推荐第一部</text>
+          <switch :checked="autoPlayInput" @change="onAutoPlaySwitch"></switch>
+        </view>
         <text class="field-hint">userId/extra 都为空则不走服务器回调；adpid 变更保存后会重建实例。</text>
         <view class="dialog-btn-row">
           <button class="dialog-btn dialog-btn-cancel" @click="closeConfig">取消</button>
@@ -228,6 +233,8 @@
   const pageSizeInput = ref("" + DEFAULT_PAGE_SIZE)
   const callbackUserIdInput = ref("")
   const callbackExtraInput = ref("")
+  /** 抖音式体验开关（弹窗编辑值）：进入首页自动播放推荐第一部。 */
+  const autoPlayInput = ref(true)
 
   /** 已生效参数。 */
   const appliedAdpid = ref(DEFAULT_ADPID)
@@ -236,6 +243,10 @@
   const appliedPageSize = ref(DEFAULT_PAGE_SIZE)
   const appliedUserId = ref("")
   const appliedExtra = ref("")
+  /** 自动播放已生效值：仅首次数据就绪后自动播放一次。 */
+  const appliedAutoPlay = ref(true)
+  /** 是否已触发过自动播放（避免每次返回/刷新都拉起播放页）。 */
+  let autoPlayed = false
 
   /** 短剧实例：创建即自动加载短剧模块。 */
   let dramaAd: DramaAd | null = null
@@ -500,6 +511,14 @@
       }
       buildSections()
       console.log("[drama-home] " + kind + " page=" + page + " -> count=" + infos.length)
+      // 抖音式体验：首次进入、推荐频道数据就绪后自动播放第一部第 1 集（仅触发一次）。
+      if (!autoPlayed && appliedAutoPlay.value && kind == 'recommended' && isRefresh && dramaList.value.length > 0) {
+        autoPlayed = true
+        const first = dramaList.value[0]
+        setTimeout(() => {
+          openDramaById(first.dramaId, first.title)
+        }, 300)
+      }
     }
     const failure = (error: IUniDramaError) => {
       if (seq != requestSeq) {
@@ -621,7 +640,13 @@
     pageSizeInput.value = "" + appliedPageSize.value
     callbackUserIdInput.value = appliedUserId.value
     callbackExtraInput.value = appliedExtra.value
+    autoPlayInput.value = appliedAutoPlay.value
     showConfig.value = true
+  }
+
+  /** 自动播放开关切换。 */
+  function onAutoPlaySwitch(e: SwitchEvent) {
+    autoPlayInput.value = e.detail.value
   }
 
   function closeConfig() {
@@ -647,6 +672,10 @@
     appliedPageSize.value = size <= 0 ? DEFAULT_PAGE_SIZE : size
     appliedUserId.value = callbackUserIdInput.value.trim()
     appliedExtra.value = callbackExtraInput.value.trim()
+    appliedAutoPlay.value = autoPlayInput.value
+    if (!appliedAutoPlay.value) {
+      autoPlayed = true
+    }
     showConfig.value = false
     hasMore.value = true
     if (adpidChanged) {
@@ -1128,6 +1157,19 @@
     color: #5A635D;
     line-height: 18px;
     margin-bottom: 12px;
+  }
+
+  /* 自动播放开关行。 */
+  .switch-row {
+    flex-direction: row;
+    align-items: center;
+    margin-bottom: 12px;
+  }
+
+  .switch-label {
+    flex: 1;
+    font-size: 13px;
+    color: #1F2421;
   }
 
   .dialog-btn-row {
