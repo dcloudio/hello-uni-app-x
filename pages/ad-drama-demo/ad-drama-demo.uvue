@@ -164,9 +164,9 @@
   // #ifdef APP-ANDROID
   import { DramaAd, DramaInfo, DramaUrlCallback, IUniDramaError, DramaListResult, DramaEventResult, CreateDramaAdOptions, DramaListOptions, DramaOpenOptions } from "@/uni_modules/uni-drama"
 
-  /** 数据源：推荐（getList 分页列表）/ 收藏 / 观看记录。
-   *  注意：getRecommendedList 为渠道个性化推荐接口、不按 page 分页（翻页返回重复/空），
-   *  上滑加载必须走可分页的 getList，故推荐频道数据源为 getList。 */
+  /** 数据源：推荐（getRecommendedList）/ 收藏 / 观看记录。
+   *  注意：推荐接口的分页行为以实测为准——若翻页返回重复/空导致"提前到底"，
+   *  可将 loadPage 中 recommended 分支改为 getList（内容列表接口，确定支持分页）。 */
   type QueryKind = 'recommended' | 'collection' | 'history'
 
   /** 网格行：list-view 内两列布局的行模型。 */
@@ -456,9 +456,11 @@
       if (isRefresh) {
         dramaList.value = infos
         currentPage.value = 1
+        // 不用"是否满页"推断到底（推荐等接口可能返回不满页但仍可翻页）：
+        // 只要有数据就允许继续翻页，由实际翻页结果（空/全重复）收敛。
+        hasMore.value = infos.length > 0
       } else {
-        // 按 dramaId 去重后追加：部分渠道（如推荐）翻页可能返回重复内容，
-        // 重复 key 会导致列表渲染异常；整页重复时视为没有更多。
+        // 按 dramaId 去重后追加：翻页返回重复内容时保护列表 key 唯一。
         const existIds: string[] = []
         for (let i = 0; i < dramaList.value.length; i++) {
           existIds.push(dramaList.value[i].dramaId)
@@ -472,12 +474,15 @@
         }
         currentPage.value = page
         dramaList.value = dramaList.value.concat(fresh)
-        hasMore.value = infos.length >= size && fresh.length > 0
+        // 翻页返回空或全部重复 -> 没有更多；有新增 -> 继续可加载。
+        hasMore.value = infos.length > 0 && fresh.length > 0
       }
-      if (isRefresh) {
-        hasMore.value = infos.length >= size
-      }
-      console.log("[drama-home] " + kind + " page=" + page + " -> count=" + infos.length)
+      // 分页行为观测日志：对比相邻页返回条数与首条 ID，
+      // 若 page=2 首条 ID 与 page=1 相同或 count=0，说明渠道推荐接口不翻页。
+      let firstId = infos.length > 0 ? infos[0].dramaId : "none"
+      let lastId = infos.length > 0 ? infos[infos.length - 1].dramaId : "none"
+      console.log("[drama-home] " + kind + " page=" + page + " -> count=" + infos.length
+        + " firstId=" + firstId + " lastId=" + lastId + " pageSize=" + size)
     }
     const failure = (error: IUniDramaError) => {
       if (seq != requestSeq) {
@@ -489,8 +494,7 @@
     }
     switch (kind) {
       case 'recommended':
-        // 推荐频道用可分页的 getList：getRecommendedList 不支持翻页，会导致上滑加载立即到底。
-        dramaAd?.getList({ page: page, pageSize: size, order: 'default', success: success, fail: failure } as DramaListOptions)
+        dramaAd?.getRecommendedList({ page: page, pageSize: size, success: success, fail: failure } as DramaListOptions)
         break
       case 'collection':
         dramaAd?.getCollectionList({ page: page, pageSize: size, success: success, fail: failure } as DramaListOptions)

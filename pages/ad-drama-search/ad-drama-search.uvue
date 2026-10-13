@@ -445,9 +445,10 @@
       if (isRefresh) {
         resultList.value = infos
         currentPage.value = 1
-        hasMore.value = infos.length >= size
+        // 不用"是否满页"推断到底：有数据就允许继续翻页，由实测翻页结果收敛。
+        hasMore.value = infos.length > 0
       } else {
-        // 按 dramaId 去重后追加，整页重复时视为没有更多。
+        // 按 dramaId 去重后追加，翻页返回空或全部重复时判定没有更多。
         const existIds: string[] = []
         for (let i = 0; i < resultList.value.length; i++) {
           existIds.push(resultList.value[i].dramaId)
@@ -461,7 +462,7 @@
         }
         currentPage.value = page
         resultList.value = resultList.value.concat(fresh)
-        hasMore.value = infos.length >= size && fresh.length > 0
+        hasMore.value = infos.length > 0 && fresh.length > 0
       }
       console.log("[drama-search] search page=" + page + " word=" + word + " -> count=" + infos.length)
     }
