@@ -89,11 +89,11 @@
         </view>
       </list-item>
 
-      <!-- 底部状态。 -->
+      <!-- 底部状态（可点击触发加载更多：兜底列表不满一屏时 scrolltolower 不触发）。 -->
       <list-item class="footer-cell" v-if="dramaList.length > 0">
-        <view class="footer-box">
+        <view class="footer-box" @click="loadMore">
           <text class="footer-text" v-if="loading">正在加载...</text>
-          <text class="footer-text" v-else-if="hasMore">上滑加载更多</text>
+          <text class="footer-text footer-text-action" v-else-if="hasMore">上滑或点击加载更多</text>
           <text class="footer-text" v-else>— 已经到底啦 —</text>
         </view>
       </list-item>
@@ -459,10 +459,26 @@
         dramaList.value = infos
         currentPage.value = 1
       } else {
+        // 按 dramaId 去重后追加：部分渠道（如推荐）翻页可能返回重复内容，
+        // 重复 key 会导致列表渲染异常；整页重复时视为没有更多。
+        const existIds: string[] = []
+        for (let i = 0; i < dramaList.value.length; i++) {
+          existIds.push(dramaList.value[i].dramaId)
+        }
+        const fresh: DramaInfo[] = []
+        for (let i = 0; i < infos.length; i++) {
+          const info = infos[i]
+          if (existIds.indexOf(info.dramaId) < 0) {
+            fresh.push(info)
+          }
+        }
         currentPage.value = page
-        dramaList.value = dramaList.value.concat(infos)
+        dramaList.value = dramaList.value.concat(fresh)
+        hasMore.value = infos.length >= size && fresh.length > 0
       }
-      hasMore.value = infos.length >= size
+      if (isRefresh) {
+        hasMore.value = infos.length >= size
+      }
       console.log("[drama-home] " + kind + " page=" + page + " -> count=" + infos.length)
     }
     const failure = (error: IUniDramaError) => {
@@ -853,6 +869,12 @@
   .footer-text {
     font-size: 12px;
     color: #9aa7b4;
+  }
+
+  /* 可点击的加载更多提示：强调可交互。 */
+  .footer-text-action {
+    color: #2F7D5B;
+    font-weight: 600;
   }
 
   /* 空态。 */
