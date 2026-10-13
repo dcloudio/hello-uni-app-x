@@ -129,7 +129,10 @@
 						<text class="notify-state gatt-notify-state" :class="notifying ? 'notify-on' : ''">{{ notifying ? '● Notify 中' : '通知关闭' }}</text>
 					</view>
 					<view class="format-action-row">
-						<view class="segmented value-format-selector"><text class="segment-option" :class="valueDisplayMode == 'hex' ? 'segment-selected' : ''" @click="selectValueDisplayMode('hex')">HEX</text><text class="segment-option" :class="valueDisplayMode == 'utf8' ? 'segment-selected' : ''" @click="selectValueDisplayMode('utf8')">UTF-8</text></view>
+						<view class="segmented value-format-selector">
+							<text class="segment-option" :class="valueDisplayMode == 'hex' ? 'segment-selected' : ''" @click="selectValueDisplayMode('hex')">HEX</text>
+							<text v-if="utf8Supported" class="segment-option" :class="valueDisplayMode == 'utf8' ? 'segment-selected' : ''" @click="selectValueDisplayMode('utf8')">UTF-8</text>
+						</view>
 						<view class="clipboard-button" :class="lastValueTime == '--' ? 'control-disabled' : ''" @click="copyLastValue"><text class="clipboard-button-text">复制</text></view>
 					</view>
 					<view class="value-box gatt-value-box"><text class="value-label">最近值 · {{ lastValueTime }}</text><text class="value-hex gatt-value-hex">{{ lastValueDisplay }}</text><text class="value-meta">{{ lastValueMeta }}</text></view>
@@ -142,7 +145,10 @@
 				<view class="console gatt-console write-console">
 					<view class="console-head"><view><text class="console-caption">写入目标</text><text class="console-title">{{ shortUUID(selectedServiceId) }} / {{ shortUUID(selectedCharacteristicId) }}</text></view><text class="write-mode-tag">{{ writeMode == 'write' ? 'WRITE' : 'WRITE NR' }}</text></view>
 					<view class="format-action-row">
-						<view class="segmented write-format-selector"><text class="segment-option" :class="writePayloadMode == 'hex' ? 'segment-selected' : ''" @click="writePayloadMode = 'hex'">HEX</text><text class="segment-option" :class="writePayloadMode == 'utf8' ? 'segment-selected' : ''" @click="writePayloadMode = 'utf8'">UTF-8</text></view>
+						<view class="segmented write-format-selector">
+							<text class="segment-option" :class="writePayloadMode == 'hex' ? 'segment-selected' : ''" @click="writePayloadMode = 'hex'">HEX</text>
+							<text v-if="utf8Supported" class="segment-option" :class="writePayloadMode == 'utf8' ? 'segment-selected' : ''" @click="writePayloadMode = 'utf8'">UTF-8</text>
+						</view>
 						<view class="clipboard-button" @click="pasteWritePayload"><text class="clipboard-button-text">粘贴</text></view>
 					</view>
 					<textarea v-if="writePayloadMode == 'hex'" class="write-input gatt-write-input" v-model="writeHex" placeholder="01 02 03 A0 FF"></textarea>
@@ -222,14 +228,14 @@
 					<view class="listener-row">
 						<view class="listener-info">
 							<text class="listener-slot">A</text>
-							<text class="listener-meta">ID {{ event.aId == 0 ? '未注册' : event.aId.toString() }} · {{ event.aCount }} 次</text>
+							<text class="listener-meta">{{ listenerStateText(event.aId) }} · {{ event.aCount }} 次</text>
 						</view>
 						<view class="listener-action" :class="listenerActionClass(event, 'A')" @click="toggleEventListener(event, 'A')"><text class="listener-action-text" :class="listenerActionTextClass(event, 'A')">{{ listenerActionLabel(event, 'A') }}</text></view>
 					</view>
 					<view class="listener-row">
 						<view class="listener-info">
 							<text class="listener-slot">B</text>
-							<text class="listener-meta">ID {{ event.bId == 0 ? '未注册' : event.bId.toString() }} · {{ event.bCount }} 次</text>
+							<text class="listener-meta">{{ listenerStateText(event.bId) }} · {{ event.bCount }} 次</text>
 						</view>
 						<view class="listener-action" :class="listenerActionClass(event, 'B')" @click="toggleEventListener(event, 'B')"><text class="listener-action-text" :class="listenerActionTextClass(event, 'B')">{{ listenerActionLabel(event, 'B') }}</text></view>
 					</view>
@@ -330,6 +336,7 @@
 <script setup lang="uts">
 	import WorkbenchDevicePanel from '../../components/WorkbenchDevicePanel/WorkbenchDevicePanel.uvue'
 
+	type RawTestDevice = { name ?: string | null, deviceId : string, RSSI ?: number | null, advertisData ?: ArrayBuffer | null, advertisServiceUUIDs ?: string[] | null, localName ?: string | null, serviceData ?: UTSJSONObject | null, connectable ?: boolean | null }
 	type TestDevice = { name ?: string | null, deviceId : string, RSSI : number, advertisData : ArrayBuffer, advertisServiceUUIDs : string[], localName : string, serviceData : UTSJSONObject, connectable ?: boolean | null, seenCount ?: number, expanded ?: boolean }
 	type DevicePanelRecord = { name ?: string | null, deviceId : string, RSSI : number, serviceCountText : string, serviceCount : number, manufacturerDataText : string, serviceDataText : string, title : string, localName : string, connectable ?: boolean | null, seenCount : number, expanded : boolean }
 	type TestCharacteristic = { uuid : string, name : string, properties : string[] }
@@ -379,8 +386,14 @@
 	type ValueDisplayMode = 'hex' | 'utf8'
 
 	const steps = ['发现', '设备', '并发', '事件', '日志']
+	let listenerUsesIds = false
+	let utf8Supported = false
+	// #ifdef APP
+	listenerUsesIds = true
+	utf8Supported = true
 	const utf8Decoder = new TextDecoder('utf-8')
 	const utf8Encoder = new TextEncoder()
+	// #endif
 	const activeStep = ref(0)
 	const adapterAvailable = ref(false)
 	const adapterOpened = ref(false)
@@ -674,21 +687,59 @@
 	function propertyLabel(property : string) : string { if (property == 'READ') return 'R'; if (property == 'WRITE') return 'W'; if (property == 'WRITE NR') return 'WN'; if (property == 'NOTIFY') return 'N'; if (property == 'INDICATE') return 'I'; return property }
 	function shortUUID(uuid : string) : string { const upper = uuid.toUpperCase(); if (upper.length == 36 && upper.substring(0, 4) == '0000' && upper.substring(8) == '-0000-1000-8000-00805F9B34FB') return upper.substring(4, 8); return uuid }
 	function characteristicDisplayName(uuid : string) : string { const value = shortUUID(uuid); if (value == '2A29') return '厂商名称'; if (value == '2A24') return '型号信息'; if (value == '2A6E') return '温度信息'; if (value == '2A6F') return '湿度信息'; return '自定义特征' }
-	function upsertDevices(incoming : TestDevice[]) {
-		incoming.forEach((next : TestDevice) => {
+	// 微信小程序可能省略空广播字段；页面状态只保存字段完整的设备记录。
+	function normalizeTestDevice(next : RawTestDevice, previous : TestDevice | null) : TestDevice {
+		let name : string | null = null
+		let rssi = 0
+		let advertisData = new ArrayBuffer(0)
+		let advertisServiceUUIDs = [] as string[]
+		let localName = ''
+		let serviceData = {} as UTSJSONObject
+		let connectable : boolean | null = null
+		if (previous != null) {
+			name = previous!.name == null ? null : previous!.name!
+			rssi = previous!.RSSI
+			advertisData = previous!.advertisData
+			advertisServiceUUIDs = previous!.advertisServiceUUIDs
+			localName = previous!.localName
+			serviceData = previous!.serviceData
+			connectable = previous!.connectable == null ? null : previous!.connectable!
+		}
+		if (next.name != null) name = next.name!
+		if (next.RSSI != null) rssi = next.RSSI!
+		if (next.advertisData != null) advertisData = next.advertisData!
+		if (next.advertisServiceUUIDs != null) advertisServiceUUIDs = next.advertisServiceUUIDs!
+		if (next.localName != null) localName = next.localName!
+		if (next.serviceData != null) serviceData = next.serviceData!
+		if (next.connectable != null) connectable = next.connectable!
+		return {
+			name: name,
+			deviceId: next.deviceId,
+			RSSI: rssi,
+			advertisData: advertisData,
+			advertisServiceUUIDs: advertisServiceUUIDs,
+			localName: localName,
+			serviceData: serviceData,
+			connectable: connectable
+		} as TestDevice
+	}
+
+	function upsertDevices(incoming : RawTestDevice[]) {
+		incoming.forEach((next : RawTestDevice) => {
 			const index = devices.value.findIndex((item : TestDevice) => item.deviceId == next.deviceId)
+			const previous = index >= 0 ? devices.value[index] : null
+			const normalized = normalizeTestDevice(next, previous)
 			if (index >= 0) {
-				const previous = devices.value[index]
-				next.seenCount = previous.seenCount == null ? 2 : previous.seenCount! + 1
-				next.expanded = previous.expanded == null ? false : previous.expanded!
-				devices.value[index] = next
+				normalized.seenCount = previous!.seenCount == null ? 2 : previous!.seenCount! + 1
+				normalized.expanded = previous!.expanded == null ? false : previous!.expanded!
+				devices.value[index] = normalized
 			} else {
-				next.seenCount = 1
-				next.expanded = false
-				devices.value.push(next)
+				normalized.seenCount = 1
+				normalized.expanded = false
+				devices.value.push(normalized)
 			}
-			const logDevice = logDeviceContext(next.deviceId)
-			if (logDevice != null) logDevice!.name = deviceTitle(next)
+			const logDevice = logDeviceContext(normalized.deviceId)
+			if (logDevice != null) logDevice!.name = deviceTitle(normalized)
 		})
 		devices.value.sort((a : TestDevice, b : TestDevice) => b.RSSI - a.RSSI)
 	}
@@ -763,7 +814,7 @@
 		queryPending.value = true
 		uni.getBluetoothDevices({
 			success: (res) => {
-				upsertDevices(res.devices as TestDevice[])
+				upsertDevices(res.devices as RawTestDevice[])
 				addGlobalLog('success', 'getBluetoothDevices', 'devices=' + res.devices.length.toString())
 			},
 			fail: (error) => addGlobalLog('fail', 'getBluetoothDevices', errorText(error)),
@@ -1140,8 +1191,11 @@
 	function writePayloadModeLabel(mode : WritePayloadMode) : string { return mode == 'hex' ? 'HEX' : 'UTF-8' }
 	function encodeWritePayload(source : string, mode : WritePayloadMode) : ArrayBuffer | null {
 		if (mode == 'hex') return hexBuffer(source)
+		// #ifdef APP
 		if (source.length == 0) return null
 		return utf8Encoder.encode(source).buffer
+		// #endif
+		return null
 	}
 	function writePayloadDetail(buffer : ArrayBuffer, mode : WritePayloadMode) : string {
 		return 'format=' + writePayloadModeLabel(mode) + ' · bytes=' + buffer.byteLength.toString() + ' · hex=' + bufferHex(buffer)
@@ -1176,6 +1230,7 @@
 		return result
 	}
 	function utf8Preview(buffer : ArrayBuffer) : { text : string, notice : string } {
+		// #ifdef APP
 		try {
 			const decoded = utf8Decoder.decode(buffer)
 			const hasReplacement = decoded.indexOf('\uFFFD') >= 0
@@ -1186,6 +1241,8 @@
 		} catch (error) {
 			return { text: 'UTF-8 解码失败', notice: 'decoder error' }
 		}
+		// #endif
+		return { text: '--', notice: '微信小程序不支持 UTF-8' }
 	}
 	function bufferPreview(buffer : ArrayBuffer) : BufferPreview {
 		try {
@@ -1794,8 +1851,8 @@
 	function listenerActionLabel(row : EventRow, slot : string) : string {
 		if (!row.supported) return '仅 Android'
 		const id = slot == 'A' ? row.aId : row.bId
-		if (id == 0) return 'on ' + slot
-		if (slot == 'A') return 'off ID'
+		if (!listenerRegistered(id)) return 'on ' + slot
+		if (slot == 'A') return listenerUsesIds ? 'off ID' : 'off callback'
 		if (row.bOffMode == 'null') return 'off null'
 		if (row.bOffMode == 'omitted') return 'off()'
 		return 'off callback'
@@ -1803,26 +1860,41 @@
 	function listenerActionClass(row : EventRow, slot : string) : string {
 		if (!row.supported) return 'listener-action-disabled'
 		const id = slot == 'A' ? row.aId : row.bId
-		return id == 0 ? 'listener-action-on' : ''
+		return listenerRegistered(id) ? '' : 'listener-action-on'
 	}
 	function listenerActionTextClass(row : EventRow, slot : string) : string {
 		if (!row.supported) return 'listener-action-text-disabled'
 		const id = slot == 'A' ? row.aId : row.bId
-		return id == 0 ? 'listener-action-text-on' : ''
+		return listenerRegistered(id) ? '' : 'listener-action-text-on'
+	}
+	function listenerRegistered(id : number | null) : boolean {
+		return id != null && id != 0
+	}
+	function listenerStateText(id : number | null) : string {
+		if (!listenerRegistered(id)) return '未注册'
+		return listenerUsesIds ? 'ID ' + id!.toString() : '已注册'
 	}
 	function subscribeEvent(row : EventRow, slot : string) {
 		if (!row.supported) return
-		if (slot == 'A' && row.aId != 0) return
-		if (slot == 'B' && row.bId != 0) return
-		let id = 0
+		if (slot == 'A' && listenerRegistered(row.aId)) return
+		if (slot == 'B' && listenerRegistered(row.bId)) return
+		let id = -1
+		// #ifdef APP
 		if (row.key == 'adapter') id = uni.onBluetoothAdapterStateChange(slot == 'A' ? adapterCallbackA : adapterCallbackB)
 		else if (row.key == 'device') id = uni.onBluetoothDeviceFound(slot == 'A' ? deviceCallbackA : deviceCallbackB)
 		else if (row.key == 'connection') id = uni.onBLEConnectionStateChange(slot == 'A' ? connectionCallbackA : connectionCallbackB)
 		else if (row.key == 'value') id = uni.onBLECharacteristicValueChange(slot == 'A' ? valueCallbackA : valueCallbackB)
 		else if (row.key == 'mtu') id = uni.onBLEMTUChange(slot == 'A' ? mtuCallbackA : mtuCallbackB)
+		// #endif
+		// #ifdef MP-WEIXIN
+		if (row.key == 'adapter') uni.onBluetoothAdapterStateChange(slot == 'A' ? adapterCallbackA : adapterCallbackB)
+		else if (row.key == 'device') uni.onBluetoothDeviceFound(slot == 'A' ? deviceCallbackA : deviceCallbackB)
+		else if (row.key == 'connection') uni.onBLEConnectionStateChange(slot == 'A' ? connectionCallbackA : connectionCallbackB)
+		else if (row.key == 'value') uni.onBLECharacteristicValueChange(slot == 'A' ? valueCallbackA : valueCallbackB)
+		// #endif
 		if (slot == 'A') row.aId = id
 		else row.bId = id
-		addGlobalLog('success', row.api, 'slot=' + slot + ' listenerId=' + id.toString())
+		addGlobalLog('success', row.api, 'slot=' + slot + (listenerUsesIds ? ' listenerId=' + id.toString() : ' callback'))
 	}
 	function clearEventIds(row : EventRow) {
 		row.aId = 0
@@ -1830,7 +1902,7 @@
 	}
 	function offEventById(row : EventRow, slot : string) {
 		const id = slot == 'A' ? row.aId : row.bId
-		if (id == 0) return
+		if (!listenerRegistered(id) || id! <= 0) return
 		if (row.key == 'adapter') uni.offBluetoothAdapterStateChange(id)
 		else if (row.key == 'device') uni.offBluetoothDeviceFound(id)
 		else if (row.key == 'connection') uni.offBLEConnectionStateChange(id)
@@ -1846,9 +1918,15 @@
 		else if (row.key == 'connection') uni.offBLEConnectionStateChange(slot == 'A' ? connectionCallbackA : connectionCallbackB)
 		else if (row.key == 'value') uni.offBLECharacteristicValueChange(slot == 'A' ? valueCallbackA : valueCallbackB)
 		else if (row.key == 'mtu') uni.offBLEMTUChange(slot == 'A' ? mtuCallbackA : mtuCallbackB)
-		clearEventIds(row)
-		restoreCoreListener(row.key)
-		addGlobalLog('success', row.api.replace('on', 'off'), 'mode=callback slot=' + slot + ' · clears all listeners')
+		if (listenerUsesIds) {
+			clearEventIds(row)
+			restoreCoreListener(row.key)
+			addGlobalLog('success', row.api.replace('on', 'off'), 'mode=callback slot=' + slot + ' · clears all listeners')
+		} else {
+			if (slot == 'A') row.aId = 0
+			else row.bId = 0
+			addGlobalLog('success', row.api.replace('on', 'off'), 'mode=callback slot=' + slot)
+		}
 	}
 	function offEventByNull(row : EventRow) {
 		if (row.key == 'adapter') uni.offBluetoothAdapterStateChange(null)
@@ -1873,7 +1951,7 @@
 	function toggleEventListener(row : EventRow, slot : string) {
 		if (!row.supported) return
 		const id = slot == 'A' ? row.aId : row.bId
-		if (id == 0) {
+		if (!listenerRegistered(id)) {
 			subscribeEvent(row, slot)
 			return
 		}
@@ -1881,7 +1959,8 @@
 			addGlobalLog('fail', row.api.replace('on', 'off'), '并发任务运行中，已阻止会清空全局监听的解绑测试')
 			return
 		}
-		if (slot == 'A') offEventById(row, slot)
+		if (slot == 'A' && listenerUsesIds) offEventById(row, slot)
+		else if (slot == 'A') offEventByCallback(row, slot)
 		else if (row.bOffMode == 'null') offEventByNull(row)
 		else if (row.bOffMode == 'omitted') offEventOmitted(row)
 		else offEventByCallback(row, slot)
@@ -1916,7 +1995,7 @@
 		discovering.value = result.discovering
 		addGlobalLog('event', 'onBluetoothAdapterStateChange', JSON.stringify(result))
 	}
-	function projectDevices(result : { devices : TestDevice[] }) {
+	function projectDevices(result : { devices : RawTestDevice[] }) {
 		upsertDevices(result.devices)
 		addGlobalLog('event', 'onBluetoothDeviceFound', result.devices.length.toString() + ' devices')
 	}
@@ -1946,8 +2025,8 @@
 	}
 	function handleAdapterA(_result : { available : boolean, discovering : boolean }) { bumpEvent('adapter', 'A') }
 	function handleAdapterB(_result : { available : boolean, discovering : boolean }) { bumpEvent('adapter', 'B') }
-	function handleDeviceA(_result : { devices : TestDevice[] }) { bumpEvent('device', 'A') }
-	function handleDeviceB(_result : { devices : TestDevice[] }) { bumpEvent('device', 'B') }
+	function handleDeviceA(_result : { devices : RawTestDevice[] }) { bumpEvent('device', 'A') }
+	function handleDeviceB(_result : { devices : RawTestDevice[] }) { bumpEvent('device', 'B') }
 	function handleConnectionA(_result : { deviceId : string, connected : boolean }) { bumpEvent('connection', 'A') }
 	function handleConnectionB(_result : { deviceId : string, connected : boolean }) { bumpEvent('connection', 'B') }
 	function handleValueA(_result : { deviceId : string, serviceId : string, characteristicId : string, value : ArrayBuffer }) { bumpEvent('value', 'A') }
@@ -1956,8 +2035,8 @@
 	function handleMTUB(result : { deviceId : string, mtu : number }) { bumpEvent('mtu', 'B') }
 	const adapterCallbackA = (result : { available : boolean, discovering : boolean }) => handleAdapterA(result)
 	const adapterCallbackB = (result : { available : boolean, discovering : boolean }) => handleAdapterB(result)
-	const deviceCallbackA = (result : { devices : TestDevice[] }) => handleDeviceA(result)
-	const deviceCallbackB = (result : { devices : TestDevice[] }) => handleDeviceB(result)
+	const deviceCallbackA = (result : { devices : RawTestDevice[] }) => handleDeviceA(result)
+	const deviceCallbackB = (result : { devices : RawTestDevice[] }) => handleDeviceB(result)
 	const connectionCallbackA = (result : { deviceId : string, connected : boolean }) => handleConnectionA(result)
 	const connectionCallbackB = (result : { deviceId : string, connected : boolean }) => handleConnectionB(result)
 	const valueCallbackA = (result : { deviceId : string, serviceId : string, characteristicId : string, value : ArrayBuffer }) => handleValueA(result)
@@ -1965,14 +2044,22 @@
 	const mtuCallbackA = (result : { deviceId : string, mtu : number }) => handleMTUA(result)
 	const mtuCallbackB = (result : { deviceId : string, mtu : number }) => handleMTUB(result)
 	const coreAdapterCallback = (result : { available : boolean, discovering : boolean }) => projectAdapterState(result)
-	const coreDeviceCallback = (result : { devices : TestDevice[] }) => projectDevices(result)
+	const coreDeviceCallback = (result : { devices : RawTestDevice[] }) => projectDevices(result)
 	const coreConnectionCallback = (result : { deviceId : string, connected : boolean }) => projectConnection(result)
 	const coreValueCallback = (result : { deviceId : string, serviceId : string, characteristicId : string, value : ArrayBuffer }) => projectValue(result)
 	function registerCoreListener(key : string) {
+		// #ifdef APP
 		if (key == 'adapter' && coreAdapterListenerId == 0) coreAdapterListenerId = uni.onBluetoothAdapterStateChange(coreAdapterCallback)
 		else if (key == 'device' && coreDeviceListenerId == 0) coreDeviceListenerId = uni.onBluetoothDeviceFound(coreDeviceCallback)
 		else if (key == 'connection' && coreConnectionListenerId == 0) coreConnectionListenerId = uni.onBLEConnectionStateChange(coreConnectionCallback)
 		else if (key == 'value' && coreValueListenerId == 0) coreValueListenerId = uni.onBLECharacteristicValueChange(coreValueCallback)
+		// #endif
+		// #ifdef MP-WEIXIN
+		if (key == 'adapter' && coreAdapterListenerId == 0) { uni.onBluetoothAdapterStateChange(coreAdapterCallback); coreAdapterListenerId = -1 }
+		else if (key == 'device' && coreDeviceListenerId == 0) { uni.onBluetoothDeviceFound(coreDeviceCallback); coreDeviceListenerId = -1 }
+		else if (key == 'connection' && coreConnectionListenerId == 0) { uni.onBLEConnectionStateChange(coreConnectionCallback); coreConnectionListenerId = -1 }
+		else if (key == 'value' && coreValueListenerId == 0) { uni.onBLECharacteristicValueChange(coreValueCallback); coreValueListenerId = -1 }
+		// #endif
 	}
 	function registerCoreListeners() {
 		registerCoreListener('adapter')

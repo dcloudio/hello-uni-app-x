@@ -111,7 +111,10 @@
 		if (listenerAId.value == 0 && listenerBId.value == 0) {
 			return '未注册'
 		}
+		// #ifdef APP
 		return 'A=' + listenerAId.value.toString() + ', B=' + listenerBId.value.toString()
+		// #endif
+		return 'A/B 已注册'
 	})
 
 	function padTime(value: number) : string {
@@ -228,8 +231,16 @@
 			appendLog('[on][skip] A/B 已注册')
 			return
 		}
+		// #ifdef APP
 		listenerAId.value = uni.onBluetoothAdapterStateChange(handleAdapterStateChangeA)
 		listenerBId.value = uni.onBluetoothAdapterStateChange(handleAdapterStateChangeB)
+		// #endif
+		// #ifdef MP-WEIXIN
+		uni.onBluetoothAdapterStateChange(handleAdapterStateChangeA)
+		uni.onBluetoothAdapterStateChange(handleAdapterStateChangeB)
+		listenerAId.value = -1
+		listenerBId.value = -1
+		// #endif
 		lastResult.value = 'onBluetoothAdapterStateChange:ok'
 		appendLog('[on] A/B 已注册')
 	}

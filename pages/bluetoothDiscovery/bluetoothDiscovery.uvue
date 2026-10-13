@@ -113,11 +113,11 @@
 	type BluetoothDevicePreview = {
 		name ?: string | null,
 		deviceId: string,
-		RSSI: number,
-		advertisData: ArrayBuffer,
-		advertisServiceUUIDs: string[],
-		localName: string,
-		serviceData: UTSJSONObject,
+		RSSI ?: number | null,
+		advertisData ?: ArrayBuffer | null,
+		advertisServiceUUIDs ?: string[] | null,
+		localName ?: string | null,
+		serviceData ?: UTSJSONObject | null,
 		connectable ?: boolean | null
 	}
 
@@ -200,8 +200,8 @@
 		if (device.name != null && device.name! != '') {
 			return device.name!
 		}
-		if (device.localName != '') {
-			return device.localName
+		if (device.localName != null && device.localName! != '') {
+			return device.localName!
 		}
 		return '未命名设备'
 	}
@@ -261,18 +261,37 @@
 		return result
 	}
 
-	function makeDeviceRecord(device: BluetoothDevicePreview, expanded: boolean, seenCount: number, updatedAt: number) : DeviceRecord {
+	function makeDeviceRecord(device: BluetoothDevicePreview, previous: DeviceRecord | null, expanded: boolean, seenCount: number, updatedAt: number) : DeviceRecord {
+		let displayName = previous == null ? '未命名设备' : previous!.displayName
+		const incomingDisplayName = deviceDisplayName(device)
+		if (previous == null || incomingDisplayName != '未命名设备') displayName = incomingDisplayName
+		let localName = previous == null ? '' : previous!.localName
+		if (device.localName != null) localName = device.localName!
+		let rssi = previous == null ? 0 : previous!.rssi
+		if (device.RSSI != null) rssi = device.RSSI!
+		let connectable = previous == null ? false : previous!.connectable
+		let currentConnectableText = previous == null ? '未知' : previous!.connectableText
+		if (device.connectable != null) {
+			connectable = device.connectable!
+			currentConnectableText = connectableText(device.connectable)
+		}
+		let serviceUUIDs = previous == null ? [] as string[] : previous!.serviceUUIDs
+		if (device.advertisServiceUUIDs != null) serviceUUIDs = device.advertisServiceUUIDs!
+		let manufacturerDataText = previous == null ? '暂无' : previous!.manufacturerDataText
+		if (device.advertisData != null) manufacturerDataText = bufferText(device.advertisData!)
+		let currentServiceDataText = previous == null ? '暂无' : previous!.serviceDataText
+		if (device.serviceData != null) currentServiceDataText = serviceDataText(device.serviceData!)
 		return {
 			deviceId: device.deviceId,
-			displayName: deviceDisplayName(device),
-			localName: device.localName,
-			rssi: device.RSSI,
-			connectable: device.connectable == true,
-			connectableText: connectableText(device.connectable),
-			serviceUUIDs: device.advertisServiceUUIDs,
-			serviceUUIDText: serviceUUIDText(device.advertisServiceUUIDs),
-			manufacturerDataText: bufferText(device.advertisData),
-			serviceDataText: serviceDataText(device.serviceData),
+			displayName: displayName,
+			localName: localName,
+			rssi: rssi,
+			connectable: connectable,
+			connectableText: currentConnectableText,
+			serviceUUIDs: serviceUUIDs,
+			serviceUUIDText: serviceUUIDText(serviceUUIDs),
+			manufacturerDataText: manufacturerDataText,
+			serviceDataText: currentServiceDataText,
 			expanded: expanded,
 			seenCount: seenCount,
 			updatedAt: updatedAt
@@ -290,12 +309,12 @@
 		devices.forEach((device: BluetoothDevicePreview) : void => {
 			const index = recordIndexes.get(device.deviceId)
 				if (index == null) {
-					records.push(makeDeviceRecord(device, false, 1, now))
+					records.push(makeDeviceRecord(device, null, false, 1, now))
 					recordIndexes.set(device.deviceId, records.length - 1)
 					changed = true
 				} else {
 					const oldRecord = records[index]
-					records[index] = makeDeviceRecord(device, oldRecord.expanded, oldRecord.seenCount + 1, now)
+					records[index] = makeDeviceRecord(device, oldRecord, oldRecord.expanded, oldRecord.seenCount + 1, now)
 				changed = true
 			}
 		})
@@ -338,17 +357,23 @@
 		uni.navigateTo({ url: url })
 	}
 
+	const deviceFoundCallback = (result: { devices: BluetoothDevicePreview[] }) => {
+		if (!pageVisible.value) return
+		mergeDevices(result.devices, 'deviceFound')
+	}
+
 	function registerDeviceFoundListener() {
 		if (deviceFoundListenerId.value != 0) {
 			appendLog('[on] 设备监听已注册')
 			return
 		}
-		deviceFoundListenerId.value = uni.onBluetoothDeviceFound((result) => {
-			if (!pageVisible.value) {
-				return
-			}
-			mergeDevices(result.devices as BluetoothDevicePreview[], 'deviceFound')
-		})
+		// #ifdef APP
+		deviceFoundListenerId.value = uni.onBluetoothDeviceFound(deviceFoundCallback)
+		// #endif
+		// #ifdef MP-WEIXIN
+		uni.onBluetoothDeviceFound(deviceFoundCallback)
+		deviceFoundListenerId.value = -1
+		// #endif
 		lastResult.value = 'onBluetoothDeviceFound:ok'
 		appendLog('[on] 设备发现监听已注册')
 	}
@@ -428,7 +453,12 @@
 		if (listenerId == 0) {
 			return
 		}
+		// #ifdef APP
 		uni.offBluetoothDeviceFound(listenerId)
+		// #endif
+		// #ifdef MP-WEIXIN
+		uni.offBluetoothDeviceFound(deviceFoundCallback)
+		// #endif
 		deviceFoundListenerId.value = 0
 		lastResult.value = 'offBluetoothDeviceFound:ok'
 		appendLog('[off] 设备发现监听已移除')

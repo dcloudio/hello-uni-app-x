@@ -99,8 +99,8 @@
 	type BluetoothDevicePreview = {
 		name ?: string | null,
 		deviceId: string,
-		advertisServiceUUIDs: string[],
-		localName: string
+		advertisServiceUUIDs ?: string[] | null,
+		localName ?: string | null
 	}
 
 	type ConnectedBluetoothDevicePreview = {
@@ -125,7 +125,13 @@
 
 	const selectedDeviceNameText = computed(() : string => selectedDeviceName.value == '' ? '未命名设备' : selectedDeviceName.value)
 	const serviceUUIDText = computed(() : string => serviceUUIDs.value.length == 0 ? '暂无' : serviceUUIDs.value.join('\n'))
-	const listenerStatusText = computed(() : string => connectionStateListenerId.value == 0 ? '未注册' : 'ID=' + connectionStateListenerId.value.toString())
+	const listenerStatusText = computed(() : string => {
+		if (connectionStateListenerId.value == 0) return '未注册'
+		// #ifdef APP
+		return 'ID=' + connectionStateListenerId.value.toString()
+		// #endif
+		return '已注册'
+	})
 	const connectedDeviceCountText = computed(() : string => connectedDevices.value.length.toString() + ' 台')
 
 	function padTime(value: number) : string {
@@ -167,8 +173,8 @@
 		if (device.name != null && device.name! != '') {
 			return device.name!
 		}
-		if (device.localName != '') {
-			return device.localName
+		if (device.localName != null && device.localName! != '') {
+			return device.localName!
 		}
 		return '未命名设备'
 	}
@@ -189,7 +195,7 @@
 				}
 				selectedDeviceId.value = device.deviceId
 				selectedDeviceName.value = discoveredDeviceName(device)
-				serviceUUIDs.value = device.advertisServiceUUIDs
+				serviceUUIDs.value = device.advertisServiceUUIDs == null ? [] as string[] : device.advertisServiceUUIDs!
 				appendLog('[validate][success] deviceId 来自蓝牙发现结果')
 			},
 			fail: (error) => {
@@ -219,14 +225,20 @@
 		}
 	}
 
+	const connectionStateCallback = (state: BLEConnectionStatePreview) => recordConnectionState(state)
+
 	function registerConnectionListener() {
 		if (connectionStateListenerId.value != 0) {
 			appendLog('[on][skip] 连接监听已注册')
 			return
 		}
-		connectionStateListenerId.value = uni.onBLEConnectionStateChange((state) => {
-			recordConnectionState(state as BLEConnectionStatePreview)
-		})
+		// #ifdef APP
+		connectionStateListenerId.value = uni.onBLEConnectionStateChange(connectionStateCallback)
+		// #endif
+		// #ifdef MP-WEIXIN
+		uni.onBLEConnectionStateChange(connectionStateCallback)
+		connectionStateListenerId.value = -1
+		// #endif
 		lastResult.value = 'onBLEConnectionStateChange:ok'
 		appendLog('[on] 连接监听已注册')
 	}
@@ -236,7 +248,12 @@
 		if (listenerId == 0) {
 			return
 		}
+		// #ifdef APP
 		uni.offBLEConnectionStateChange(listenerId)
+		// #endif
+		// #ifdef MP-WEIXIN
+		uni.offBLEConnectionStateChange(connectionStateCallback)
+		// #endif
 		connectionStateListenerId.value = 0
 		lastResult.value = 'offBLEConnectionStateChange:ok'
 		appendLog('[off] 连接监听已移除')
