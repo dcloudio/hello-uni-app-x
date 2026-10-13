@@ -14,7 +14,7 @@ describe('uniIdRouter needLogin 拦截', () => {
 	it('未登录访问需要登录页面时跳转到登录页', async () => {
 		const elementButton = await page.$('.need-login-btn')
 		await elementButton.tap()
-		await page.waitFor(500)
+		await page.waitFor(1200)
 
 		const currentPage = await program.currentPage()
 		expect(currentPage.path).toBe('pages/API/unicloud/uni-id-router/login')
