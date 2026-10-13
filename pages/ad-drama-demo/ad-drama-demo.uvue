@@ -1,9 +1,12 @@
 <template>
   <view class="page-root">
     <!-- #ifdef APP-ANDROID -->
-    <!-- 工具行：右上角参数入口（搜索入口在示例导航页）。 -->
+    <!-- 工具行：搜索入口 + 右上角参数。 -->
     <view class="tool-row">
-      <view class="tool-spacer"></view>
+      <view class="nav-search" @click="goSearch">
+        <text class="nav-search-icon">🔍</text>
+        <text class="nav-search-placeholder">搜你感兴趣的短剧</text>
+      </view>
       <view class="nav-btn" @click="openConfig">
         <text class="nav-btn-text">参数</text>
       </view>
@@ -15,10 +18,6 @@
         <view class="tab-item" :class="{ 'tab-item-active': currentKind == 'recommended' }" @click="switchKind('recommended')">
           <text class="tab-text" :class="{ 'tab-text-active': currentKind == 'recommended' }">推荐</text>
           <view class="tab-indicator" v-if="currentKind == 'recommended'"></view>
-        </view>
-        <view class="tab-item" :class="{ 'tab-item-active': currentKind == 'rank' }" @click="switchKind('rank')">
-          <text class="tab-text" :class="{ 'tab-text-active': currentKind == 'rank' }">榜单</text>
-          <view class="tab-indicator" v-if="currentKind == 'rank'"></view>
         </view>
         <view class="tab-item" :class="{ 'tab-item-active': currentKind == 'collection' }" @click="switchKind('collection')">
           <text class="tab-text" :class="{ 'tab-text-active': currentKind == 'collection' }">收藏</text>
@@ -165,8 +164,10 @@
   // #ifdef APP-ANDROID
   import { DramaAd, DramaInfo, DramaUrlCallback, IUniDramaError, DramaListResult, DramaEventResult, CreateDramaAdOptions, DramaListOptions, DramaOpenOptions } from "@/uni_modules/uni-drama"
 
-  /** 数据源：推荐 / 榜单 / 收藏 / 观看记录。 */
-  type QueryKind = 'recommended' | 'rank' | 'collection' | 'history'
+  /** 数据源：推荐（getList 分页列表）/ 收藏 / 观看记录。
+   *  注意：getRecommendedList 为渠道个性化推荐接口、不按 page 分页（翻页返回重复/空），
+   *  上滑加载必须走可分页的 getList，故推荐频道数据源为 getList。 */
+  type QueryKind = 'recommended' | 'collection' | 'history'
 
   /** 网格行：list-view 内两列布局的行模型。 */
   type GridRow = {
@@ -488,9 +489,7 @@
     }
     switch (kind) {
       case 'recommended':
-        dramaAd?.getRecommendedList({ page: page, pageSize: size, success: success, fail: failure } as DramaListOptions)
-        break
-      case 'rank':
+        // 推荐频道用可分页的 getList：getRecommendedList 不支持翻页，会导致上滑加载立即到底。
         dramaAd?.getList({ page: page, pageSize: size, order: 'default', success: success, fail: failure } as DramaListOptions)
         break
       case 'collection':
@@ -559,6 +558,12 @@
         uni.showToast({ title: error.errMsg, icon: "error", position: "bottom" })
       }
     } as DramaOpenOptions)
+  }
+
+  /** 跳转独立搜索页：携带 adpid 与播放参数，搜索页播放体验与首页一致。 */
+  function goSearch() {
+    uni.navigateTo({ url: "/pages/ad-drama-search/ad-drama-search?adpid=" + appliedAdpid.value
+      + "&free=" + appliedFree.value + "&lock=" + appliedLock.value })
   }
 
   /** 打开参数弹窗：回填当前生效参数。 */
@@ -643,15 +648,32 @@
     background-color: #FFFFFF;
   }
 
-  /* 工具行右侧占位：参数按钮靠右。 */
-  .tool-spacer {
+  /* 搜索入口胶囊。 */
+  .nav-search {
     flex: 1;
+    flex-direction: row;
+    align-items: center;
+    height: 34px;
+    padding: 0 12px;
+    border-radius: 17px;
+    background-color: #F1F3F1;
+  }
+
+  .nav-search-icon {
+    font-size: 12px;
+    margin-right: 6px;
+  }
+
+  .nav-search-placeholder {
+    font-size: 13px;
+    color: #9aa7b4;
   }
 
   /* 右上角参数按钮。 */
   .nav-btn {
     height: 30px;
     padding: 0 14px;
+    margin-left: 10px;
     border-radius: 15px;
     background-color: #EAF3EE;
     align-items: center;
