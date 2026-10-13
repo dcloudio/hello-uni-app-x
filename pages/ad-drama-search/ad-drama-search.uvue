@@ -1,0 +1,611 @@
+<template>
+  <view class="page-root">
+    <!-- #ifdef APP-ANDROID -->
+    <!-- 搜索栏：返回 + 输入框 + 搜索按钮。 -->
+    <view class="search-bar">
+      <view class="back-btn" @click="goBack">
+        <text class="back-icon">‹</text>
+      </view>
+      <input
+        class="search-input"
+        v-model="keyword"
+        placeholder="输入短剧名称 / 关键词"
+        :focus="inputFocus"
+        confirm-type="search"
+        @confirm="doSearch"
+      />
+      <view class="search-btn" @click="doSearch">
+        <text class="search-btn-text">搜索</text>
+      </view>
+    </view>
+
+    <!-- 搜索历史（无结果时展示）。 -->
+    <view class="history-box" v-if="!hasSearched && historyList.length > 0">
+      <view class="history-head">
+        <text class="history-title">搜索历史</text>
+        <text class="history-clear" @click="clearHistory">清空</text>
+      </view>
+      <view class="history-tags">
+        <view class="history-tag" v-for="word in historyList" :key="word" @click="searchFromHistory(word)">
+          <text class="history-tag-text">{{ word }}</text>
+        </view>
+      </view>
+    </view>
+
+    <!-- 状态提示条。 -->
+    <view class="state-line" v-if="stateText.length > 0" @click="retryLast">
+      <text class="state-text">{{ stateText }}</text>
+    </view>
+
+    <!-- 搜索结果海报流：list-view，下拉刷新 + 触底加载。 -->
+    <list-view
+      class="result-list"
+      :refresher-enabled="hasSearched"
+      :refresher-triggered="refreshing"
+      @refresherrefresh="onRefresh"
+      @scrolltolower="loadMore"
+    >
+      <!-- 首次搜索 loading。 -->
+      <list-item class="footer-cell" v-if="loading && resultList.length == 0">
+        <text class="footer-text">正在搜索...</text>
+      </list-item>
+
+      <!-- 结果网格：每行 2 张海报。 -->
+      <list-item class="grid-cell" v-for="row in gridRows" :key="row.key">
+        <view class="grid-row">
+          <view class="poster-card" v-for="item in row.items" :key="item.dramaId" @click="openDrama(item)">
+            <view class="poster-box">
+              <image class="poster-img" :src="item.coverUrl" mode="aspectFill"></image>
+              <view class="poster-badge" v-if="item.totalEpisodes > 0">
+                <text class="poster-badge-text">{{ item.totalEpisodes }}集</text>
+              </view>
+            </view>
+            <text class="poster-title">{{ item.title }}</text>
+            <text class="poster-sub" v-if="item.categoryName.length > 0">{{ item.categoryName }}</text>
+          </view>
+          <view class="poster-card poster-card-empty" v-if="row.items.length == 1"></view>
+        </view>
+      </list-item>
+
+      <!-- 底部状态。 -->
+      <list-item class="footer-cell" v-if="resultList.length > 0">
+        <text class="footer-text" v-if="loading">正在加载...</text>
+        <text class="footer-text" v-else-if="hasMore">上滑加载更多</text>
+        <text class="footer-text" v-else>— 已经到底啦 —</text>
+      </list-item>
+
+      <!-- 空态：未搜索 / 无结果 / 出错。 -->
+      <list-item class="footer-cell" v-if="resultList.length == 0 && !loading">
+        <view class="empty-box">
+          <text class="empty-icon">🔍</text>
+          <text class="empty-text" v-if="!hasSearched">输入关键词，找找想看的短剧</text>
+          <text class="empty-text" v-else-if="stateText.length == 0">没有找到相关短剧，换个词试试</text>
+          <text class="empty-text" v-else>{{ stateText }}</text>
+          <view class="empty-btn" v-if="hasSearched && stateText.length > 0" @click="retryLast">
+            <text class="empty-btn-text">点击重试</text>
+          </view>
+        </view>
+      </list-item>
+    </list-view>
+    <!-- #endif -->
+
+    <!-- #ifndef APP-ANDROID -->
+    <view class="unsupported-box">
+      <text class="unsupported-title">仅支持 Android</text>
+      <text class="unsupported-text">短剧能力来自 uni-ad 原生库（Android），请在 Android 平台运行。</text>
+    </view>
+    <!-- #endif -->
+  </view>
+</template>
+
+<script setup lang="uts">
+  // #ifdef APP-ANDROID
+  import { DramaAd, DramaInfo, DramaUrlCallback, IUniDramaError, DramaListResult, DramaEventResult, CreateDramaAdOptions, DramaSearchOptions, DramaOpenOptions } from "@/uni_modules/uni-drama"
+
+  /** 网格行模型。 */
+  type GridRow = {
+    key: string,
+    items: DramaInfo[]
+  }
+
+  const DEFAULT_PAGE_SIZE = 10
+  /** 搜索历史最多保留条数。 */
+  const HISTORY_MAX = 10
+  /** 历史存储 key。 */
+  const HISTORY_KEY = "uni_drama_search_history"
+
+  // ---- 搜索状态 ----
+  const keyword = ref("")
+  const resultList = ref<DramaInfo[]>([])
+  const hasSearched = ref(false)
+  const currentPage = ref(1)
+  const hasMore = ref(true)
+  const loading = ref(false)
+  const refreshing = ref(false)
+  const stateText = ref("")
+  const inputFocus = ref(true)
+  /** 搜索历史（本地存储，最近在前）。 */
+  const historyList = ref<string[]>([])
+
+  // ---- 播放参数 ----
+  const appliedAdpid = ref("1158231135")
+  const appliedFree = ref(1)
+  const appliedLock = ref(1)
+
+  /** 短剧实例：搜索页独立创建（创建即自动加载）。 */
+  let dramaAd: DramaAd | null = null
+  let moduleReady = false
+
+  /** 网格行模型：两列一行，奇数补位。 */
+  const gridRows = computed<GridRow[]>(() : GridRow[] => {
+    const rows: GridRow[] = []
+    const list = resultList.value
+    let i = 0
+    while (i < list.length) {
+      const items: DramaInfo[] = []
+      items.push(list[i])
+      if (i + 1 < list.length) {
+        items.push(list[i + 1])
+      }
+      rows.push({ key: list[i].dramaId, items: items })
+      i = i + 2
+    }
+    return rows
+  })
+
+  function toNumber(value: string | null, fallback: number): number {
+    if (value == null) {
+      return fallback
+    }
+    const parsed = parseInt(value)
+    return isNaN(parsed) ? fallback : parsed
+  }
+
+  /** 读取本地搜索历史。 */
+  function loadHistory() {
+    const saved = uni.getStorageSync(HISTORY_KEY)
+    if (saved instanceof String || typeof saved == "string") {
+      const raw = "" + saved
+      if (raw.length > 0) {
+        historyList.value = raw.split(",").filter((it: string): boolean => it.length > 0)
+      }
+    }
+  }
+
+  /** 保存搜索词：去重、置顶、超限截断；多个词用英文逗号拼接存储。 */
+  function saveHistory(word: string) {
+    const w = word.trim()
+    if (w.length == 0) {
+      return
+    }
+    const next: string[] = []
+    next.push(w)
+    for (let i = 0; i < historyList.value.length; i++) {
+      const it = historyList.value[i]
+      if (it != w && next.length < HISTORY_MAX) {
+        next.push(it)
+      }
+    }
+    historyList.value = next
+    uni.setStorageSync(HISTORY_KEY, next.join(","))
+  }
+
+  function clearHistory() {
+    historyList.value = []
+    uni.removeStorageSync(HISTORY_KEY)
+  }
+
+  /** 从历史标签发起搜索。 */
+  function searchFromHistory(word: string) {
+    keyword.value = word
+    doSearch()
+  }
+
+  /**
+   * 创建短剧实例（创建即自动加载）。
+   * onLoad 到达后：若已有待搜索关键词则自动发起搜索。
+   */
+  function ensureInstance() {
+    if (dramaAd != null) {
+      return
+    }
+    moduleReady = false
+    const ad = uni.createDramaAd({ adpid: appliedAdpid.value } as CreateDramaAdOptions)
+    dramaAd = ad
+    ad.onLoad((res: UTSJSONObject) => {
+      const type = res["type"] ?? ""
+      if (type == "detail") {
+        return
+      }
+      moduleReady = true
+      // 模块就绪：若用户已输入关键词（onLoad 晚于搜索请求时），补发搜索。
+      if (hasSearched.value && resultList.value.length == 0 && keyword.value.trim().length > 0) {
+        searchPage(1, true)
+      }
+    })
+    ad.onError((err: IUniDramaError) => {
+      console.error("[drama-search] onError code=" + err.errCode + " message=" + err.errMsg)
+      loading.value = false
+      refreshing.value = false
+      stateText.value = "模块加载失败：" + err.errMsg
+    })
+    ad.onPlayEvent((res: DramaEventResult) => {
+      console.log("[drama-search] onPlayEvent -> " + JSON.stringify(res))
+    })
+  }
+
+  /** 发起搜索（读输入框）：校验关键词并记录历史。 */
+  function doSearch() {
+    const word = keyword.value.trim()
+    if (word.length == 0) {
+      uni.showToast({ title: "请输入搜索关键词", icon: "error", position: "bottom" })
+      return
+    }
+    saveHistory(word)
+    hasSearched.value = true
+    inputFocus.value = false
+    if (!moduleReady) {
+      stateText.value = "正在初始化，请稍候..."
+      loading.value = true
+      return
+    }
+    searchPage(1, true)
+  }
+
+  /**
+   * 分页搜索：isRefresh 为 true 整批替换，否则追加。
+   * 返回条数小于每页数量即最后一页。
+   */
+  function searchPage(page: number, isRefresh: boolean) {
+    if (loading.value) {
+      return
+    }
+    if (!moduleReady) {
+      stateText.value = "短剧模块加载中，请稍候..."
+      return
+    }
+    const word = keyword.value.trim()
+    if (word.length == 0) {
+      return
+    }
+    loading.value = true
+    stateText.value = ""
+    const size = DEFAULT_PAGE_SIZE
+    const success = (res: DramaListResult) => {
+      loading.value = false
+      refreshing.value = false
+      const infos = res.dramas
+      if (isRefresh) {
+        resultList.value = infos
+        currentPage.value = 1
+      } else {
+        currentPage.value = page
+        resultList.value = resultList.value.concat(infos)
+      }
+      hasMore.value = infos.length >= size
+      console.log("[drama-search] search page=" + page + " word=" + word + " -> count=" + infos.length)
+    }
+    const failure = (error: IUniDramaError) => {
+      loading.value = false
+      refreshing.value = false
+      stateText.value = "搜索失败：" + error.errMsg
+      console.error("[drama-search] search page=" + page + " fail -> " + error.errMsg)
+    }
+    dramaAd?.search({ searchWord: word, page: page, pageSize: size, success: success, fail: failure } as DramaSearchOptions)
+  }
+
+  /** 下拉刷新。 */
+  function onRefresh() {
+    refreshing.value = true
+    searchPage(1, true)
+  }
+
+  /** 触底加载更多。 */
+  function loadMore() {
+    if (loading.value || !hasMore.value || !moduleReady || !hasSearched.value) {
+      return
+    }
+    searchPage(currentPage.value + 1, false)
+  }
+
+  /** 重试。 */
+  function retryLast() {
+    searchPage(1, true)
+  }
+
+  /** 打开短剧播放页。 */
+  function openDrama(item: DramaInfo) {
+    if (dramaAd == null || !moduleReady) {
+      uni.showToast({ title: "短剧模块加载中，请稍候", icon: "error", position: "bottom" })
+      return
+    }
+    dramaAd?.open({
+      dramaId: item.dramaId,
+      episode: item.currentEpisode > 0 ? item.currentEpisode : 1,
+      free: appliedFree.value,
+      lock: appliedLock.value,
+      urlCallback: null,
+      success: () => {
+        console.log("[drama-search] open success -> " + item.title)
+      },
+      fail: (error: IUniDramaError) => {
+        uni.showToast({ title: error.errMsg, icon: "error", position: "bottom" })
+      }
+    } as DramaOpenOptions)
+  }
+
+  function goBack() {
+    uni.navigateBack()
+  }
+
+  onLoad((options: OnLoadOptions) => {
+    // 支持从首页携带 adpid，搜索页可独立使用（未传时用默认值）。
+    const pid = options["adpid"]
+    if (pid != null && pid.length > 0) {
+      appliedAdpid.value = pid
+    }
+    loadHistory()
+    ensureInstance()
+  })
+
+  onUnmounted(() => {
+    dramaAd?.destroy()
+    dramaAd = null
+  })
+  // #endif
+</script>
+
+<style>
+  /* 页面根容器。 */
+  .page-root {
+    flex: 1;
+    flex-direction: column;
+    background-color: #F6F7F5;
+  }
+
+  /* 搜索栏。 */
+  .search-bar {
+    flex-direction: row;
+    align-items: center;
+    height: 56px;
+    padding: 0 12px;
+    background-color: #FFFFFF;
+    border-bottom-width: 1px;
+    border-bottom-style: solid;
+    border-bottom-color: #ECEFEA;
+  }
+
+  /* 返回按钮。 */
+  .back-btn {
+    width: 34px;
+    height: 34px;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .back-icon {
+    font-size: 26px;
+    color: #1F2421;
+  }
+
+  /* 搜索输入框。 */
+  .search-input {
+    flex: 1;
+    height: 36px;
+    padding: 0 12px;
+    border-radius: 18px;
+    background-color: #F1F3F1;
+    color: #1F2421;
+    font-size: 14px;
+  }
+
+  /* 搜索按钮。 */
+  .search-btn {
+    height: 36px;
+    padding: 0 16px;
+    margin-left: 8px;
+    border-radius: 18px;
+    background-color: #2F7D5B;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .search-btn-text {
+    font-size: 13px;
+    color: #FFFFFF;
+  }
+
+  /* 搜索历史。 */
+  .history-box {
+    padding: 14px 16px;
+    background-color: #FFFFFF;
+    margin-bottom: 8px;
+  }
+
+  .history-head {
+    flex-direction: row;
+    align-items: center;
+    margin-bottom: 10px;
+  }
+
+  .history-title {
+    flex: 1;
+    font-size: 14px;
+    font-weight: 600;
+    color: #1F2421;
+  }
+
+  .history-clear {
+    font-size: 12px;
+    color: #9aa7b4;
+  }
+
+  .history-tags {
+    flex-direction: row;
+    flex-wrap: wrap;
+  }
+
+  .history-tag {
+    padding: 6px 14px;
+    border-radius: 15px;
+    background-color: #F1F3F1;
+    margin-right: 8px;
+    margin-bottom: 8px;
+  }
+
+  .history-tag-text {
+    font-size: 12px;
+    color: #5A635D;
+  }
+
+  /* 状态提示条。 */
+  .state-line {
+    padding: 8px 16px;
+    background-color: #FDF0EE;
+  }
+
+  .state-text {
+    font-size: 12px;
+    color: #B4544A;
+  }
+
+  /* 结果列表。 */
+  .result-list {
+    flex: 1;
+    background-color: #F6F7F5;
+  }
+
+  /* 网格单元格。 */
+  .grid-cell {
+    padding: 6px 12px;
+    background-color: #F6F7F5;
+  }
+
+  .grid-row {
+    flex-direction: row;
+  }
+
+  /* 海报卡片。 */
+  .poster-card {
+    flex: 1;
+    flex-direction: column;
+    background-color: #FFFFFF;
+    border-radius: 12px;
+    padding: 8px;
+    margin-right: 10px;
+  }
+
+  .poster-card-empty {
+    background-color: #F6F7F5;
+    margin-right: 0px;
+  }
+
+  .poster-box {
+    position: relative;
+    width: 100%;
+    height: 190px;
+    border-radius: 10px;
+    background-color: #EEF1F4;
+    margin-bottom: 8px;
+  }
+
+  .poster-img {
+    width: 100%;
+    height: 190px;
+    border-radius: 10px;
+  }
+
+  /* 海报角标。 */
+  .poster-badge {
+    position: absolute;
+    right: 6px;
+    bottom: 6px;
+    padding: 2px 7px;
+    border-radius: 10px;
+    background-color: rgba(0, 0, 0, 0.55);
+  }
+
+  .poster-badge-text {
+    font-size: 10px;
+    color: #FFFFFF;
+  }
+
+  .poster-title {
+    font-size: 14px;
+    font-weight: 600;
+    color: #1F2421;
+    lines: 1;
+    text-overflow: ellipsis;
+    margin-bottom: 3px;
+  }
+
+  .poster-sub {
+    font-size: 11px;
+    color: #9aa7b4;
+    lines: 1;
+    text-overflow: ellipsis;
+  }
+
+  /* 底部状态。 */
+  .footer-cell {
+    padding: 12px 0 30px 0;
+    align-items: center;
+    background-color: #F6F7F5;
+  }
+
+  .footer-text {
+    font-size: 12px;
+    color: #9aa7b4;
+  }
+
+  /* 空态。 */
+  .empty-box {
+    align-items: center;
+    padding: 60px 24px;
+  }
+
+  .empty-icon {
+    font-size: 44px;
+    margin-bottom: 12px;
+  }
+
+  .empty-text {
+    font-size: 13px;
+    color: #9aa7b4;
+    text-align: center;
+    line-height: 20px;
+    margin-bottom: 14px;
+  }
+
+  .empty-btn {
+    padding: 8px 26px;
+    border-radius: 18px;
+    background-color: #2F7D5B;
+  }
+
+  .empty-btn-text {
+    font-size: 13px;
+    color: #FFFFFF;
+  }
+
+  /* 非 Android 提示。 */
+  .unsupported-box {
+    flex: 1;
+    align-items: center;
+    justify-content: center;
+    padding: 24px;
+  }
+
+  .unsupported-title {
+    font-size: 17px;
+    font-weight: 600;
+    color: #1F2421;
+    margin-bottom: 10px;
+  }
+
+  .unsupported-text {
+    font-size: 13px;
+    color: #5A635D;
+    text-align: center;
+  }
+</style>
