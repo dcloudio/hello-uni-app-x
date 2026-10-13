@@ -329,8 +329,9 @@
 				</view>
 				<text class="task-editor-note">READ：每个任务只提交一次；并发请添加不同 GATT 路径或设备的 Read 任务。无期望 HEX 时以 success callback 计成功，填写期望 HEX 后才用 value event 做值断言。</text>
 			</view>
-			<text v-if="taskEditorError.length > 0" class="task-editor-error">{{ taskEditorError }}</text>
-			<view class="task-editor-actions"><view class="task-editor-cancel" @click="closeTaskEditor"><text>取消</text></view><view class="task-editor-confirm" @click="confirmTaskEditor"><text>加入任务</text></view></view>
+			<text v-if="taskDraftConflictReason.length > 0" class="task-editor-error task-editor-conflict">{{ taskDraftConflictReason }}</text>
+			<text v-else-if="taskEditorError.length > 0" class="task-editor-error">{{ taskEditorError }}</text>
+			<view class="task-editor-actions"><view class="task-editor-cancel" @click="closeTaskEditor"><text>取消</text></view><view class="task-editor-confirm" :class="taskDraftConflictReason.length > 0 ? 'control-disabled' : ''" @click="confirmTaskEditor"><text>加入任务</text></view></view>
 		</view>
 	</view>
 </template>
@@ -553,10 +554,14 @@
 	const concurrencySubtitle = computed(() : string => tasks.value.length.toString() + ' 台设备 · ' + totalTasks.value.toString() + ' 条测试任务' + (blockedTasks.value > 0 ? ' · ' + blockedTasks.value.toString() + ' 条待处理' : ''))
 	const availableTaskKinds = computed(() : TaskKind[] => {
 		const result = [] as TaskKind[]
-		if (canRead.value && !hasTaskPathConflict('read', selectedDeviceId.value, selectedServiceId.value, selectedCharacteristicId.value)) result.push('read')
-		if (canWrite.value && !hasTaskPathConflict('write', selectedDeviceId.value, selectedServiceId.value, selectedCharacteristicId.value)) result.push('write')
-		if (canNotify.value && !hasTaskPathConflict('notify', selectedDeviceId.value, selectedServiceId.value, selectedCharacteristicId.value)) result.push('notify')
+		if (canRead.value) result.push('read')
+		if (canWrite.value) result.push('write')
+		if (canNotify.value) result.push('notify')
 		return result
+	})
+	const taskDraftConflictReason = computed(() : string => {
+		if (selectedDeviceId.value == '' || selectedServiceId.value == '' || selectedCharacteristicId.value == '') return ''
+		return taskPathConflictReason(taskDraftKind.value, selectedDeviceId.value, selectedServiceId.value, selectedCharacteristicId.value)
 	})
 	const adapterPending = computed(() : boolean => adapterOperation.value.length > 0)
 	const scanControlActive = computed(() : boolean => scanDesiredDiscovering.value || discovering.value)
@@ -1575,7 +1580,7 @@
 				const item = task.items[itemIndex]
 				if (item.serviceId != serviceId || item.characteristicId != characteristicId) continue
 				if (item.kind == kind) return '同一路径已存在相同任务'
-				if ((item.kind == 'read' && kind == 'write') || (item.kind == 'write' && kind == 'read')) return '同一路径已有 ' + (item.kind == 'read' ? 'Read' : 'Write') + '，Read 与 Write 不并发，避免读取结果无法归因'
+				if ((item.kind == 'read' && kind == 'write') || (item.kind == 'write' && kind == 'read')) return '同一特征不能同时添加 Read 和 Write，会影响并发测试结果，禁止加入任务'
 				if ((item.kind == 'read' && kind == 'notify') || (item.kind == 'notify' && kind == 'read')) return '同一路径已有 ' + (item.kind == 'read' ? 'Read' : 'Notify') + '，Read 与 Notify 不并发，避免 value event 无法可靠归因'
 			}
 		}
