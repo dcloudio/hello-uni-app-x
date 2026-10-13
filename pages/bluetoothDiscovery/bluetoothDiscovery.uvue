@@ -362,6 +362,11 @@
 		mergeDevices(result.devices, 'deviceFound')
 	}
 
+	function formatError(error : UniError) : string {
+		const code = error.errCode == null ? 'unknown' : error.errCode.toString()
+		return 'errCode=' + code + ' ' + error.errMsg + (error.data == null ? '' : ' data=' + JSON.stringify(error.data))
+	}
+
 	function registerDeviceFoundListener() {
 		if (deviceFoundListenerId.value != 0) {
 			appendLog('[on] 设备监听已注册')
@@ -391,8 +396,7 @@
 				appendLog('[start] 扫描已开始')
 			},
 			fail: (error) => {
-				const detail = error.data == null ? '' : ' data=' + JSON.stringify(error.data)
-				lastError.value = 'errCode=' + error.errCode.toString() + ' ' + error.errMsg + detail
+				lastError.value = formatError(error)
 				appendLog('[start][fail] ' + lastError.value)
 			}
 		})
@@ -407,8 +411,7 @@
 				appendLog('[stop] 扫描已停止')
 			},
 			fail: (error) => {
-				const detail = error.data == null ? '' : ' data=' + JSON.stringify(error.data)
-				lastError.value = 'errCode=' + error.errCode.toString() + ' ' + error.errMsg + detail
+				lastError.value = formatError(error)
 				appendLog('[stop][fail] ' + lastError.value)
 			}
 		})
@@ -424,7 +427,7 @@
 				appendLog('[state] available=' + result.available.toString() + ', discovering=' + result.discovering.toString())
 			},
 			fail: (error) => {
-				lastError.value = 'errCode=' + error.errCode.toString() + ' ' + error.errMsg
+				lastError.value = formatError(error)
 				appendLog('[state][fail] ' + lastError.value)
 			}
 		})
@@ -441,8 +444,7 @@
 					appendLog('[getDevices][success] count=' + result.devices.length.toString())
 				},
 			fail: (error) => {
-				const detail = error.data == null ? '' : ' data=' + JSON.stringify(error.data)
-				lastError.value = 'errCode=' + error.errCode.toString() + ' ' + error.errMsg + detail
+				lastError.value = formatError(error)
 				appendLog('[devices][fail] ' + lastError.value)
 			}
 		})

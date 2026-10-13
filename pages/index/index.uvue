@@ -15,7 +15,7 @@
 				</view>
 				<view class="status-item">
 					<text class="status-label">扫描</text>
-					<text class="status-value">{{ discovering ? '进行中' : '已停止' }}</text>
+					<text class="status-value">{{ scanControlActive ? '进行中' : '已停止' }}</text>
 				</view>
 				<view class="status-item">
 					<text class="status-label">连接</text>
@@ -43,7 +43,7 @@
 			<WorkbenchDevicePanel
 				v-if="activeStep == 0"
 				:adapter-opened="adapterOpened"
-				:discovering="discovering"
+				:discovering="scanControlActive"
 				:devices="panelDevices"
 				:selected-device-id="selectedDeviceId"
 				:connected-device-id="panelConnectedDeviceId"
@@ -180,7 +180,7 @@
 				</view>
 				<view v-if="tasks.length == 0" class="task-empty">
 					<text class="task-empty-title">暂无并发任务</text>
-					<text class="task-empty-note">从已连接设备的 GATT 特征中加入 Read、Write 或 Notify 测试。</text>
+					<text class="task-empty-note">从已连接设备的不同 GATT 路径中加入 Read、Write 或 Notify 测试。</text>
 				</view>
 				<view v-for="task in tasks" :key="task.id" class="task-card">
 					<view class="task-head">
@@ -197,6 +197,7 @@
 							<text class="task-copy-detail">{{ item.detail }}</text>
 						</view>
 						<text class="task-status" :class="item.status">{{ taskStatusLabel(item.status) }}</text>
+						<text class="task-item-remove" @click.stop="removeTaskItem(task.id, item.id)">×</text>
 					</view>
 					<view class="task-footer">
 						<text class="task-add-link" @click="openTaskPickerForDevice(task.deviceId)">＋ 添加特征任务</text>
@@ -205,7 +206,7 @@
 					</view>
 				</view>
 				<view class="add-task" @click="openTaskPickerForDevice('')">＋ 添加特征任务</view>
-				<view class="runtime-boundary-note"><text class="runtime-boundary-title">测试边界</text><text class="runtime-boundary-copy">页面只按测试配置触发 API 并验证回调；传输队列、背压和超时仍由 Native Runtime 处理。</text></view>
+				<view class="runtime-boundary-note"><text class="runtime-boundary-title">测试边界</text><text class="runtime-boundary-copy">并发由不同 GATT 路径或设备的任务构成；同一路径的 Read 与 Write 不混跑，传输队列、背压和超时仍由 Native Runtime 处理。</text></view>
 			</view>
 
 			<view v-if="activeStep == 3" class="panel event-panel">
@@ -316,8 +317,8 @@
 				<text class="task-editor-value">{{ taskDraftNotifyTypeLabel }}</text>
 			</view>
 			<view class="task-editor-grid">
-				<view class="task-editor-field"><text class="task-editor-label">{{ taskDraftKind == 'notify' ? '目标事件数' : '执行次数' }}</text><input class="task-editor-input" type="number" v-model="taskDraftCountText" /></view>
-				<view v-if="taskDraftKind != 'notify'" class="task-editor-field"><text class="task-editor-label">间隔 ms</text><input class="task-editor-input" type="number" v-model="taskDraftIntervalText" /></view>
+				<view v-if="taskDraftKind == 'notify'" class="task-editor-field"><text class="task-editor-label">目标事件数</text><input class="task-editor-input" type="number" v-model="taskDraftCountText" /></view>
+				<view v-else class="task-editor-field"><text class="task-editor-label">提交方式</text><text class="task-editor-value">单次请求；并发请添加不同 GATT 路径或设备的任务</text></view>
 				<view class="task-editor-field task-editor-field-last"><text class="task-editor-label">超时 ms</text><input class="task-editor-input" type="number" v-model="taskDraftTimeoutText" /></view>
 			</view>
 			<view v-if="taskDraftKind == 'read'" class="task-editor-block">
@@ -326,6 +327,7 @@
 					<input class="task-editor-input task-editor-expected-input" v-model="taskDraftExpectedHex" placeholder="例如 01 A0 7F" />
 					<view class="clipboard-button" @click="pasteExpectedHex"><text class="clipboard-button-text">粘贴</text></view>
 				</view>
+				<text class="task-editor-note">READ：每个任务只提交一次；并发请添加不同 GATT 路径或设备的 Read 任务。无期望 HEX 时以 success callback 计成功，填写期望 HEX 后才用 value event 做值断言。</text>
 			</view>
 			<text v-if="taskEditorError.length > 0" class="task-editor-error">{{ taskEditorError }}</text>
 			<view class="task-editor-actions"><view class="task-editor-cancel" @click="closeTaskEditor"><text>取消</text></view><view class="task-editor-confirm" @click="confirmTaskEditor"><text>加入任务</text></view></view>
@@ -360,7 +362,6 @@
 		payloadEncoding : WritePayloadMode,
 		writeMode : WriteMode,
 		notifyMode : NotifyMode,
-		intervalMs : number,
 		targetCount : number,
 		timeoutMs : number,
 		expectedHex : string,
@@ -374,9 +375,9 @@
 		lastValueHex : string,
 		runToken : number,
 		timeoutId : number,
-		scheduleId : number,
 		apiSucceeded : boolean,
-		valueReceived : boolean
+		apiSuccessCount : number,
+		valueEventCount : number
 	}
 	type DeviceTask = { id : string, deviceId : string, deviceName : string, paused : boolean, items : TaskItem[] }
 	type DeviceConnectionEpoch = { deviceId : string, epoch : number }
@@ -405,9 +406,11 @@
 	const scanServicesText = ref('')
 	const scanIntervalText = ref('0')
 	const connectedServicesText = ref('')
-	const allowDuplicates = ref(true)
-	const ignoreUnknown = ref(true)
-	const filterConnectable = ref(true)
+	const allowDuplicates = ref(false)
+	const ignoreUnknownByDefault = true
+	const filterConnectableByDefault = true
+	const ignoreUnknown = ref(ignoreUnknownByDefault)
+	const filterConnectable = ref(filterConnectableByDefault)
 	const devices = ref([] as TestDevice[])
 	const connectedIds = ref([] as string[])
 	const selectedDeviceId = ref('')
@@ -434,6 +437,17 @@
 	const mtuText = ref('先连接设备后查询最大可写长度')
 	const busyDevice = ref('')
 	const scanPending = ref(false)
+	let scanRequestGeneration = 0
+	let scanTargetDiscovering : boolean | null = null
+	const scanDesiredDiscovering = ref(false)
+	let scanManagedByPage = false
+	let scanWatchdogTimer = 0
+	// #ifdef MP-WEIXIN
+	const wechatDeviceFlushInterval = 200
+	let pendingWechatDevices = [] as RawTestDevice[]
+	let pendingWechatDeviceEvents = 0
+	let wechatDeviceFlushTimer = 0
+	// #endif
 	const queryPending = ref(false)
 	const gattBusy = ref(false)
 	const ioBusy = ref(false)
@@ -449,7 +463,6 @@
 	const taskEditorOpen = ref(false)
 	const taskEditorReturnToConcurrency = ref(false)
 	const taskDraftKind = ref('read' as TaskKind)
-	const taskDraftIntervalText = ref('1000')
 	const taskDraftCountText = ref('10')
 	const taskDraftTimeoutText = ref('8000')
 	const taskDraftExpectedHex = ref('')
@@ -499,6 +512,7 @@
 	const selectedCharacteristic = computed(() : TestCharacteristic | null => {
 		for (let serviceIndex = 0; serviceIndex < services.value.length; serviceIndex++) {
 			const service = services.value[serviceIndex]
+			if (service.uuid != selectedServiceId.value) continue
 			for (let characteristicIndex = 0; characteristicIndex < service.characteristics.length; characteristicIndex++) {
 				const characteristic = service.characteristics[characteristicIndex]
 				if (characteristic.uuid == selectedCharacteristicId.value) return characteristic
@@ -512,7 +526,7 @@
 	const canWrite = computed(() : boolean => canWriteWithResponse.value || canWriteWithoutResponse.value)
 	const canNotify = computed(() : boolean => selectedCharacteristic.value != null && (selectedCharacteristic.value!.properties.indexOf('NOTIFY') >= 0 || selectedCharacteristic.value!.properties.indexOf('INDICATE') >= 0))
 	const taskDraftNotifyTypeLabel = computed(() : string => selectedCharacteristic.value != null && selectedCharacteristic.value!.properties.indexOf('NOTIFY') >= 0 ? 'Notification' : 'Indication')
-	const taskWriteVerificationText = computed(() : string => writeMode.value == 'write' ? 'W：每轮等待外围设备 ATT 写响应；不等同于业务处理完成。' : 'WN：验证 Runtime 受理、背压与 CoreBluetooth 提交；没有远端确认。')
+	const taskWriteVerificationText = computed(() : string => writeMode.value == 'write' ? 'W：每个任务只提交一次；不同 GATT 路径或设备的 Write 任务可同时启动，等待各自 ATT 写响应。' : 'WN：每个任务只提交一次；不同 GATT 路径或设备的 Write 任务可同时提交，Runtime 会处理写队列和背压。')
 	const selectedPathHasRunningTask = computed(() : boolean => {
 		if (selectedDeviceId.value == '' || selectedServiceId.value == '' || selectedCharacteristicId.value == '') return false
 		for (let taskIndex = 0; taskIndex < tasks.value.length; taskIndex++) {
@@ -539,12 +553,13 @@
 	const concurrencySubtitle = computed(() : string => tasks.value.length.toString() + ' 台设备 · ' + totalTasks.value.toString() + ' 条测试任务' + (blockedTasks.value > 0 ? ' · ' + blockedTasks.value.toString() + ' 条待处理' : ''))
 	const availableTaskKinds = computed(() : TaskKind[] => {
 		const result = [] as TaskKind[]
-		if (canRead.value) result.push('read')
-		if (canWrite.value) result.push('write')
-		if (canNotify.value) result.push('notify')
+		if (canRead.value && !hasTaskPathConflict('read', selectedDeviceId.value, selectedServiceId.value, selectedCharacteristicId.value)) result.push('read')
+		if (canWrite.value && !hasTaskPathConflict('write', selectedDeviceId.value, selectedServiceId.value, selectedCharacteristicId.value)) result.push('write')
+		if (canNotify.value && !hasTaskPathConflict('notify', selectedDeviceId.value, selectedServiceId.value, selectedCharacteristicId.value)) result.push('notify')
 		return result
 	})
 	const adapterPending = computed(() : boolean => adapterOperation.value.length > 0)
+	const scanControlActive = computed(() : boolean => scanDesiredDiscovering.value || discovering.value)
 	const adapterOpenDisabled = computed(() : boolean => adapterPending.value || adapterOpened.value)
 	const adapterQueryDisabled = computed(() : boolean => adapterPending.value || !adapterOpened.value)
 	const adapterReleaseDisabled = computed(() : boolean => adapterPending.value || !adapterOpened.value || scanPending.value || queryPending.value || busyDevice.value.length > 0 || gattBusy.value || ioBusy.value || notifyBusy.value || runningTasks.value > 0)
@@ -681,7 +696,10 @@
 		if (log.detail.length > 0) result += ' · ' + log.detail
 		return result
 	}
-	function errorText(error : IUniError) : string { return 'errCode=' + error.errCode.toString() + ' errMsg=' + error.errMsg }
+	function errorText(error : IUniError) : string {
+		const code = error.errCode == null ? 'unknown' : error.errCode.toString()
+		return 'errCode=' + code + ' errMsg=' + error.errMsg
+	}
 	function deviceTitle(device : TestDevice) : string { const name = device.name == null ? '' : device.name!.trim(); return name.length > 0 ? name : (device.localName.length > 0 ? device.localName : '未知设备') }
 	function displayDeviceName(deviceId : string) : string { const device = devices.value.find((item : TestDevice) => item.deviceId == deviceId); return device == null ? deviceId : deviceTitle(device!) }
 	function propertyLabel(property : string) : string { if (property == 'READ') return 'R'; if (property == 'WRITE') return 'W'; if (property == 'WRITE NR') return 'WN'; if (property == 'NOTIFY') return 'N'; if (property == 'INDICATE') return 'I'; return property }
@@ -757,6 +775,28 @@
 		return null
 	}
 
+	function clearScanWatchdog() {
+		if (scanWatchdogTimer == 0) return
+		clearTimeout(scanWatchdogTimer)
+		scanWatchdogTimer = 0
+	}
+
+	function armScanWatchdog(requestGeneration : number, targetDiscovering : boolean) {
+		clearScanWatchdog()
+		scanWatchdogTimer = setTimeout(() => {
+			scanWatchdogTimer = 0
+			if (requestGeneration != scanRequestGeneration || scanTargetDiscovering != targetDiscovering) return
+			scanPending.value = false
+			scanTargetDiscovering = null
+			if (!targetDiscovering) {
+				scanDesiredDiscovering.value = false
+				discovering.value = false
+				uni.stopBluetoothDevicesDiscovery({})
+			}
+			addGlobalLog('event', targetDiscovering ? 'startBluetoothDevicesDiscovery' : 'stopBluetoothDevicesDiscovery', 'callback timeout · pending released' + (targetDiscovering ? '' : ' · stop retried'))
+		}, 3000)
+	}
+
 	function bumpEvent(key : string, slot : string) {
 		const row = eventRow(key)
 		if (row == null) return
@@ -768,44 +808,82 @@
 	}
 
 	function startDiscovery() {
-		if (discovering.value || scanPending.value || !adapterOpened.value) return
+		if (scanControlActive.value || scanPending.value || !adapterOpened.value) return
 		let filters : string[] | null = null
 		if (scanServicesText.value.trim().length > 0) {
 			filters = scanServicesText.value.split(',').map((item : string) => item.trim()).filter((item : string) => item.length > 0)
 		}
+		scanRequestGeneration++
+		const requestGeneration = scanRequestGeneration
+		scanTargetDiscovering = true
+		scanDesiredDiscovering.value = true
+		scanManagedByPage = true
 		scanPending.value = true
+		discovering.value = true
+		armScanWatchdog(requestGeneration, true)
+		addGlobalLog('event', 'startBluetoothDevicesDiscovery', 'request generation=' + requestGeneration.toString())
 		uni.startBluetoothDevicesDiscovery({
 			services: filters,
 			allowDuplicatesKey: allowDuplicates.value,
 			interval: parseInt(scanIntervalText.value),
 			success: (res) => {
-				discovering.value = true
+				if (requestGeneration != scanRequestGeneration || scanTargetDiscovering != true) {
+					if (!scanDesiredDiscovering.value) uni.stopBluetoothDevicesDiscovery({})
+					return
+				}
 				addGlobalLog('success', 'startBluetoothDevicesDiscovery', res.errMsg)
 			},
-			fail: (error) => addGlobalLog('fail', 'startBluetoothDevicesDiscovery', errorText(error)),
+			fail: (error) => {
+				if (requestGeneration != scanRequestGeneration || scanTargetDiscovering != true) return
+				discovering.value = false
+				scanDesiredDiscovering.value = false
+				addGlobalLog('fail', 'startBluetoothDevicesDiscovery', errorText(error))
+			},
 			complete: (_) => {
+				if (requestGeneration != scanRequestGeneration || scanTargetDiscovering != true) return
+				clearScanWatchdog()
 				scanPending.value = false
+				scanTargetDiscovering = null
 			}
 		})
 	}
 
 	function stopDiscovery() {
-		if (!discovering.value || scanPending.value) return
+		if (!scanControlActive.value) return
+		scanRequestGeneration++
+		const requestGeneration = scanRequestGeneration
+		scanTargetDiscovering = false
+		scanDesiredDiscovering.value = false
+		scanManagedByPage = true
 		scanPending.value = true
+		discovering.value = false
+		// #ifdef MP-WEIXIN
+		clearWechatDeviceQueue()
+		// #endif
+		armScanWatchdog(requestGeneration, false)
+		addGlobalLog('event', 'stopBluetoothDevicesDiscovery', 'request generation=' + requestGeneration.toString())
 		uni.stopBluetoothDevicesDiscovery({
 			success: (res) => {
-				discovering.value = false
+				if (requestGeneration != scanRequestGeneration || scanTargetDiscovering != false) return
 				addGlobalLog('success', 'stopBluetoothDevicesDiscovery', res.errMsg)
 			},
-			fail: (error) => addGlobalLog('fail', 'stopBluetoothDevicesDiscovery', errorText(error)),
+			fail: (error) => {
+				if (requestGeneration != scanRequestGeneration || scanTargetDiscovering != false) return
+				discovering.value = true
+				scanDesiredDiscovering.value = true
+				addGlobalLog('fail', 'stopBluetoothDevicesDiscovery', errorText(error))
+			},
 			complete: (_) => {
+				if (requestGeneration != scanRequestGeneration || scanTargetDiscovering != false) return
+				clearScanWatchdog()
 				scanPending.value = false
+				scanTargetDiscovering = null
 			}
 		})
 	}
 
 	function toggleDiscovery() {
-		if (discovering.value) stopDiscovery()
+		if (scanControlActive.value) stopDiscovery()
 		else startDiscovery()
 	}
 
@@ -976,20 +1054,48 @@
 	function openAdapter() {
 		if (adapterOpenDisabled.value) return
 		adapterOperation.value = 'open'
+		let recoveringOpenedAdapter = false
 		uni.openBluetoothAdapter({
 			success: (res) => {
 				adapterOpened.value = true
 				adapterAvailable.value = true
 				adapterState.value = '可用'
+				scanManagedByPage = false
+				scanDesiredDiscovering.value = false
+				discovering.value = false
 				addGlobalLog('success', 'openBluetoothAdapter', res.errMsg)
 			},
 			fail: (error) => {
+				if (error.errMsg.indexOf('already opened') >= 0) {
+					recoveringOpenedAdapter = true
+					uni.getBluetoothAdapterState({
+						success: (res) => {
+							adapterOpened.value = true
+							adapterAvailable.value = res.available
+							adapterState.value = res.available ? '可用' : '不可用'
+							scanManagedByPage = false
+							scanDesiredDiscovering.value = res.discovering
+							discovering.value = res.discovering
+							addGlobalLog('success', 'openBluetoothAdapter', 'adapter already opened · state restored')
+						},
+						fail: (stateError) => {
+							adapterOpened.value = false
+							adapterAvailable.value = false
+							adapterState.value = '不可用'
+							addGlobalLog('fail', 'getBluetoothAdapterState', errorText(stateError))
+						},
+						complete: (_) => finishAdapterOperation('open')
+					})
+					return
+				}
 				adapterOpened.value = false
 				adapterAvailable.value = false
 				adapterState.value = '不可用'
 				addGlobalLog('fail', 'openBluetoothAdapter', errorText(error))
 			},
-			complete: (_) => finishAdapterOperation('open')
+			complete: (_) => {
+				if (!recoveringOpenedAdapter) finishAdapterOperation('open')
+			}
 		})
 	}
 
@@ -1001,6 +1107,8 @@
 				adapterOpened.value = true
 				adapterAvailable.value = res.available
 				adapterState.value = res.available ? '可用' : '不可用'
+				scanManagedByPage = false
+				scanDesiredDiscovering.value = res.discovering
 				discovering.value = res.discovering
 				addGlobalLog('success', 'getBluetoothAdapterState', 'available=' + res.available.toString() + ' discovering=' + res.discovering.toString())
 			},
@@ -1010,6 +1118,14 @@
 	}
 
 	function resetAfterAdapterClose() {
+		scanRequestGeneration++
+		scanTargetDiscovering = null
+		scanDesiredDiscovering.value = false
+		scanManagedByPage = false
+		clearScanWatchdog()
+		// #ifdef MP-WEIXIN
+		clearWechatDeviceQueue()
+		// #endif
 		tasks.value.forEach((task : DeviceTask) => task.items.forEach((item : TaskItem) => { item.runToken++; clearTaskTimers(item) }))
 		connectedIds.value.forEach((deviceId : string) => updateLogDeviceState(deviceId, 'disconnected'))
 		activeStep.value = 0
@@ -1437,8 +1553,7 @@
 		if (selectedDeviceId.value == '' || selectedServiceId.value == '' || selectedCharacteristicId.value == '' || availableTaskKinds.value.length == 0) return
 		taskDraftKind.value = availableTaskKinds.value[0]
 		if (taskDraftKind.value == 'write') normalizeTaskWriteMode()
-		taskDraftIntervalText.value = '1000'
-		taskDraftCountText.value = taskDraftKind.value == 'notify' ? '20' : '10'
+		taskDraftCountText.value = taskDraftKind.value == 'notify' ? '20' : '1'
 		taskDraftTimeoutText.value = taskDraftKind.value == 'notify' ? '15000' : '8000'
 		taskDraftExpectedHex.value = ''
 		taskEditorError.value = ''
@@ -1452,23 +1567,28 @@
 		taskEditorReturnToConcurrency.value = false
 	}
 
-	function hasTaskPathConflict(kind : TaskKind, deviceId : string, serviceId : string, characteristicId : string) : boolean {
+	function taskPathConflictReason(kind : TaskKind, deviceId : string, serviceId : string, characteristicId : string) : string {
 		for (let taskIndex = 0; taskIndex < tasks.value.length; taskIndex++) {
 			const task = tasks.value[taskIndex]
 			if (task.deviceId != deviceId) continue
 			for (let itemIndex = 0; itemIndex < task.items.length; itemIndex++) {
 				const item = task.items[itemIndex]
 				if (item.serviceId != serviceId || item.characteristicId != characteristicId) continue
-				if (item.kind == kind) return true
-				if ((item.kind == 'read' && kind == 'notify') || (item.kind == 'notify' && kind == 'read')) return true
+				if (item.kind == kind) return '同一路径已存在相同任务'
+				if ((item.kind == 'read' && kind == 'write') || (item.kind == 'write' && kind == 'read')) return '同一路径已有 ' + (item.kind == 'read' ? 'Read' : 'Write') + '，Read 与 Write 不并发，避免读取结果无法归因'
+				if ((item.kind == 'read' && kind == 'notify') || (item.kind == 'notify' && kind == 'read')) return '同一路径已有 ' + (item.kind == 'read' ? 'Read' : 'Notify') + '，Read 与 Notify 不并发，避免 value event 无法可靠归因'
 			}
 		}
-		return false
+		return ''
 	}
 
-	function taskInitialDetail(kind : TaskKind, count : number, interval : number, timeout : number) : string {
+	function hasTaskPathConflict(kind : TaskKind, deviceId : string, serviceId : string, characteristicId : string) : boolean {
+		return taskPathConflictReason(kind, deviceId, serviceId, characteristicId).length > 0
+	}
+
+	function taskInitialDetail(kind : TaskKind, count : number, timeout : number) : string {
 		if (kind == 'notify') return '目标 ' + count.toString() + ' 个事件 · 超时 ' + timeout.toString() + ' ms'
-		return count.toString() + ' 次 · 间隔 ' + interval.toString() + ' ms'
+		return '单次请求 · 超时 ' + timeout.toString() + ' ms'
 	}
 
 	function taskWritePayloadDetail(item : TaskItem) : string {
@@ -1480,19 +1600,18 @@
 	}
 
 	function taskConfiguredDetail(item : TaskItem) : string {
-		const base = taskInitialDetail(item.kind, item.targetCount, item.intervalMs, item.timeoutMs)
+		const base = taskInitialDetail(item.kind, item.targetCount, item.timeoutMs)
 		if (item.kind == 'write') return (item.writeMode == 'write' ? 'W' : 'WN') + ' · ' + base + ' · ' + taskWritePayloadDetail(item)
 		if (item.kind == 'notify') return (item.notifyMode == 'notification' ? 'Notification' : 'Indication') + ' · ' + base
 		return base + (item.expectedHex.length > 0 ? ' · 断言 ' + item.expectedHex : '')
 	}
 
 	function confirmTaskEditor() {
-		const targetCount = parseTaskNumber(taskDraftCountText.value, 1, 1000)
-		const interval = taskDraftKind.value == 'notify' ? 0 : parseTaskNumber(taskDraftIntervalText.value, 0, 60000)
+		const targetCount = taskDraftKind.value == 'notify' ? parseTaskNumber(taskDraftCountText.value, 1, 1000) : 1
 		const timeout = parseTaskNumber(taskDraftTimeoutText.value, 500, 120000)
 		const expectedHex = normalizedOptionalHex(taskDraftExpectedHex.value)
-		if (targetCount == null || interval == null || timeout == null) {
-			taskEditorError.value = '次数范围 1-1000，间隔范围 0-60000 ms，超时范围 500-120000 ms'
+		if (targetCount == null || timeout == null) {
+			taskEditorError.value = '目标事件数范围 1-1000，超时范围 500-120000 ms'
 			return
 		}
 		if (taskDraftKind.value == 'read' && expectedHex == null) {
@@ -1510,8 +1629,9 @@
 				return
 			}
 		}
-		if (hasTaskPathConflict(taskDraftKind.value, selectedDeviceId.value, selectedServiceId.value, selectedCharacteristicId.value)) {
-			taskEditorError.value = '同一路径已存在相同任务，或 Read/Notify 会导致 value event 无法可靠归因'
+		const conflictReason = taskPathConflictReason(taskDraftKind.value, selectedDeviceId.value, selectedServiceId.value, selectedCharacteristicId.value)
+		if (conflictReason.length > 0) {
+			taskEditorError.value = conflictReason
 			return
 		}
 		const device = devices.value.find((item : TestDevice) : boolean => item.deviceId == selectedDeviceId.value)
@@ -1532,12 +1652,11 @@
 			payloadEncoding: writePayloadMode.value,
 			writeMode: writeMode.value,
 			notifyMode: notifyMode,
-			intervalMs: interval!,
 			targetCount: targetCount!,
 			timeoutMs: timeout!,
 			expectedHex: expectedHex == null ? '' : expectedHex!,
 			boundConnectionEpoch: currentConnectionEpoch(selectedDeviceId.value),
-			detail: taskInitialDetail(taskDraftKind.value, targetCount!, interval!, timeout!),
+			detail: taskInitialDetail(taskDraftKind.value, targetCount!, timeout!),
 			status: 'IDLE',
 			completedCount: 0,
 			successCount: 0,
@@ -1546,13 +1665,13 @@
 			lastValueHex: '',
 			runToken: 0,
 			timeoutId: 0,
-			scheduleId: 0,
 			apiSucceeded: false,
-			valueReceived: false
+			apiSuccessCount: 0,
+			valueEventCount: 0
 		} as TaskItem
 		item.detail = taskConfiguredDetail(item)
 		task!.items.push(item)
-		addDeviceLog('success', 'concurrency.addTask', taskKindName(item.kind) + ' · count=' + item.targetCount.toString(), task!.deviceId, item.serviceId, item.characteristicId)
+		addDeviceLog('success', 'concurrency.addTask', taskKindName(item.kind) + (item.kind == 'notify' ? ' · events=' + item.targetCount.toString() : ' · single request'), task!.deviceId, item.serviceId, item.characteristicId)
 		const shouldReturn = taskEditorReturnToConcurrency.value
 		closeTaskEditor()
 		if (shouldReturn) activeStep.value = 2
@@ -1576,17 +1695,16 @@
 
 	function clearTaskTimers(item : TaskItem) {
 		if (item.timeoutId != 0) clearTimeout(item.timeoutId)
-		if (item.scheduleId != 0) clearTimeout(item.scheduleId)
 		item.timeoutId = 0
-		item.scheduleId = 0
 	}
 
 	function armTaskTimeout(task : DeviceTask, item : TaskItem, token : number, detail : string) {
 		if (item.timeoutId != 0) clearTimeout(item.timeoutId)
 		item.timeoutId = setTimeout(() => {
 			if (item.runToken != token || item.status != 'RUNNING') return
-			const timeoutDetail = item.kind == 'notify' ? '通知采集超时 · received=' + item.eventCount.toString() : detail
-			failTask(task, item, timeoutDetail)
+			const timeoutDetail = item.kind == 'notify' ? '通知采集超时 · received=' + item.eventCount.toString() : detail + ' · completed=' + item.completedCount.toString() + ' success=' + item.successCount.toString() + ' fail=' + item.failCount.toString()
+			if (item.kind == 'notify') failTask(task, item, timeoutDetail)
+			else failTaskRequest(task, item, timeoutDetail)
 		}, item.timeoutMs)
 	}
 
@@ -1608,42 +1726,52 @@
 		if (item.kind == 'notify' && item.apiSucceeded) disableTaskNotify(task, item)
 	}
 
-	function scheduleNextTaskCycle(task : DeviceTask, item : TaskItem, token : number) {
-		item.detail = item.completedCount.toString() + ' / ' + item.targetCount.toString() + ' 次通过 · 等待下一轮'
-		item.scheduleId = setTimeout(() => {
-			item.scheduleId = 0
-			if (item.runToken != token || item.status != 'RUNNING' || task.paused) return
-			executeTaskCycle(task, item, token)
-		}, item.intervalMs)
+	function finishTaskFailure(task : DeviceTask, item : TaskItem, detail : string) {
+		clearTaskTimers(item)
+		item.status = 'FAIL'
+		item.detail = detail
+		addDeviceLog('fail', 'concurrency.' + item.kind, detail, task.deviceId, item.serviceId, item.characteristicId)
+		if (item.kind == 'notify' && item.apiSucceeded) disableTaskNotify(task, item)
 	}
 
-	function completeTaskCycle(task : DeviceTask, item : TaskItem, token : number, detail : string) {
+	function failTaskRequest(task : DeviceTask, item : TaskItem, detail : string) {
+		const unresolved = item.targetCount - item.completedCount
+		if (unresolved > 0) item.failCount += unresolved
+		item.completedCount = item.targetCount
+		finishTaskFailure(task, item, detail)
+	}
+
+	function completeTaskRequest(task : DeviceTask, item : TaskItem, token : number, detail : string) {
 		if (item.runToken != token || item.status != 'RUNNING') return
-		if (item.timeoutId != 0) clearTimeout(item.timeoutId)
-		item.timeoutId = 0
-		item.completedCount++
-		item.successCount++
+		if (item.kind == 'read') {
+			if (item.expectedHex.length > 0) item.successCount = item.apiSuccessCount < item.valueEventCount ? item.apiSuccessCount : item.valueEventCount
+			else item.successCount = item.apiSuccessCount
+			item.completedCount = item.successCount + item.failCount
+		}
 		if (item.completedCount >= item.targetCount) {
-			passTask(task, item, detail + ' · ' + item.completedCount.toString() + ' / ' + item.targetCount.toString())
+			const result = detail + ' · success=' + item.successCount.toString() + ' fail=' + item.failCount.toString() + ' / ' + item.targetCount.toString()
+			if (item.failCount > 0) finishTaskFailure(task, item, result)
+			else passTask(task, item, result)
 			return
 		}
-		scheduleNextTaskCycle(task, item, token)
+		item.detail = detail + ' · success=' + item.successCount.toString() + ' fail=' + item.failCount.toString() + ' / ' + item.targetCount.toString()
 	}
 
-	function tryCompleteReadCycle(task : DeviceTask, item : TaskItem, token : number) {
-		if (!item.apiSucceeded || !item.valueReceived || item.runToken != token || item.status != 'RUNNING') return
-		if (item.expectedHex.length > 0 && item.lastValueHex != item.expectedHex) {
-			failTask(task, item, '值断言失败 · expected=' + item.expectedHex + ' actual=' + item.lastValueHex)
+	function tryCompleteReadBatch(task : DeviceTask, item : TaskItem, token : number) {
+		if (item.runToken != token || item.status != 'RUNNING') return
+		if (item.expectedHex.length > 0 && item.valueEventCount > 0 && item.lastValueHex != item.expectedHex) {
+			failTaskRequest(task, item, '值断言失败 · expected=' + item.expectedHex + ' actual=' + item.lastValueHex)
 			return
 		}
-		completeTaskCycle(task, item, token, 'value=' + item.lastValueHex)
+		const detail = item.expectedHex.length > 0 ? 'READ callback + value=' + item.lastValueHex : (item.valueEventCount > 0 ? 'READ callback + value=' + item.lastValueHex : 'READ callback')
+		completeTaskRequest(task, item, token, detail)
 	}
 
-	function executeReadCycle(task : DeviceTask, item : TaskItem, token : number) {
-		item.apiSucceeded = false
-		item.valueReceived = false
+	function executeReadRequest(task : DeviceTask, item : TaskItem, token : number) {
+		item.apiSuccessCount = 0
+		item.valueEventCount = 0
 		item.lastValueHex = ''
-		item.detail = '读取中 · ' + (item.completedCount + 1).toString() + ' / ' + item.targetCount.toString()
+		item.detail = 'READ 请求中'
 		armTaskTimeout(task, item, token, '等待读取回调与 value event 超时')
 		uni.readBLECharacteristicValue({
 			deviceId: task.deviceId,
@@ -1651,18 +1779,20 @@
 			characteristicId: item.characteristicId,
 			success: (_) => {
 				if (item.runToken != token || item.status != 'RUNNING') return
-				item.apiSucceeded = true
-				item.detail = '读取成功 · 等待匹配 value event'
-				tryCompleteReadCycle(task, item, token)
+				item.apiSuccessCount++
+				tryCompleteReadBatch(task, item, token)
 			},
 			fail: (error) => {
 				if (item.runToken != token || item.status != 'RUNNING') return
-				failTask(task, item, errorText(error))
+				item.failCount++
+				item.completedCount++
+				item.detail = 'READ 失败 · ' + errorText(error)
+				completeTaskRequest(task, item, token, 'READ')
 			}
 		})
 	}
 
-	function executeWriteCycle(task : DeviceTask, item : TaskItem, token : number) {
+	function executeWriteRequest(task : DeviceTask, item : TaskItem, token : number) {
 		const payload = encodeWritePayload(item.payload, item.payloadEncoding)
 		if (payload == null) {
 			failTask(task, item, item.payloadEncoding == 'hex' ? 'HEX 格式无效' : 'UTF-8 内容为空')
@@ -1670,8 +1800,8 @@
 		}
 		const mode = item.writeMode == 'write' ? 'W' : 'WN'
 		const payloadDetail = taskWritePayloadDetail(item)
-		item.detail = mode + ' 写入中 · ' + (item.completedCount + 1).toString() + ' / ' + item.targetCount.toString() + ' · ' + payloadDetail
-		armTaskTimeout(task, item, token, mode + ' 等待写入回调超时 · ' + payloadDetail)
+		item.detail = mode + ' 请求中 · ' + payloadDetail
+		armTaskTimeout(task, item, token, mode + ' 等待并发写入回调超时 · ' + payloadDetail)
 		uni.writeBLECharacteristicValue({
 			deviceId: task.deviceId,
 			serviceId: item.serviceId,
@@ -1680,12 +1810,17 @@
 			writeType: item.writeMode,
 			success: (_) => {
 				if (item.runToken != token || item.status != 'RUNNING') return
-				const outcome = item.writeMode == 'write' ? '已收到 ATT 写响应，未验证业务处理结果' : '已提交 CoreBluetooth，无远端确认'
-				completeTaskCycle(task, item, token, mode + ' · ' + outcome + ' · ' + payloadDetail)
+				item.successCount++
+				item.completedCount++
+				const outcome = item.writeMode == 'write' ? 'ATT 响应' : '已提交 Runtime/CoreBluetooth'
+				completeTaskRequest(task, item, token, mode + ' · ' + outcome + ' · ' + payloadDetail)
 			},
 			fail: (error) => {
 				if (item.runToken != token || item.status != 'RUNNING') return
-				failTask(task, item, mode + ' · ' + errorText(error) + ' · ' + payloadDetail)
+				item.failCount++
+				item.completedCount++
+				item.detail = mode + ' 失败 · ' + errorText(error)
+				completeTaskRequest(task, item, token, mode + ' · ' + payloadDetail)
 			}
 		})
 	}
@@ -1725,9 +1860,9 @@
 		})
 	}
 
-	function executeTaskCycle(task : DeviceTask, item : TaskItem, token : number) {
-		if (item.kind == 'read') executeReadCycle(task, item, token)
-		else if (item.kind == 'write') executeWriteCycle(task, item, token)
+	function executeTaskRequest(task : DeviceTask, item : TaskItem, token : number) {
+		if (item.kind == 'read') executeReadRequest(task, item, token)
+		else if (item.kind == 'write') executeWriteRequest(task, item, token)
 	}
 
 	function executeTaskItem(task : DeviceTask, item : TaskItem) {
@@ -1738,7 +1873,8 @@
 		item.failCount = 0
 		item.eventCount = 0
 		item.apiSucceeded = false
-		item.valueReceived = false
+		item.apiSuccessCount = 0
+		item.valueEventCount = 0
 		if (task.paused) {
 			item.status = 'PAUSED'
 			item.detail = '设备任务组已暂停'
@@ -1757,7 +1893,7 @@
 		item.status = 'RUNNING'
 		const token = item.runToken
 		if (item.kind == 'notify') executeNotifyTask(task, item, token)
-		else executeTaskCycle(task, item, token)
+		else executeTaskRequest(task, item, token)
 	}
 
 	function runAllTasks() {
@@ -1772,9 +1908,9 @@
 			task.items.forEach((item : TaskItem) => {
 				if (item.status != 'RUNNING' || item.serviceId != serviceId || item.characteristicId != characteristicId) return
 				if (item.kind == 'read') {
-					item.valueReceived = true
+					item.valueEventCount++
 					item.lastValueHex = valueHex
-					tryCompleteReadCycle(task, item, item.runToken)
+					tryCompleteReadBatch(task, item, item.runToken)
 				} else if (item.kind == 'notify') {
 					item.eventCount++
 					item.lastValueHex = valueHex
@@ -1831,14 +1967,30 @@
 		})
 	}
 
+	function cancelTaskItem(task : DeviceTask, item : TaskItem) {
+		const shouldDisableNotify = item.kind == 'notify' && item.status == 'RUNNING' && item.apiSucceeded
+		item.runToken++
+		clearTaskTimers(item)
+		if (shouldDisableNotify) disableTaskNotify(task, item)
+	}
+
+	function removeTaskItem(taskId : string, itemId : string) {
+		const task = tasks.value.find((item : DeviceTask) : boolean => item.id == taskId)
+		if (task == null) return
+		const item = task!.items.find((entry : TaskItem) : boolean => entry.id == itemId)
+		if (item == null) return
+		cancelTaskItem(task!, item!)
+		task!.items = task!.items.filter((entry : TaskItem) : boolean => entry.id != itemId)
+		if (task!.items.length == 0) {
+			tasks.value = tasks.value.filter((entry : DeviceTask) : boolean => entry.id != taskId)
+		}
+	}
+
 	function removeTask(id : string) {
 		const task = tasks.value.find((item : DeviceTask) : boolean => item.id == id)
 		if (task != null) {
 			task!.items.forEach((item : TaskItem) => {
-				const shouldDisableNotify = item.kind == 'notify' && item.status == 'RUNNING' && item.apiSucceeded
-				item.runToken++
-				clearTaskTimers(item)
-				if (shouldDisableNotify) disableTaskNotify(task!, item)
+				cancelTaskItem(task!, item)
 			})
 		}
 		tasks.value = tasks.value.filter((item : DeviceTask) : boolean => item.id != id)
@@ -1887,10 +2039,7 @@
 		else if (row.key == 'mtu') id = uni.onBLEMTUChange(slot == 'A' ? mtuCallbackA : mtuCallbackB)
 		// #endif
 		// #ifdef MP-WEIXIN
-		if (row.key == 'adapter') uni.onBluetoothAdapterStateChange(slot == 'A' ? adapterCallbackA : adapterCallbackB)
-		else if (row.key == 'device') uni.onBluetoothDeviceFound(slot == 'A' ? deviceCallbackA : deviceCallbackB)
-		else if (row.key == 'connection') uni.onBLEConnectionStateChange(slot == 'A' ? connectionCallbackA : connectionCallbackB)
-		else if (row.key == 'value') uni.onBLECharacteristicValueChange(slot == 'A' ? valueCallbackA : valueCallbackB)
+		// 微信事件 API 不返回 listener ID。由核心回调统一分发，避免测试监听覆盖工作台监听。
 		// #endif
 		if (slot == 'A') row.aId = id
 		else row.bId = id
@@ -1913,11 +2062,13 @@
 		addGlobalLog('success', row.api.replace('on', 'off'), 'mode=ID slot=' + slot + ' listenerId=' + id.toString())
 	}
 	function offEventByCallback(row : EventRow, slot : string) {
+		// #ifdef APP
 		if (row.key == 'adapter') uni.offBluetoothAdapterStateChange(slot == 'A' ? adapterCallbackA : adapterCallbackB)
 		else if (row.key == 'device') uni.offBluetoothDeviceFound(slot == 'A' ? deviceCallbackA : deviceCallbackB)
 		else if (row.key == 'connection') uni.offBLEConnectionStateChange(slot == 'A' ? connectionCallbackA : connectionCallbackB)
 		else if (row.key == 'value') uni.offBLECharacteristicValueChange(slot == 'A' ? valueCallbackA : valueCallbackB)
 		else if (row.key == 'mtu') uni.offBLEMTUChange(slot == 'A' ? mtuCallbackA : mtuCallbackB)
+		// #endif
 		if (listenerUsesIds) {
 			clearEventIds(row)
 			restoreCoreListener(row.key)
@@ -1992,12 +2143,60 @@
 	function projectAdapterState(result : { available : boolean, discovering : boolean }) {
 		adapterAvailable.value = result.available
 		adapterState.value = result.available ? '可用' : '不可用'
-		discovering.value = result.discovering
+		if (!result.available) {
+			scanRequestGeneration++
+			scanTargetDiscovering = null
+			scanPending.value = false
+			scanDesiredDiscovering.value = false
+			scanManagedByPage = false
+			discovering.value = false
+			clearScanWatchdog()
+		} else if (!scanManagedByPage) {
+			scanDesiredDiscovering.value = result.discovering
+			discovering.value = result.discovering
+		} else if (result.discovering == scanDesiredDiscovering.value) {
+			discovering.value = result.discovering
+		}
 		addGlobalLog('event', 'onBluetoothAdapterStateChange', JSON.stringify(result))
+		// #ifdef MP-WEIXIN
+		bumpRegisteredEvents('adapter')
+		// #endif
 	}
+	// #ifdef MP-WEIXIN
+	function clearWechatDeviceQueue() {
+		if (wechatDeviceFlushTimer != 0) clearTimeout(wechatDeviceFlushTimer)
+		wechatDeviceFlushTimer = 0
+		pendingWechatDevices = [] as RawTestDevice[]
+		pendingWechatDeviceEvents = 0
+	}
+	function flushWechatDeviceEvents() {
+		if (wechatDeviceFlushTimer != 0) clearTimeout(wechatDeviceFlushTimer)
+		wechatDeviceFlushTimer = 0
+		const queuedDevices = pendingWechatDevices
+		const eventCount = pendingWechatDeviceEvents
+		pendingWechatDevices = [] as RawTestDevice[]
+		pendingWechatDeviceEvents = 0
+		if (queuedDevices.length == 0) return
+		upsertDevices(queuedDevices)
+		addGlobalLog('event', 'onBluetoothDeviceFound', eventCount.toString() + ' events · ' + queuedDevices.length.toString() + ' reports')
+		bumpRegisteredEventsBy('device', eventCount)
+	}
+	function queueWechatDeviceEvents(result : { devices : RawTestDevice[] }) {
+		if (!scanControlActive.value) return
+		result.devices.forEach((device : RawTestDevice) => pendingWechatDevices.push(device))
+		pendingWechatDeviceEvents++
+		if (wechatDeviceFlushTimer != 0) return
+		wechatDeviceFlushTimer = setTimeout(() => flushWechatDeviceEvents(), wechatDeviceFlushInterval)
+	}
+	// #endif
 	function projectDevices(result : { devices : RawTestDevice[] }) {
+		// #ifdef APP
 		upsertDevices(result.devices)
 		addGlobalLog('event', 'onBluetoothDeviceFound', result.devices.length.toString() + ' devices')
+		// #endif
+		// #ifdef MP-WEIXIN
+		queueWechatDeviceEvents(result)
+		// #endif
 	}
 	function projectConnection(result : { deviceId : string, connected : boolean }) {
 		if (result.connected) {
@@ -2007,6 +2206,9 @@
 			removeConnectedDevice(result.deviceId)
 		}
 		addDeviceLog('event', 'onBLEConnectionStateChange', 'connected=' + result.connected.toString(), result.deviceId)
+		// #ifdef MP-WEIXIN
+		bumpRegisteredEvents('connection')
+		// #endif
 	}
 	function projectValue(result : { deviceId : string, serviceId : string, characteristicId : string, value : ArrayBuffer }) {
 		const preview = bufferPreview(result.value)
@@ -2022,7 +2224,17 @@
 		valueEventTimestamps.value.push(Date.now())
 		handleTaskValueEvent(result.deviceId, result.serviceId, result.characteristicId, preview.text)
 		addDeviceLog('event', 'onBLECharacteristicValueChange', preview.text, result.deviceId, result.serviceId, result.characteristicId)
+		// #ifdef MP-WEIXIN
+		bumpRegisteredEvents('value')
+		// #endif
 	}
+	function bumpRegisteredEventsBy(key : string, count : number) {
+		const row = eventRow(key)
+		if (row == null) return
+		if (listenerRegistered(row!.aId)) row!.aCount += count
+		if (listenerRegistered(row!.bId)) row!.bCount += count
+	}
+	function bumpRegisteredEvents(key : string) { bumpRegisteredEventsBy(key, 1) }
 	function handleAdapterA(_result : { available : boolean, discovering : boolean }) { bumpEvent('adapter', 'A') }
 	function handleAdapterB(_result : { available : boolean, discovering : boolean }) { bumpEvent('adapter', 'B') }
 	function handleDeviceA(_result : { devices : RawTestDevice[] }) { bumpEvent('device', 'A') }
@@ -2091,7 +2303,11 @@
 		openAdapter()
 	}
 	function onPageUnload() {
-		if (discovering.value) uni.stopBluetoothDevicesDiscovery({})
+		if (scanControlActive.value) uni.stopBluetoothDevicesDiscovery({})
+		clearScanWatchdog()
+		// #ifdef MP-WEIXIN
+		clearWechatDeviceQueue()
+		// #endif
 		if (eventRateTimer != 0) clearTimeout(eventRateTimer)
 		eventRateTimer = 0
 		tasks.value.forEach((task : DeviceTask) => task.items.forEach((item : TaskItem) => { item.runToken++; clearTaskTimers(item) }))
@@ -2221,6 +2437,7 @@
 	.task-copy-main { font-size: 10px; }
 	.task-copy-detail { margin-top: 3px; color: #7a8c94; font-size: 8px; }
 	.task-status { flex-shrink: 0; color: #657983; font-size: 8px; }
+	.task-item-remove { flex-shrink: 0; width: 22px; margin-left: 7px; color: #b06b72; font-size: 16px; line-height: 20px; text-align: center; }
 	.task-status.RUNNING { color: #b76c00; }
 	.task-status.PASS { color: #26945c; }
 	.task-status.FAIL { color: #c65353; }
