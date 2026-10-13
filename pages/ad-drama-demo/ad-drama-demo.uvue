@@ -102,9 +102,10 @@
       <list-item class="footer-cell" v-if="dramaList.length == 0 && !firstLoading && !globalLoading">
         <view class="empty-box">
           <text class="empty-icon">🎬</text>
-          <text class="empty-text">{{ emptyText }}</text>
-          <view class="empty-btn" v-if="stateText.length > 0" @click="retryLast">
-            <text class="empty-btn-text">点击重试</text>
+          <text class="empty-text" v-if="errorReason.length > 0">{{ errorReason }}</text>
+          <text class="empty-text" v-else>{{ emptyText }}</text>
+          <view class="empty-btn" @click="retryLast">
+            <text class="empty-btn-text">重新加载</text>
           </view>
         </view>
       </list-item>
@@ -179,6 +180,10 @@
   const DEFAULT_PAGE_SIZE = 10
   /** 上架前替换为你自己在 uni-ad 后台申请的短剧广告位 ID（也可在右上角弹窗配置）。 */
   const DEFAULT_ADPID = "1158231135"
+  /** 模块加载兜底超时（毫秒）：超时仍未就绪则关闭 loading 并展示错误界面。 */
+  const MODULE_TIMEOUT = 20000
+  /** 单次数据请求兜底超时（毫秒）：success/fail 均未回调时按超时失败处理。 */
+  const REQUEST_TIMEOUT = 15000
 
   // ---- 列表状态 ----
   const dramaList = ref<DramaInfo[]>([])
@@ -214,6 +219,13 @@
   let moduleReady = false
   /** 模块加载是否失败：失败后重试 = 重建实例（onLoad 到达后自动拉取数据）。 */
   let moduleFailed = false
+
+  /** 模块加载兜底超时定时器。 */
+  let moduleTimeoutTimer: number | null = null
+  /** 数据请求兜底超时定时器。 */
+  let requestTimeoutTimer: number | null = null
+  /** 错误详情（多行，含可能原因；空串表示无错误详情）。 */
+  const errorReason = ref("")
 
   /**
    * 请求序号：每次发起新请求自增；回调到达时序号不一致说明已被更新的请求取代，
@@ -255,6 +267,59 @@
       dotsTimer = null
     }
     loadingDots.value = ""
+  }
+
+  /** 启动模块加载兜底超时：超时关闭全局 loading 并展示错误界面与可能原因。 */
+  function startModuleTimeout() {
+    clearModuleTimeout()
+    moduleTimeoutTimer = setTimeout(() => {
+      moduleTimeoutTimer = null
+      // 已就绪或 loading 已被其他流程关闭时忽略。
+      if (moduleReady || !firstLoading.value) {
+        return
+      }
+      moduleFailed = true
+      firstLoading.value = false
+      loading.value = false
+      refreshing.value = false
+      stopDots()
+      errorReason.value = "等待 " + (MODULE_TIMEOUT / 1000) + " 秒仍未收到模块加载结果\n\n可能原因：\n1. 网络连接异常\n2. adpid 未开通短剧能力或配置有误\n3. 渠道服务暂时不可用"
+      stateText.value = "模块加载超时，请检查网络后重试"
+      console.error("[drama-home] 模块加载超时（" + MODULE_TIMEOUT + "ms 无响应）")
+    }, MODULE_TIMEOUT)
+  }
+
+  function clearModuleTimeout() {
+    const timer = moduleTimeoutTimer
+    if (timer != null) {
+      clearTimeout(timer)
+      moduleTimeoutTimer = null
+    }
+  }
+
+  /** 启动当前请求的兜底超时：超时按失败处理（仅对最新请求生效）。 */
+  function startRequestTimeout(seq: number) {
+    clearRequestTimeout()
+    requestTimeoutTimer = setTimeout(() => {
+      requestTimeoutTimer = null
+      if (seq != requestSeq) {
+        return
+      }
+      loading.value = false
+      refreshing.value = false
+      firstLoading.value = false
+      errorReason.value = "数据请求超过 " + (REQUEST_TIMEOUT / 1000) + " 秒未响应\n\n可能原因：\n1. 网络连接异常或不稳定\n2. 渠道服务暂时不可用"
+      stateText.value = "数据请求超时，请检查网络后重试"
+      console.error("[drama-home] 数据请求超时（seq=" + seq + "）")
+    }, REQUEST_TIMEOUT)
+  }
+
+  function clearRequestTimeout() {
+    const timer = requestTimeoutTimer
+    if (timer != null) {
+      clearTimeout(timer)
+      requestTimeoutTimer = null
+    }
   }
 
   /** 空态文案：区分"渠道未返回数据"与"发生错误"。 */
@@ -315,7 +380,9 @@
     moduleReady = false
     moduleFailed = false
     firstLoading.value = true
+    errorReason.value = ""
     startDots()
+    startModuleTimeout()
     const ad = uni.createDramaAd({ adpid: appliedAdpid.value } as CreateDramaAdOptions)
     dramaAd = ad
     ad.onLoad((res: UTSJSONObject) => {
@@ -323,6 +390,7 @@
       if (type == "detail") {
         return
       }
+      clearModuleTimeout()
       moduleReady = true
       moduleFailed = false
       stopDots()
@@ -330,12 +398,14 @@
     })
     ad.onError((err: IUniDramaError) => {
       console.error("[drama-home] onError code=" + err.errCode + " message=" + err.errMsg)
+      clearModuleTimeout()
       // 模块加载失败：关全局 loading，展示可重试错误（重试 = 重建实例）。
       moduleFailed = true
       loading.value = false
       refreshing.value = false
       firstLoading.value = false
       stopDots()
+      errorReason.value = "错误码 " + err.errCode + "\n\n" + err.errMsg + "\n\n可能原因：\n1. adpid 未开通短剧能力或配置有误\n2. 当前基座缺少短剧运行时（需自定义基座）\n3. 网络连接异常"
       stateText.value = "模块加载失败：" + err.errMsg + "（" + err.errCode + "），点击重试"
     })
     ad.onPlayEvent((res: DramaEventResult) => {
@@ -349,9 +419,12 @@
   /** 销毁并重建实例（adpid 变更 / 模块失败重试）；清空旧列表避免新旧数据混显。 */
   function rebuildInstance() {
     stopDots()
+    clearModuleTimeout()
+    clearRequestTimeout()
     dramaAd?.destroy()
     dramaAd = null
     dramaList.value = []
+    errorReason.value = ""
     ensureInstance()
   }
 
@@ -378,9 +451,12 @@
     const size = appliedPageSize.value
     loading.value = true
     stateText.value = ""
+    errorReason.value = ""
+    startRequestTimeout(seq)
     const finish = () => {
       // 仅当仍是最新请求时才复位状态，避免旧请求复位新请求的 loading。
       if (seq == requestSeq) {
+        clearRequestTimeout()
         loading.value = false
         refreshing.value = false
         firstLoading.value = false
