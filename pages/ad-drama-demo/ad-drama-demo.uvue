@@ -1,1024 +1,854 @@
 <template>
-  <scroll-view class="scroll" direction="vertical">
-    <view class="page">
-      <!--
-        布局说明（测试向设计，与组件模式页面统一）：
-        1. 状态条 + 加载模式开关 + 控制行：创建/load/销毁/参数集中管理；
-        2. 查询操作：数据源、搜索、信息、分页集中在一个面板里按行排布；
-        3. 短剧列表：美化卡片（小封面圆角 + 标题 + 分类 + 单行简介）；
-        4. 参数面板：默认收起（默认值已填好），v-show 折叠展开；
-        5. 事件时间线：放最后。
-      -->
-      <!-- #ifdef APP-ANDROID -->
-      <view class="state-strip">
-        <view class="state-col">
-          <text class="state-label">当前状态</text>
-          <text class="state-value">{{ stateText }}</text>
-        </view>
+  <view class="page-root">
+    <!-- #ifdef APP-ANDROID -->
+    <!-- 工具行：搜索入口 + 右上角参数。 -->
+    <view class="tool-row">
+      <view class="nav-search" @click="goSearch">
+        <text class="nav-search-icon">🔍</text>
+        <text class="nav-search-placeholder">搜你感兴趣的短剧</text>
       </view>
-
-      <!-- 加载模式开关（已注释：当前版本固定"创建即自动加载"，开关无实际作用；
-           如恢复手动模式，见 uni_modules 插件 AdDramaClient 构造函数内注释）。
-      <view class="mode-row">
-        <switch :checked="autoLoadMode" @change="onAutoLoadSwitch"></switch>
-        <text class="mode-text">创建即自动加载</text>
-        <text class="mode-tip">{{ autoLoadMode ? "自动模式" : "手动模式" }}</text>
+      <view class="nav-btn" @click="openConfig">
+        <text class="nav-btn-text">参数</text>
       </view>
-      -->
-
-      <!-- 控制行：实例生命周期（创建/销毁）+ 参数折叠。 -->
-      <view class="control-row">
-        <button class="control-btn control-btn-primary" :disabled="isBusy" @click="createDramaAdEntry">创建实例</button>
-        <!-- load 按钮（已注释：创建即自动加载，无需手动 load；load() 幂等，恢复手动模式时放开）。
-        <button class="control-btn" :disabled="isBusy || !hasInstance" @click="loadDramaEntry">load</button>
-        -->
-        <button class="control-btn" :disabled="isBusy" @click="destroyDrama">销毁</button>
-        <button class="control-btn control-btn-last" @click="toggleParams">{{ showParams ? "收起参数" : "展开参数" }}</button>
-      </view>
-
-      <!-- 查询操作面板：数据源/搜索/信息/分页按行集中。 -->
-      <view class="panel">
-        <view class="label-row">
-          <text class="section">列表查询</text>
-          <text class="tag drama-tag">当前：{{ kindLabel }} · 第 {{ currentPage }} 页</text>
-        </view>
-        <view class="action-row">
-          <button class="action-btn primary-btn" :disabled="isBusy" @click="queryDramas('recommended', 1)">推荐</button>
-          <button class="action-btn warning-btn" :disabled="isBusy" @click="queryDramas('rank', 1)">榜单</button>
-          <button class="action-btn blue-btn" :disabled="isBusy" @click="queryDramas('collection', 1)">收藏</button>
-          <button class="action-btn green-btn action-btn-last" :disabled="isBusy" @click="queryDramas('history', 1)">记录</button>
-        </view>
-        <view class="inline-row">
-          <input class="inline-input" v-model="searchKeyword" placeholder="关键词搜索短剧" />
-          <button class="inline-btn" :disabled="isBusy" @click="startSearch">搜索</button>
-        </view>
-        <view class="inline-row">
-          <input class="inline-input" v-model="infoDramaId" placeholder="短剧 ID（数字）" />
-          <button class="inline-btn" :disabled="isBusy" @click="queryInfo">查信息</button>
-        </view>
-        <view class="page-row">
-          <button class="page-btn" :disabled="isBusy || currentPage <= 1" @click="goPrevPage">上一页</button>
-          <text class="page-text">第 {{ currentPage }} 页 · 每页 {{ PAGE_SIZE }} 条</text>
-          <button class="page-btn" :disabled="isBusy || lastResultIncomplete" @click="goNextPage">下一页</button>
-        </view>
-        <text class="panel-hint">创建实例即自动加载，等 onLoad 事件后再查询；返回条数小于每页数量即最后一页，“下一页”会自动禁用。</text>
-      </view>
-
-      <!-- 广告结合面板（已移除：uni-ad-dom2 广告插件已删除，短剧插件独立运行；如需结合请重新安装广告插件） -->
-
-      <!-- 短剧列表：美化卡片（小封面圆角 + 标题 + 分类 + 单行简介）。 -->
-      <view class="panel" v-if="dramaList.length > 0">
-        <view class="label-row">
-          <text class="section">短剧列表（{{ dramaList.length }}）</text>
-          <text class="tag drama-tag">点卡片打开播放页</text>
-        </view>
-        <view class="drama-item" v-for="item in dramaList" :key="item.dramaId" @click="openDrama(item)">
-          <image class="drama-cover" :src="item.coverUrl" mode="aspectFill"></image>
-          <view class="drama-copy">
-            <view class="drama-title-row">
-              <text class="drama-title">{{ item.title }}</text>
-              <text class="drama-category">{{ item.categoryName }}</text>
-            </view>
-            <text class="drama-meta">已更新至 {{ item.totalEpisodes }} 集{{ item.duration > 0 ? ' · 时长 ' + item.duration + ' 秒' : '' }}</text>
-            <text class="drama-desc" :max-lines="3">{{ item.desc }}</text>
-          </view>
-        </view>
-      </view>
-      <view class="panel" v-else>
-        <view class="empty-box">
-          <text class="empty-text">暂无短剧数据：先加载模块，再选择上方查询方式</text>
-        </view>
-      </view>
-
-      <!-- 参数面板：默认收起（默认值已填好），v-show 折叠展开。 -->
-      <view class="panel">
-        <view class="label-row">
-          <text class="section">测试参数</text>
-          <text class="tag drama-tag">{{ showParams ? "编辑后点上方按钮生效" : "已折叠（使用默认值）" }}</text>
-        </view>
-        <view v-show="showParams" class="params-body">
-          <text class="field-label">短剧广告位 ID（adpid）</text>
-          <input class="config-input" v-model="adpid" placeholder="请输入短剧广告位 ID" />
-          <view class="field-row">
-            <view class="field-col">
-              <text class="field-label">起始集</text>
-              <input class="config-input" v-model="episodeId" placeholder="1" />
-            </view>
-            <view class="field-col">
-              <text class="field-label">免费集数</text>
-              <input class="config-input" v-model="free" placeholder="1" />
-            </view>
-          </view>
-          <view class="field-row">
-            <view class="field-col">
-              <text class="field-label">解锁集数</text>
-              <input class="config-input" v-model="lock" placeholder="1" />
-            </view>
-            <view class="field-col">
-              <text class="field-label">查询页大小</text>
-              <input class="config-input" v-model="pageSizeInput" placeholder="10" />
-            </view>
-          </view>
-          <view class="field-row">
-            <view class="field-col">
-              <text class="field-label">回调 userId</text>
-              <input class="config-input" v-model="callbackUserId" placeholder="透传服务器 userId" />
-            </view>
-            <view class="field-col">
-              <text class="field-label">回调 extra</text>
-              <input class="config-input" v-model="callbackExtra" placeholder="透传服务器 extra" />
-            </view>
-          </view>
-          <text class="field-hint">服务器回调参数：userId/extra 在激励发放时透传服务器校验；两项都清空则传 null（不走服务器回调）。修改后点上方“创建实例”重新生效。adpid 修改后同样需重新创建实例。</text>
-        </view>
-      </view>
-
-      <!-- 事件时间线：测试观察事件流。 -->
-      <view class="panel log-panel">
-        <view class="label-row">
-          <text class="section">事件时间线</text>
-          <text class="tag drama-tag">load / error / play / ad</text>
-        </view>
-        <text class="result">{{ eventLog }}</text>
-      </view>
-      <!-- #endif -->
-      <!-- #ifndef APP-ANDROID -->
-      <view class="panel">
-        <text class="section">仅支持 Android</text>
-        <text class="panel-hint">短剧能力来自 uniad-native（Android aar），请在 Android 平台运行此示例。</text>
-      </view>
-      <!-- #endif -->
     </view>
-  </scroll-view>
+
+    <!-- 频道 tab：推荐 / 榜单 / 收藏 / 记录。 -->
+    <view class="tab-bar">
+      <view class="tab-row">
+        <view class="tab-item" :class="{ 'tab-item-active': currentKind == 'recommended' }" @click="switchKind('recommended')">
+          <text class="tab-text" :class="{ 'tab-text-active': currentKind == 'recommended' }">推荐</text>
+          <view class="tab-indicator" v-if="currentKind == 'recommended'"></view>
+        </view>
+        <view class="tab-item" :class="{ 'tab-item-active': currentKind == 'rank' }" @click="switchKind('rank')">
+          <text class="tab-text" :class="{ 'tab-text-active': currentKind == 'rank' }">榜单</text>
+          <view class="tab-indicator" v-if="currentKind == 'rank'"></view>
+        </view>
+        <view class="tab-item" :class="{ 'tab-item-active': currentKind == 'collection' }" @click="switchKind('collection')">
+          <text class="tab-text" :class="{ 'tab-text-active': currentKind == 'collection' }">收藏</text>
+          <view class="tab-indicator" v-if="currentKind == 'collection'"></view>
+        </view>
+        <view class="tab-item" :class="{ 'tab-item-active': currentKind == 'history' }" @click="switchKind('history')">
+          <text class="tab-text" :class="{ 'tab-text-active': currentKind == 'history' }">记录</text>
+          <view class="tab-indicator" v-if="currentKind == 'history'"></view>
+        </view>
+      </view>
+    </view>
+
+    <!-- 错误 / 提示条（点击可重试）。 -->
+    <view class="state-line" v-if="stateText.length > 0" @click="retryLast">
+      <text class="state-text">{{ stateText }}</text>
+    </view>
+
+    <!-- 短剧海报流：list-view 长列表复用，下拉刷新 + 触底加载更多。 -->
+    <list-view
+      class="drama-list"
+      :refresher-enabled="true"
+      :refresher-triggered="refreshing"
+      @refresherrefresh="onRefresh"
+      @scrolltolower="loadMore"
+    >
+      <!-- 首次加载骨架屏（静态两行，避免数字 v-for 兼容问题）。 -->
+      <list-item class="skeleton-cell" v-if="firstLoading">
+        <view class="skeleton-row">
+          <view class="skeleton-card">
+            <view class="skeleton-cover"></view>
+            <view class="skeleton-line"></view>
+          </view>
+          <view class="skeleton-card skeleton-card-last">
+            <view class="skeleton-cover"></view>
+            <view class="skeleton-line"></view>
+          </view>
+        </view>
+        <view class="skeleton-row">
+          <view class="skeleton-card">
+            <view class="skeleton-cover"></view>
+            <view class="skeleton-line"></view>
+          </view>
+          <view class="skeleton-card skeleton-card-last">
+            <view class="skeleton-cover"></view>
+            <view class="skeleton-line"></view>
+          </view>
+        </view>
+      </list-item>
+
+      <!-- 海报网格：每行 2 张海报。 -->
+      <list-item class="grid-cell" v-for="row in gridRows" :key="row.key">
+        <view class="grid-row">
+          <view class="poster-card" v-for="item in row.items" :key="item.dramaId" @click="openDrama(item)">
+            <view class="poster-box">
+              <image class="poster-img" :src="item.coverUrl" mode="aspectFill"></image>
+              <view class="poster-badge" v-if="item.totalEpisodes > 0">
+                <text class="poster-badge-text">{{ item.totalEpisodes }}集</text>
+              </view>
+            </view>
+            <text class="poster-title">{{ item.title }}</text>
+            <text class="poster-sub" v-if="item.categoryName.length > 0">{{ item.categoryName }}</text>
+          </view>
+          <!-- 奇数补位：保持网格对齐。 -->
+          <view class="poster-card poster-card-empty" v-if="row.items.length == 1"></view>
+        </view>
+      </list-item>
+
+      <!-- 底部状态。 -->
+      <list-item class="footer-cell" v-if="dramaList.length > 0">
+        <view class="footer-box">
+          <text class="footer-text" v-if="loading">正在加载...</text>
+          <text class="footer-text" v-else-if="hasMore">上滑加载更多</text>
+          <text class="footer-text" v-else>— 已经到底啦 —</text>
+        </view>
+      </list-item>
+
+      <!-- 空态。 -->
+      <list-item class="footer-cell" v-if="dramaList.length == 0 && !firstLoading">
+        <view class="empty-box">
+          <text class="empty-icon">🎬</text>
+          <text class="empty-text">{{ emptyText }}</text>
+          <view class="empty-btn" v-if="stateText.length > 0" @click="retryLast">
+            <text class="empty-btn-text">点击重试</text>
+          </view>
+        </view>
+      </list-item>
+    </list-view>
+
+    <!-- 参数配置弹窗（开发者调试用：上架时填好默认 adpid 即可，终端用户无需感知）。 -->
+    <view class="mask" v-if="showConfig" @click="closeConfig">
+      <view class="dialog" @click.stop="noop">
+        <text class="dialog-title">开发配置</text>
+        <text class="field-label">短剧广告位 ID（adpid）</text>
+        <input class="config-input" v-model="adpidInput" placeholder="uni-ad 后台申请的短剧广告位" />
+        <view class="field-row">
+          <view class="field-col">
+            <text class="field-label">免费集数</text>
+            <input class="config-input" v-model="freeInput" placeholder="1" />
+          </view>
+          <view class="field-col field-col-last">
+            <text class="field-label">单次解锁集数</text>
+            <input class="config-input" v-model="lockInput" placeholder="1" />
+          </view>
+        </view>
+        <text class="field-label">每页数量</text>
+        <input class="config-input" v-model="pageSizeInput" placeholder="10" />
+        <view class="field-row">
+          <view class="field-col">
+            <text class="field-label">回调 userId（选填）</text>
+            <input class="config-input" v-model="callbackUserIdInput" placeholder="服务器校验用" />
+          </view>
+          <view class="field-col field-col-last">
+            <text class="field-label">回调 extra（选填）</text>
+            <input class="config-input" v-model="callbackExtraInput" placeholder="业务透传参数" />
+          </view>
+        </view>
+        <text class="field-hint">userId/extra 都为空则不走服务器回调；adpid 变更保存后会重建实例。</text>
+        <view class="dialog-btn-row">
+          <button class="dialog-btn dialog-btn-cancel" @click="closeConfig">取消</button>
+          <button class="dialog-btn dialog-btn-ok" @click="saveConfig">保存并刷新</button>
+        </view>
+      </view>
+    </view>
+    <!-- #endif -->
+
+    <!-- #ifndef APP-ANDROID -->
+    <view class="unsupported-box">
+      <text class="unsupported-title">仅支持 Android</text>
+      <text class="unsupported-text">短剧能力来自 uni-ad 原生库（Android），请在 Android 平台运行。</text>
+    </view>
+    <!-- #endif -->
+  </view>
 </template>
 
 <script setup lang="uts">
   // #ifdef APP-ANDROID
-  // 短剧类型：统一从 uni-drama 源码插件导入（蒸汽/VDOM 双模式类型同源）。
-  // 错误类型为 IUniDramaError（errCode/errMsg），勿再用本地 type / 内置 jar 双分支：
-  // 内置 jar 包名 uts.sdk.modules.DCloudUniDrama 仅存在于本地 HBuilderX 环境，
-  // 云打包服务器无此包，VDOM 模式编译会 Unresolved reference。
-  import { DramaAd, DramaUrlCallback, DramaInfo, IUniDramaError, DramaListResult, DramaEventResult, CreateDramaAdOptions, DramaListOptions, DramaSearchOptions, DramaInfoOptions, DramaOpenOptions } from "@/uni_modules/uni-drama"
-  // 广告插件 uni-ad-dom2 已移除（如需广告+短剧结合，请重新安装广告插件）。
+  import { DramaAd, DramaInfo, DramaUrlCallback, IUniDramaError, DramaListResult, DramaEventResult, CreateDramaAdOptions, DramaListOptions, DramaOpenOptions } from "@/uni_modules/uni-drama"
 
-  type DramaItem = DramaInfo
+  /** 数据源：推荐 / 榜单 / 收藏 / 观看记录。 */
+  type QueryKind = 'recommended' | 'rank' | 'collection' | 'history'
 
-  /** 查询类型：推荐/榜单/收藏/观看记录/搜索。 */
-  type QueryKind = 'recommended' | 'rank' | 'collection' | 'history' | 'search'
+  /** 网格行：list-view 内两列布局的行模型。 */
+  type GridRow = {
+    key: string,
+    items: DramaInfo[]
+  }
 
-  /** 每页条数默认值：参数面板可改（PAGE_SIZE 为响应式输入）。 */
-  const PAGE_SIZE = 10
+  const DEFAULT_PAGE_SIZE = 10
+  /** 上架前替换为你自己在 uni-ad 后台申请的短剧广告位 ID（也可在右上角弹窗配置）。 */
+  const DEFAULT_ADPID = "1158231135"
 
-  const stateText = ref("尚未加载")
-  const eventLog = ref("暂无事件")
-  // 请去注册申请adpid
-  const adpid = ref("1158231135")
-  const episodeId = ref("1")
-  const free = ref("1")
-  const lock = ref("1")
-  /** 查询每页条数输入：默认 10。 */
-  const pageSizeInput = ref("10")
-  /** 服务器回调透传 userId：默认值方便测试透传链路。 */
-  const callbackUserId = ref("test-user-001")
-  /** 服务器回调透传 extra：默认值方便测试透传链路。 */
-  const callbackExtra = ref("extra-demo-001")
-  const isBusy = ref(false)
-  const dramaList = ref<DramaItem[]>([])
-  /** 搜索关键词。 */
-  const searchKeyword = ref("")
-  /** 指定短剧信息查询的 dramaId 输入。 */
-  const infoDramaId = ref("")
-  /** 当前查询类型；分页按钮据此发起下一页请求。 */
+  // ---- 列表状态 ----
+  const dramaList = ref<DramaInfo[]>([])
   const currentKind = ref<QueryKind>('recommended')
-  /** 当前页码；切换数据源时重置为 1。 */
   const currentPage = ref(1)
-  /**
-   * 上一批结果是否不满页：不满页说明已是最后一页，
-   * "下一页"按钮据此禁用（比额外请求探测更省）。
-   */
-  const lastResultIncomplete = ref(false)
-  /** 参数面板展开态：默认收起（默认值已填好，多数测试无需编辑）。 */
-  const showParams = ref(false)
-  /**
-   * 加载模式开关（已注释：当前版本固定"创建即自动加载"，autoLoad 字段已停用）。
-   * 如恢复手动模式，见 uni_modules 插件 AdDramaClient 构造函数内注释。
-   */
-  // const autoLoadMode = ref(false)
-  /** 实例存在标记（响应式）：随创建/销毁更新（load 按钮已注释，恢复手动模式时可用）。 */
-  const hasInstance = ref(false)
-  let dramaAd: DramaAd | null = null  // uni.createDramaAd 返回 DramaAd 实例
+  const hasMore = ref(true)
+  const loading = ref(false)
+  const refreshing = ref(false)
+  /** 首屏骨架（模块未就绪且列表为空时展示）。 */
+  const firstLoading = ref(true)
+  /** 错误/提示文案（空串隐藏状态条）。 */
+  const stateText = ref("")
 
-  function appendLog(message: string) {
-    eventLog.value = eventLog.value == "暂无事件" ? message : eventLog.value + "\n" + message
-  }
+  // ---- 弹窗可配置参数 ----
+  const showConfig = ref(false)
+  const adpidInput = ref(DEFAULT_ADPID)
+  const freeInput = ref("1")
+  const lockInput = ref("1")
+  const pageSizeInput = ref("" + DEFAULT_PAGE_SIZE)
+  const callbackUserIdInput = ref("")
+  const callbackExtraInput = ref("")
+
+  /** 已生效参数：保存弹窗后更新，实例与播放都以此为准。 */
+  const appliedAdpid = ref(DEFAULT_ADPID)
+  const appliedFree = ref(1)
+  const appliedLock = ref(1)
+  const appliedPageSize = ref(DEFAULT_PAGE_SIZE)
+  const appliedUserId = ref("")
+  const appliedExtra = ref("")
+
+  /** 短剧实例：创建即自动加载短剧模块。 */
+  let dramaAd: DramaAd | null = null
+  let moduleReady = false
 
   /**
-   * 加载耗时计时器（毫秒级时间戳 + 轮询刷新）：
-   * load 发起时启动（startLoadingTimer），onLoad/onError 到达时停止（stopLoadingTimer）。
-   * 状态条实时显示"加载中 X.Xs"，结束后显示最终耗时，方便观察模块加载性能。
+   * 请求序号：每次发起新请求自增；回调到达时序号不一致说明已被更新的请求取代，
+   * 直接丢弃结果（解决快速切换频道时旧响应覆盖新频道数据的脏数据问题）。
    */
-  let loadingTimer: number | null = null
-  /** 本次加载开始时间戳（ms）；0 表示当前没有进行中的加载计时。 */
-  let loadStartTime: number = 0
+  let requestSeq = 0
 
-  /** 停止加载耗时展示并返回本次加载总耗时（秒）；未启动计时返回 0。
-   * 注意：必须定义在 startLoadingTimer 之前（非蒸汽 Kotlin 局部函数顺序敏感）。 */
-  function stopLoadingTimer(): number {
-    // 局部 const：闭包捕获的变量 smart cast 失败规避（非蒸汽 Kotlin）。
-    const timer = loadingTimer
-    if (timer != null) {
-      clearInterval(timer)
-      loadingTimer = null
+  /** 空态文案：区分"渠道未返回数据"与"发生错误"。 */
+  const emptyText = computed(() : string => {
+    if (stateText.value.length > 0) {
+      return "加载失败了，请检查网络后重试"
     }
-    if (loadStartTime == 0) {
-      console.log("[drama-timer] stop (api) 未在计时 elapsed=0")
-      return 0
+    if (currentKind.value == 'collection') {
+      return "还没有收藏短剧\n在播放页收藏后会显示在这里"
     }
-    const elapsed = (Date.now() - loadStartTime) / 1000
-    // 重置计时起点：避免后续重复到达的 load/error 事件按旧起点计算耗时。
-    loadStartTime = 0
-    console.log("[drama-timer] stop (api) elapsed=" + elapsed.toFixed(3) + "s")
-    return elapsed
-  }
+    if (currentKind.value == 'history') {
+      return "还没有观看记录\n去推荐频道挑一部开始看吧"
+    }
+    return "暂无内容，下拉刷新试试"
+  })
 
-  /** 启动加载耗时展示：状态条每 0.5s 刷新一次"加载中 X.Xs"。 */
-  function startLoadingTimer() {
-    stopLoadingTimer()
-    loadStartTime = Date.now()
-    stateText.value = "加载中 0.0s"
-    console.log("[drama-timer] start (api)")
-    loadingTimer = setInterval(() => {
-      const elapsed = (Date.now() - loadStartTime) / 1000
-      stateText.value = "加载中 " + elapsed.toFixed(1) + "s"
-    }, 500)
-  }
-
-  /** 加载是否进行中（已注释：load 按钮已停用，此函数仅恢复手动模式时需要）。 */
-  // function isLoading(): boolean {
-  //   return loadingTimer != null
-  // }
+  /** 海报网格行模型：两列一行，奇数自动补位。 */
+  const gridRows = computed<GridRow[]>(() : GridRow[] => {
+    const rows: GridRow[] = []
+    const list = dramaList.value
+    let i = 0
+    while (i < list.length) {
+      const items: DramaInfo[] = []
+      items.push(list[i])
+      if (i + 1 < list.length) {
+        items.push(list[i + 1])
+      }
+      rows.push({ key: list[i].dramaId, items: items })
+      i = i + 2
+    }
+    return rows
+  })
 
   function toNumber(value: string, fallback: number): number {
     const parsed = parseInt(value)
     return isNaN(parsed) ? fallback : parsed
   }
-  // 广告结合代码已移除（uni-ad-dom2 插件已删除）。
 
-
-
-  /** 当前生效的每页条数：读参数面板输入（默认 10）。 */
-  function pageSize() : number {
-    const size = toNumber(pageSizeInput.value, PAGE_SIZE)
-    return size <= 0 ? PAGE_SIZE : size
-  }
-
-  /**
-   * 组装服务器回调参数：userId/extra 任一有值时返回对象（透传给短剧 AAR，
-   * 激励发放时回传服务器校验）；两项都为空时返回 null（不走服务器回调）。
-   */
-  const urlCallback = computed<DramaUrlCallback | null>(() : DramaUrlCallback | null => {
-    const uid = callbackUserId.value.trim()
-    const ext = callbackExtra.value.trim()
-    if (uid.length == 0 && ext.length == 0) {
+  /** 组装服务器回调参数：两项都为空时返回 null。 */
+  function buildUrlCallback(): DramaUrlCallback | null {
+    const u = appliedUserId.value.trim()
+    const e = appliedExtra.value.trim()
+    if (u.length == 0 && e.length == 0) {
       return null
     }
-    const options : DramaUrlCallback = { userId: uid, extra: ext }
-    return options
-  })
-
-  /** 当前查询类型的中文名，用于查询面板与分页行展示。 */
-  const kindLabel = computed(() : string => {
-    switch (currentKind.value) {
-      case 'recommended':
-        return "推荐列表"
-      case 'rank':
-        return "榜单列表"
-      case 'collection':
-        return "收藏列表"
-      case 'history':
-        return "观看记录"
-      case 'search':
-        return "搜索结果"
-    }
-    return "列表"
-  })
-
-  function onFailure(apiName: string, error: IUniDramaError) {
-    isBusy.value = false
-    // 同步打印到 HBuilderX 运行控制台：错误回调的完整内容。
-    console.error("[ad-drama] " + apiName + " errorCallback -> " + JSON.stringify(error))
-    stateText.value = apiName + " 失败：" + error.errCode
-    appendLog(apiName + " error -> " + JSON.stringify(error))
-    uni.showToast({ title: apiName + "失败：" + error.errMsg, icon: "error", position: "bottom" })
+    return { userId: u, extra: e } as DramaUrlCallback
   }
 
   /**
-   * 运行时异常统一上报。
-   * 异常详情（类名+消息）通过 console.error 打到 HBuilderX 运行控制台，
-   * 同时写入状态栏、事件日志和 toast，便于区分"基座缺运行时"与"其他运行期错误"。
+   * 创建短剧实例（创建即自动加载）。
+   * onLoad 到达后标记模块就绪并自动拉取当前频道第一页。
    */
-  function reportRuntimeError(apiName: string, e: any) {
-    isBusy.value = false
-    // "" + e 双模式 null 安全（非蒸汽 Kotlin 的 Any 非空不可判 null）。
-    const detail = "" + e
-    // 打印到 HBuilderX 运行控制台：完整异常信息（类名+消息，区分"基座缺运行时"与"其他运行期错误"）。
-    console.error("[ad-drama] " + apiName + " 运行时异常 -> " + detail)
-    stateText.value = apiName + " 运行时异常：" + detail
-    appendLog(apiName + " runtime error -> " + detail)
-    uni.showToast({ title: detail, icon: "error", position: "bottom" })
-  }
-
-  // 创建 DramaAd 实例：创建即自动加载（自动加载模式，当前版本固定）。
-  // 事件监听也在此处注册：load/error/play/ad/unlock 五组实例级事件。
-  function createDramaAdIfNeeded() {
+  function ensureInstance() {
     if (dramaAd != null) {
       return
     }
-    // 创建即自动加载：无需（也不必）再调 load()；调用了也幂等安全。
-    // 局部 const 持有新实例再注册监听：避免闭包捕获的变量 smart cast 失败（非蒸汽 Kotlin）。
-    const ad = uni.createDramaAd({ adpid: adpid.value } as CreateDramaAdOptions)
+    moduleReady = false
+    firstLoading.value = true
+    const ad = uni.createDramaAd({ adpid: appliedAdpid.value } as CreateDramaAdOptions)
     dramaAd = ad
-    // 事件监听（实例级 on/off，对齐官方）；全部同步打控制台观察时序。
     ad.onLoad((res: UTSJSONObject) => {
-      // 日志同步输出到 HBuilderX 运行控制台，便于观察事件时序。
-      console.log("[ad-drama-demo] onLoad res=" + JSON.stringify(res))
-      // 注意：跨桥对象在 JS 侧不能保证有 getString 方法，统一用下标访问。
       const type = res["type"] ?? ""
-      console.log("[drama-timer] api onLoad 到达 type=" + type + "（计时器 " + (loadingTimer != null ? "运行中" : "已停") + "）")
       if (type == "detail") {
-        appendLog("onLoad(detail) -> 播放页就绪 " + JSON.stringify(res))
         return
       }
-      // 模块加载完成：停止计时并展示最终耗时。
-      const elapsed = stopLoadingTimer()
-      console.log("[ad-drama-demo] onLoad 模块加载完成，耗时 " + elapsed.toFixed(1) + "s")
-      appendLog("onLoad -> " + JSON.stringify(res) + "（耗时 " + elapsed.toFixed(1) + "s）")
-      stateText.value = "已加载（耗时 " + elapsed.toFixed(1) + "s）"
+      moduleReady = true
+      loadPage(1, true)
     })
     ad.onError((err: IUniDramaError) => {
-      // 加载失败同样展示耗时：帮助判断是快速校验失败还是渠道超时。
-      console.log("[ad-drama-demo] onError code=" + err.errCode + " message=" + err.errMsg)
-      const elapsed = stopLoadingTimer()
-      appendLog("onError -> code=" + err.errCode + " message=" + err.errMsg + "（耗时 " + elapsed.toFixed(1) + "s）")
-      stateText.value = "错误 code=" + err.errCode + "（耗时 " + elapsed.toFixed(1) + "s）"
+      console.error("[drama-home] onError code=" + err.errCode + " message=" + err.errMsg)
+      loading.value = false
+      refreshing.value = false
+      firstLoading.value = false
+      stateText.value = "模块加载失败：" + err.errMsg + "（" + err.errCode + "）"
     })
     ad.onPlayEvent((res: DramaEventResult) => {
-      console.log("[ad-drama-demo] onPlayEvent -> " + JSON.stringify(res))
+      console.log("[drama-home] onPlayEvent -> " + JSON.stringify(res))
     })
     ad.onAdEvent((res: DramaEventResult) => {
-      console.log("[ad-drama-demo] onAdEvent -> " + JSON.stringify(res))
-    })
-    ad.onUnlockEvent((res: UTSJSONObject) => {
-      appendLog("onUnlockEvent -> " + JSON.stringify(res))
+      console.log("[drama-home] onAdEvent -> " + JSON.stringify(res))
     })
   }
 
-  function isModuleReady(): boolean {
-    return dramaAd != null
-  }
-
-  function destroyDrama() {
+  /** 销毁并重建实例（adpid 变更时）。 */
+  function rebuildInstance() {
     dramaAd?.destroy()
     dramaAd = null
-    hasInstance.value = false
-    stopLoadingTimer()
-    // 注意：此处不可写 "[] as DramaInfo[]"——as 转译为 Kotlin checkcast，
-    // 无插件环境（DramaInfo 类缺失）下会抛 NoClassDefFoundError，导致整个方法中断。
-    dramaList.value = []
-    currentPage.value = 1
-    stateText.value = "已销毁"
-    console.log("[ad-drama] destroy -> 短剧实例已释放")
-    appendLog("destroy -> 短剧实例已释放")
-    uni.showToast({ title: "短剧实例已销毁", position: "bottom" })
+    ensureInstance()
   }
 
   /**
-   * 统一列表查询入口：kind 决定调用哪个 AAR 方法，page 支持分页。
-   * 成功时整批替换列表并按"返回条数是否满页"推断是否还有下一页。
+   * 分页查询：isRefresh 为 true 时整批替换（首页/切频道/下拉刷新），否则追加（触底加载）。
+   * 返回条数小于每页数量即最后一页。
+   * 刷新类请求允许打断进行中的请求（旧结果按序号丢弃），保证切频道即时响应。
    */
-  function queryDramas(kind: QueryKind, page: number) {
-    if (!isModuleReady()) {
-      stateText.value = "请先加载短剧模块"
-      uni.showToast({ title: "请先加载短剧模块", icon: "error", position: "bottom" })
+  function loadPage(page: number, isRefresh: boolean) {
+    if (!moduleReady) {
+      // 模块未就绪：复位刷新态，等待 onLoad 自动拉取。
+      refreshing.value = false
+      if (isRefresh) {
+        stateText.value = "短剧模块加载中，请稍候..."
+      }
       return
     }
-    if (kind == 'search' && searchKeyword.value.trim().length == 0) {
-      stateText.value = "参数错误：搜索关键词不能为空"
-      uni.showToast({ title: "请输入搜索关键词", icon: "error", position: "bottom" })
+    if (loading.value && !isRefresh) {
+      // 加载更多不加锁打断：进行中直接忽略。
       return
     }
-    if (page < 1 || (page > currentPage.value && lastResultIncomplete.value)) {
+    const seq = ++requestSeq
+    const kind = currentKind.value
+    const size = appliedPageSize.value
+    loading.value = true
+    stateText.value = ""
+    const finish = () => {
+      // 仅当仍是最新请求时才复位状态，避免旧请求复位新请求的 loading。
+      if (seq == requestSeq) {
+        loading.value = false
+        refreshing.value = false
+        firstLoading.value = false
+      }
+    }
+    const success = (res: DramaListResult) => {
+      if (seq != requestSeq) {
+        return
+      }
+      finish()
+      const infos = res.dramas
+      if (isRefresh) {
+        dramaList.value = infos
+        currentPage.value = 1
+      } else {
+        currentPage.value = page
+        dramaList.value = dramaList.value.concat(infos)
+      }
+      hasMore.value = infos.length >= size
+      console.log("[drama-home] " + kind + " page=" + page + " -> count=" + infos.length)
+    }
+    const failure = (error: IUniDramaError) => {
+      if (seq != requestSeq) {
+        return
+      }
+      finish()
+      stateText.value = "加载失败：" + error.errMsg + "（" + error.errCode + "）"
+      console.error("[drama-home] " + kind + " page=" + page + " fail -> " + error.errMsg)
+    }
+    switch (kind) {
+      case 'recommended':
+        dramaAd?.getRecommendedList({ page: page, pageSize: size, success: success, fail: failure } as DramaListOptions)
+        break
+      case 'rank':
+        dramaAd?.getList({ page: page, pageSize: size, order: 'default', success: success, fail: failure } as DramaListOptions)
+        break
+      case 'collection':
+        dramaAd?.getCollectionList({ page: page, pageSize: size, success: success, fail: failure } as DramaListOptions)
+        break
+      case 'history':
+        dramaAd?.getHistoryList({ page: page, pageSize: size, success: success, fail: failure } as DramaListOptions)
+        break
+    }
+  }
+
+  /** 切换频道：重置分页并拉第一页（刷新类请求可打断进行中的请求）。 */
+  function switchKind(kind: QueryKind) {
+    if (currentKind.value == kind) {
       return
     }
     currentKind.value = kind
-    currentPage.value = page
-    isBusy.value = true
-    // 发起查询的时序打到控制台（定位错误时区分请求是否发出）。
-    console.log("[ad-drama] query begin -> kind=" + kind + " page=" + page + " pageSize=" + pageSize())
-    const success = (res: DramaListResult) => {
-      isBusy.value = false
-      const infos = res.dramas
-      dramaList.value = infos
-      // 不满页说明没有更多数据，禁用"下一页"。
-      lastResultIncomplete.value = infos.length < pageSize()
-      stateText.value = kindLabel.value + " -> 第 " + page + " 页，共 " + infos.length + " 部"
-      appendLog(kind + " page=" + page + " success -> count=" + infos.length)
-      console.log("[ad-drama] " + kind + " page=" + page + " -> " + JSON.stringify(infos))
-      uni.showToast({ title: "已获取 " + infos.length + " 部短剧", position: "bottom" })
-    }
-    const failure = (error: IUniDramaError) => {
-      onFailure(kind, error)
-    }
-    // 查询回调统一放入 options（与 dramaAd.open(options) 形态一致）。
-    switch (kind) {
-      case 'recommended':
-        dramaAd?.getRecommendedList({ page: page, pageSize: pageSize(), success: success, fail: failure } as DramaListOptions)
-        break
-      case 'rank':
-        dramaAd?.getList({ page: page, pageSize: pageSize(), order: 'default', success: success, fail: failure } as DramaListOptions)
-        break
-      case 'collection':
-        dramaAd?.getCollectionList({ page: page, pageSize: pageSize(), success: success, fail: failure } as DramaListOptions)
-        break
-      case 'history':
-        dramaAd?.getHistoryList({ page: page, pageSize: pageSize(), success: success, fail: failure } as DramaListOptions)
-        break
-      case 'search':
-        dramaAd?.search({ searchWord: searchKeyword.value.trim(), page: page, pageSize: pageSize(), success: success, fail: failure } as DramaSearchOptions)
-        break
-    }
+    hasMore.value = true
+    loadPage(1, true)
   }
 
-  /** 上一页：页码下限 1。 */
-  function goPrevPage() {
-    if (currentPage.value > 1) {
-      queryDramas(currentKind.value, currentPage.value - 1)
-    }
+  /** 下拉刷新。 */
+  function onRefresh() {
+    refreshing.value = true
+    loadPage(1, true)
   }
 
-  /** 下一页：由 lastResultIncomplete 推断是否还有数据。 */
-  function goNextPage() {
-    if (lastResultIncomplete.value) return
-    queryDramas(currentKind.value, currentPage.value + 1)
-  }
-
-  /** 搜索入口：读取关键词输入框。 */
-  function startSearch() {
-    queryDramas('search', 1)
-  }
-
-  /** 查询指定短剧信息：内部把 dramaId 包装成批量查询（AAR 接口为 List<Long>）。 */
-  function queryInfo() {
-    const id = toNumber(infoDramaId.value, 0)
-    if (id <= 0) {
-      stateText.value = "参数错误：短剧 ID 必须为正整数"
-      uni.showToast({ title: "请输入有效的短剧 ID", icon: "error", position: "bottom" })
+  /** 触底加载更多。 */
+  function loadMore() {
+    if (loading.value || !hasMore.value || !moduleReady) {
       return
     }
-    if (!isModuleReady()) {
-      stateText.value = "请先加载短剧模块"
-      uni.showToast({ title: "请先加载短剧模块", icon: "error", position: "bottom" })
+    loadPage(currentPage.value + 1, false)
+  }
+
+  /** 状态条 / 空态重试：刷新当前频道。 */
+  function retryLast() {
+    loadPage(1, true)
+  }
+
+  /** 打开短剧播放页。 */
+  function openDrama(item: DramaInfo) {
+    if (dramaAd == null || !moduleReady) {
+      uni.showToast({ title: "短剧模块加载中，请稍候", icon: "error", position: "bottom" })
       return
     }
-    isBusy.value = true
-    stateText.value = "正在查询短剧信息..."
-    appendLog("getInfo -> dramaId=" + id)
-    try {
-      // 查询回调统一放入 options（与 dramaAd.open(options) 形态一致）。
-      dramaAd?.getInfo({
-        dramaId: id,
-        success: (res: DramaListResult) => {
-          isBusy.value = false
-          dramaList.value = res.dramas
-          stateText.value = "查询到 " + res.dramas.length + " 部短剧信息"
-          appendLog("getInfo success -> count=" + res.dramas.length)
-          uni.showToast({ title: "已获取短剧信息", position: "bottom" })
-        },
-        fail: (error: IUniDramaError) => {
-          onFailure("getInfo", error)
-        }
-      } as DramaInfoOptions)
-    } catch (e: any) {
-      reportRuntimeError("getInfo", e)
-    }
+    dramaAd?.open({
+      dramaId: item.dramaId,
+      episode: item.currentEpisode > 0 ? item.currentEpisode : 1,
+      free: appliedFree.value,
+      lock: appliedLock.value,
+      urlCallback: buildUrlCallback(),
+      success: () => {
+        console.log("[drama-home] open success -> " + item.title)
+      },
+      fail: (error: IUniDramaError) => {
+        uni.showToast({ title: error.errMsg, icon: "error", position: "bottom" })
+      }
+    } as DramaOpenOptions)
   }
 
-  /** 参数面板展开/收起切换。 */
-  function toggleParams() {
-    showParams.value = !showParams.value
+  /** 跳转独立搜索页：携带当前 adpid。 */
+  function goSearch() {
+    uni.navigateTo({ url: "/pages/ad-drama-search/ad-drama-search?adpid=" + appliedAdpid.value })
   }
 
-  /** 加载模式开关切换（已注释：当前版本固定自动加载，autoLoadMode 已停用）。 */
-  // function onAutoLoadSwitch(e: SwitchEvent) {
-  //   autoLoadMode.value = e.detail.value
-  //   appendLog("autoLoad 模式切换 -> " + (e.detail.value ? "自动（创建即加载）" : "手动（需点 load 发起）"))
-  //   if (dramaAd != null) {
-  //     // 已有实例：模式只影响下一次创建，提示开发者重新创建生效。
-  //     uni.showToast({ title: "重新创建实例后生效", position: "bottom" })
-  //   }
-  // }
+  /** 打开参数弹窗：回填当前生效参数。 */
+  function openConfig() {
+    adpidInput.value = appliedAdpid.value
+    freeInput.value = "" + appliedFree.value
+    lockInput.value = "" + appliedLock.value
+    pageSizeInput.value = "" + appliedPageSize.value
+    callbackUserIdInput.value = appliedUserId.value
+    callbackExtraInput.value = appliedExtra.value
+    showConfig.value = true
+  }
 
-  /**
-   * "创建实例"按钮：销毁旧实例并重建（创建即自动发起模块加载）。
-   */
-  function createDramaAdEntry() {
-    const pid = adpid.value.trim()
+  function closeConfig() {
+    showConfig.value = false
+  }
+
+  /** 空函数：拦截弹窗卡片点击冒泡。 */
+  function noop() {
+  }
+
+  /** 保存参数：adpid 变更重建实例（onLoad 后自动刷新），否则刷新当前频道。 */
+  function saveConfig() {
+    const pid = adpidInput.value.trim()
     if (pid.length == 0) {
-      stateText.value = "参数错误：adpid 不能为空"
-      uni.showToast({ title: "请输入短剧广告位 ID", icon: "error", position: "bottom" })
+      uni.showToast({ title: "adpid 不能为空", icon: "error", position: "bottom" })
       return
     }
-    adpid.value = pid
-    // 先销毁旧实例再重建：对齐官方 createDramaAd 的语义（每次创建绑定一个广告位）。
-    dramaAd?.destroy()
-    dramaAd = null
-    hasInstance.value = false
-    isBusy.value = true
-    stateText.value = "正在创建短剧实例..."
-    appendLog("createDramaAd -> adpid=" + pid)
-    try {
-      // 自动加载模式：创建即发起加载。计时必须在创建之前启动：
-      // 模块已就绪时（如从组件模式页切来）onLoad 会在 createDramaAd
-      // 返回前同步到达，先创建后启动计时会导致"已加载但计时不停"。
-      console.log("[drama-page] api createEntry -> 先启动计时再创建实例")
-      startLoadingTimer()
-      createDramaAdIfNeeded()
-      console.log("[drama-page] api createEntry -> 实例创建完成（计时器 " + (loadingTimer != null ? "运行中" : "已停") + "）")
-      hasInstance.value = true
-      isBusy.value = false
-      appendLog("创建时已自动发起加载（自动加载模式）")
-      uni.showToast({ title: "创建即加载", position: "bottom" })
-    } catch (e: any) {
-      stopLoadingTimer()
-      reportRuntimeError("createDramaAd", e)
+    const size = toNumber(pageSizeInput.value, DEFAULT_PAGE_SIZE)
+    const adpidChanged = pid != appliedAdpid.value
+    appliedAdpid.value = pid
+    // 免费集数/解锁集数下限保护：至少为 1。
+    appliedFree.value = Math.max(1, toNumber(freeInput.value, 1))
+    appliedLock.value = Math.max(1, toNumber(lockInput.value, 1))
+    appliedPageSize.value = size <= 0 ? DEFAULT_PAGE_SIZE : size
+    appliedUserId.value = callbackUserIdInput.value.trim()
+    appliedExtra.value = callbackExtraInput.value.trim()
+    showConfig.value = false
+    hasMore.value = true
+    if (adpidChanged) {
+      rebuildInstance()
+    } else {
+      loadPage(1, true)
     }
+    uni.showToast({ title: "配置已生效", position: "bottom" })
   }
 
-  /**
-   * "load"按钮（已注释：当前版本创建即自动加载，无需手动 load；
-   * load() 幂等安全，恢复手动模式时放开模板中的按钮与此函数）。
-   */
-  // function loadDramaEntry() {
-  //   if (dramaAd == null) {
-  //     stateText.value = "请先创建短剧实例"
-  //     uni.showToast({ title: "请先创建实例", icon: "error", position: "bottom" })
-  //     return
-  //   }
-  //   if (isLoading()) {
-  //     uni.showToast({ title: "正在加载中，请稍候", position: "bottom" })
-  //     return
-  //   }
-  //   appendLog("load -> 显式发起模块加载（手动模式）")
-  //   try {
-  //     dramaAd!.load()
-  //     // 启动耗时计时：状态条实时显示"加载中 X.Xs"，onLoad/onError 结束。
-  //     startLoadingTimer()
-  //   } catch (e: any) {
-  //     stopLoadingTimer()
-  //     reportRuntimeError("load", e)
-  //   }
-  // }
-
-  function openDrama(item: DramaItem) {
-    if (!isModuleReady()) {
-      uni.showToast({ title: "请先加载短剧模块", icon: "error", position: "bottom" })
-      return
-    }
-    const startEpisode = toNumber(episodeId.value, 1)
-    const freeCount = toNumber(free.value, 1)
-    const lockCount = toNumber(lock.value, 1)
-    stateText.value = "正在打开：" + item.title
-    console.log("[ad-drama] open -> dramaId=" + item.dramaId + " episode=" + startEpisode + " free=" + freeCount + " unlock=" + lockCount
-      + " callback=" + (urlCallback.value != null ? JSON.stringify(urlCallback.value) : "null"))
-    appendLog("open -> dramaId=" + item.dramaId + " episode=" + startEpisode + " free=" + freeCount + " unlock=" + lockCount
-      + " callback=" + (urlCallback.value != null ? JSON.stringify(urlCallback.value) : "null"))
-    try {
-      // open(options)：对齐官方 DramaOpenOptions（含 success/fail/complete 回调）。
-      dramaAd?.open({
-        dramaId: item.dramaId,
-        episode: startEpisode,
-        free: freeCount,
-        lock: lockCount,
-        urlCallback: urlCallback.value,
-        success: () => {
-          stateText.value = "已打开短剧播放页"
-          appendLog("open success -> " + item.title)
-          uni.showToast({ title: "已打开短剧播放页", position: "bottom" })
-        },
-        fail: (error: IUniDramaError) => {
-          onFailure("open", error)
-        }
-      } as DramaOpenOptions)
-    } catch (e: any) {
-      reportRuntimeError("open", e)
-    }
-  }
-
-  // 页面显示/隐藏/卸载：切换页面时序观察（定位"切回来计时不停"）。
-  onShow(() => {
-    console.log("[drama-page] api onShow（计时器 " + (loadingTimer != null ? "运行中" : "已停") + "）")
-  })
-  onHide(() => {
-    console.log("[drama-page] api onHide（计时器 " + (loadingTimer != null ? "运行中" : "已停") + "）")
-  })
   onUnmounted(() => {
-    console.log("[drama-page] api onUnmounted")
-    stopLoadingTimer()
     dramaAd?.destroy()
     dramaAd = null
-    // rewardedVideoAd?.destroy()
-    // rewardedVideoAd = null
-  })
-
-  // 暴露销毁方法供自动化测试调用。注意：仅 uni-drama 插件就位（自定义基座）后
-  // page.callMethod('destroyDrama') 才可用——无插件环境页面方法签名引用插件类型，
-  // findVueMethod 反射解析会抛 NoClassDefFoundError（详见测试用例 skip 注释）。
-  defineExpose({
-    destroyDrama
   })
   // #endif
 </script>
 
 <style>
-/* 页面滚动容器。 */
-.scroll {
-  flex: 1; /* 占满页面剩余高度。 */
-  background-color: #F6F7F5; /* 使用浅灰绿页面背景。 */
-}
+  /* 页面根容器：工具行/tab 固定，列表占满剩余。 */
+  .page-root {
+    flex: 1;
+    flex-direction: column;
+    background-color: #F6F7F5;
+  }
 
-/* 页面内容区域。 */
-.page {
-  padding: 20px 20px 36px 20px; /* 保留四周留白和底部安全距离。 */
-}
+  /* 工具行：搜索入口 + 参数按钮。 */
+  .tool-row {
+    flex-direction: row;
+    align-items: center;
+    padding: 8px 12px;
+    background-color: #FFFFFF;
+  }
 
-/* 当前状态条。 */
-.state-strip {
-  background-color: #F5EEDC; /* 使用柔和米黄底色。 */
-  border-width: 1px; /* 添加细边框。 */
-  border-style: solid; /* 实线边框。 */
-  border-color: #E7DDC4; /* 使用协调的边框色。 */
-  border-radius: 16px; /* 与卡片统一圆角。 */
-  padding: 12px 14px; /* 状态内容内边距。 */
-  margin-bottom: 12px; /* 与加载模式开关分隔。 */
-}
+  /* 搜索入口胶囊。 */
+  .nav-search {
+    flex: 1;
+    flex-direction: row;
+    align-items: center;
+    height: 34px;
+    padding: 0 12px;
+    border-radius: 17px;
+    background-color: #F1F3F1;
+  }
 
-/* 状态标签。 */
-.state-label {
-  color: #8A6A1F; /* 使用深米黄文字。 */
-  font-size: 12px; /* 使用标签字号。 */
-  margin-bottom: 4px; /* 与状态值分隔。 */
-}
+  .nav-search-icon {
+    font-size: 12px;
+    margin-right: 6px;
+  }
 
-/* 状态值。 */
-.state-value {
-  color: #6C531A; /* 使用状态值文字颜色。 */
-  font-size: 16px; /* 使用状态值字号。 */
-  font-weight: 600; /* 使用半粗字重。 */
-}
+  .nav-search-placeholder {
+    font-size: 13px;
+    color: #9aa7b4;
+  }
 
-/* 高频控制按钮行。 */
-.control-row {
-  flex-direction: row; /* 三个按钮水平排列。 */
-  margin-bottom: 12px; /* 与查询面板分隔。 */
-}
+  /* 右上角参数按钮。 */
+  .nav-btn {
+    height: 30px;
+    padding: 0 14px;
+    margin-left: 10px;
+    border-radius: 15px;
+    background-color: #EAF3EE;
+    align-items: center;
+    justify-content: center;
+  }
 
-/* 控制按钮：等分一行。不写 height/line-height，button 组件默认高度且文字垂直居中。 */
-.control-btn {
-  flex: 1; /* 等分宽度。 */
-  border-radius: 12px; /* 使用柔和圆角。 */
-  font-size: 14px; /* 按钮字号。 */
-  margin-right: 10px; /* 与右侧按钮分隔。 */
-  background-color: #eef1f4; /* 次级按钮浅灰底。 */
-  color: #405366; /* 深灰文字。 */
-}
-/* 主按钮使用品牌绿。 */
-.control-btn-primary {
-  background-color: #2F7D5B; /* 品牌绿。 */
-  color: #FFFFFF; /* 白色文字。 */
-}
-/* 行尾按钮去掉右边距（显式 class 替代伪类选择器）。 */
-.control-btn-last {
-  margin-right: 0px; /* 行尾按钮去掉右边距。 */
-}
+  .nav-btn-text {
+    font-size: 13px;
+    color: #2F7D5B;
+  }
 
-/* 内容卡片。 */
-.panel {
-  background-color: #FFFFFF; /* 使用白色卡片。 */
-  border-radius: 18px; /* 统一卡片圆角。 */
-  padding: 16px; /* 卡片内部留白。 */
-  margin-bottom: 16px; /* 卡片之间保持间距。 */
-  border-width: 1px; /* 添加细边框。 */
-  border-style: solid; /* 实线边框。 */
-  border-color: #E4E7E0; /* 使用浅灰绿边框。 */
-}
+  /* 频道 tab 栏。 */
+  .tab-bar {
+    background-color: #FFFFFF;
+    border-bottom-width: 1px;
+    border-bottom-style: solid;
+    border-bottom-color: #ECEFEA;
+  }
 
-/* 标题与标签所在行。 */
-.label-row {
-  flex-direction: row; /* 标题和标签水平排列。 */
-  align-items: center; /* 垂直居中。 */
-  margin-bottom: 10px; /* 与内容分隔。 */
-}
+  .tab-row {
+    flex-direction: row;
+    padding: 0 10px;
+  }
 
-/* 卡片标题。 */
-.section {
-  color: #1F2421; /* 使用主文字颜色。 */
-  font-size: 16px; /* 使用区块标题字号。 */
-  font-weight: 600; /* 使用半粗字重。 */
-  flex: 1; /* 占据剩余宽度。 */
-}
+  .tab-item {
+    align-items: center;
+    padding: 8px 14px 6px 14px;
+  }
 
-/* 解锁广告标签。 */
-.tag {
-  color: #5B7180; /* 使用低饱和蓝灰文字。 */
-  background-color: #E8EFF1; /* 使用蓝灰浅底。 */
-  padding: 5px 9px; /* 设置标签内边距。 */
-  border-radius: 12px; /* 使用胶囊圆角。 */
-  font-size: 12px; /* 使用标签字号。 */
-}
+  .tab-text {
+    font-size: 15px;
+    color: #5A635D;
+  }
 
-/* 解锁广告标签复用统一蓝灰风格。 */
-.drama-tag {
-  color: #5B7180; /* 与其他标签保持一致。 */
-}
+  .tab-text-active {
+    color: #1F2421;
+    font-weight: 700;
+  }
 
-/* 查询操作按钮行。 */
-.action-row {
-  flex-direction: row; /* 四个数据源按钮水平排列。 */
-  margin-bottom: 10px; /* 与搜索行分隔。 */
-}
+  /* 选中 tab 底部指示条。 */
+  .tab-indicator {
+    width: 20px;
+    height: 3px;
+    margin-top: 4px;
+    border-radius: 2px;
+    background-color: #2F7D5B;
+  }
 
-/* 查询按钮：四等分。不写 height/line-height，依赖 button 内置垂直居中。 */
-.action-btn {
-  flex: 1; /* 等分宽度。 */
-  border-radius: 8px; /* 统一圆角。 */
-  font-size: 13px; /* 按钮字号。 */
-  margin-right: 8px; /* 与右侧按钮分隔。 */
-  color: #FFFFFF; /* 白色文字。 */
-}
-/* 行尾按钮去掉右边距（显式 class 替代伪类选择器）。 */
-.action-btn-last {
-  margin-right: 0px; /* 行尾按钮去掉右边距。 */
-}
+  /* 状态提示条。 */
+  .state-line {
+    padding: 8px 16px;
+    background-color: #FDF0EE;
+  }
 
-/* 主操作按钮：品牌绿。 */
-.primary-btn {
-  background-color: #2F7D5B; /* 品牌绿。 */
-}
+  .state-text {
+    font-size: 12px;
+    color: #B4544A;
+  }
 
-/* 警示操作按钮：橙黄。 */
-.warning-btn {
-  background-color: #E0A33A; /* 橙黄。 */
-}
+  /* 海报流列表。 */
+  .drama-list {
+    flex: 1;
+    background-color: #F6F7F5;
+  }
 
-/* 信息操作按钮：蓝色。 */
-.blue-btn {
-  background-color: #3478b8; /* 蓝色。 */
-}
+  /* 网格行单元格：list-item 不支持 margin，用 padding。 */
+  .grid-cell {
+    padding: 6px 12px;
+    background-color: #F6F7F5;
+  }
 
-/* 成功操作按钮：绿色。 */
-.green-btn {
-  background-color: #3b9073; /* 绿色。 */
-}
+  .grid-row {
+    flex-direction: row;
+  }
 
-/* 输入框与按钮同行的容器。 */
-.inline-row {
-  flex-direction: row; /* 输入框和按钮水平排列。 */
-  align-items: center; /* 垂直居中。 */
-  margin-bottom: 10px; /* 与下一行分隔。 */
-}
+  /* 海报卡片。 */
+  .poster-card {
+    flex: 1;
+    flex-direction: column;
+    background-color: #FFFFFF;
+    border-radius: 12px;
+    padding: 8px;
+    margin-right: 10px;
+  }
 
-/* 行内输入框。 */
-.inline-input {
-  flex: 1; /* 占据剩余宽度。 */
-  height: 42px; /* 统一输入框高度。 */
-  padding: 0 12px; /* 预留左右输入空间。 */
-  border-width: 1px; /* 添加输入框边框。 */
-  border-style: solid; /* 实线边框。 */
-  border-style: solid; /* 边框为实线。 */
-  border-color: #E4E7E0; /* 使用浅灰绿边框。 */
-  border-radius: 8px; /* 使用柔和圆角。 */
-  background-color: #F6F7F5; /* 使用浅灰绿输入底色。 */
-  color: #1F2421; /* 输入文字使用主文字颜色。 */
-  font-size: 13px; /* 输入文字字号。 */
-}
+  /* 奇数补位卡片：透明占位。 */
+  .poster-card-empty {
+    background-color: #F6F7F5;
+    margin-right: 0px;
+  }
 
-/* 行内按钮。不写 line-height，button 内置垂直居中。 */
-.inline-btn {
-  height: 42px; /* 与输入框等高。 */
-  padding: 0 16px; /* 保留左右内边距。 */
-  margin-left: 8px; /* 与输入框分隔。 */
-  border-radius: 8px; /* 使用柔和圆角。 */
-  background-color: #2F7D5B; /* 使用品牌绿主色。 */
-  color: #FFFFFF; /* 使用白色按钮文字。 */
-  font-size: 13px; /* 按钮字号。 */
-}
+  .poster-box {
+    position: relative;
+    width: 100%;
+    height: 190px;
+    border-radius: 10px;
+    background-color: #EEF1F4;
+    margin-bottom: 8px;
+  }
 
-/* 行内按钮行尾项（广告结合面板：load/show 并排时分隔）。 */
-.inline-btn-last {
-}
+  .poster-img {
+    width: 100%;
+    height: 190px;
+    border-radius: 10px;
+  }
 
-/* 广告结合面板标识 tag（蓝色系，与短剧绿色 tag 区分）。 */
-.ad-tag {
-  color: #2C5FA8; /* 蓝色文字。 */
-  background-color: #E7EFFA; /* 浅蓝底色。 */
-  font-size: 11px; /* 辅助标识字号。 */
-  padding: 3px 8px; /* 内边距。 */
-  border-radius: 8px; /* 圆角。 */
-}
+  /* 海报角标：总集数。 */
+  .poster-badge {
+    position: absolute;
+    right: 6px;
+    bottom: 6px;
+    padding: 2px 7px;
+    border-radius: 10px;
+    background-color: rgba(0, 0, 0, 0.55);
+  }
 
-/* 分页控制行。 */
-.page-row {
-  flex-direction: row; /* 上一页/页码/下一页水平排列。 */
-  align-items: center; /* 垂直居中。 */
-}
+  .poster-badge-text {
+    font-size: 10px;
+    color: #FFFFFF;
+  }
 
-/* 分页按钮。不写 line-height，button 内置垂直居中。 */
-.page-btn {
-  height: 38px; /* 分页按钮高度。 */
-  padding: 0 14px; /* 保留左右内边距。 */
-  border-radius: 8px; /* 使用柔和圆角。 */
-  background-color: #eef1f4; /* 使用浅灰底。 */
-  color: #405366; /* 深灰文字。 */
-  font-size: 13px; /* 按钮字号。 */
-}
+  .poster-title {
+    font-size: 14px;
+    font-weight: 600;
+    color: #1F2421;
+    lines: 1;
+    text-overflow: ellipsis;
+    margin-bottom: 3px;
+  }
 
-/* 分页状态文字。 */
-.page-text {
-  flex: 1; /* 占据中间剩余宽度。 */
-  text-align: center; /* 页码居中显示。 */
-  font-size: 12px; /* 使用辅助字号。 */
-  color: #6b7684; /* 使用中性灰文字。 */
-}
+  .poster-sub {
+    font-size: 11px;
+    color: #9aa7b4;
+    lines: 1;
+    text-overflow: ellipsis;
+  }
 
-/* 面板底部说明。 */
-.panel-hint {
-  color: #5A635D; /* 使用副文字颜色。 */
-  font-size: 12px; /* 使用辅助说明字号。 */
-  line-height: 18px; /* 设置多行提示行距。 */
-}
+  /* 骨架屏。 */
+  .skeleton-cell {
+    padding: 6px 12px;
+    background-color: #F6F7F5;
+  }
 
-/* 短剧卡片：小封面圆角 + 右侧文案。 */
-.drama-item {
-  flex-direction: row; /* 封面与文案水平排列。 */
-  background-color: #F9FAFB; /* 使用浅底与面板区分。 */
-  border-radius: 12px; /* 使用柔和圆角。 */
-  padding: 10px; /* 卡片内边距。 */
-  margin-bottom: 10px; /* 卡片之间分隔。 */
-}
+  .skeleton-row {
+    flex-direction: row;
+    margin-bottom: 10px;
+  }
 
-/* 短剧封面：固定尺寸圆角。 */
-.drama-cover {
-  width: 64px; /* 封面宽度。 */
-  height: 86px; /* 封面高度（3:4 比例）。 */
-  border-radius: 8px; /* 封面圆角。 */
-  margin-right: 12px; /* 与文案分隔。 */
-}
+  .skeleton-card {
+    flex: 1;
+    flex-direction: column;
+    margin-right: 10px;
+  }
 
-/* 短剧文案区。 */
-.drama-copy {
-  flex: 1; /* 占据剩余宽度。 */
-  flex-direction: column; /* 文案纵向排布。 */
-}
+  .skeleton-card-last {
+    margin-right: 0px;
+  }
 
-/* 标题与分类同行。 */
-.drama-title-row {
-  flex-direction: row; /* 标题和分类水平排列。 */
-  align-items: center; /* 垂直居中。 */
-  margin-bottom: 4px; /* 与集数行分隔。 */
-}
+  .skeleton-cover {
+    width: 100%;
+    height: 190px;
+    border-radius: 10px;
+    background-color: #E9ECE8;
+    margin-bottom: 8px;
+  }
 
-/* 短剧标题。 */
-.drama-title {
-  font-size: 15px; /* 标题字号。 */
-  font-weight: bold; /* 标题加粗。 */
-  color: #1F2421; /* 主文字颜色。 */
-  margin-right: 8px; /* 与分类标签分隔。 */
-}
+  .skeleton-line {
+    width: 60%;
+    height: 14px;
+    border-radius: 7px;
+    background-color: #E9ECE8;
+  }
 
-/* 分类标签。 */
-.drama-category {
-  font-size: 11px; /* 标签字号。 */
-  color: #5B7180; /* 标签文字颜色。 */
-  background-color: #E8EFF1; /* 标签底色。 */
-  padding: 2px 6px; /* 标签内边距。 */
-  border-radius: 6px; /* 标签圆角。 */
-}
+  /* 底部状态。 */
+  .footer-cell {
+    padding: 12px 0 30px 0;
+    align-items: center;
+    background-color: #F6F7F5;
+  }
 
-/* 集数与时长。 */
-.drama-meta {
-  font-size: 12px; /* 辅助字号。 */
-  color: #6b7684; /* 中性灰文字。 */
-  margin-bottom: 4px; /* 与简介分隔。 */
-}
+  .footer-box {
+    align-items: center;
+  }
 
-/* 短剧简介：弱化显示（lines 属性在部分版本触发样式警告，先移除）。 */
-.drama-desc {
-  font-size: 12px; /* 辅助字号。 */
-  color: #9aa7b4; /* 弱化文字颜色。 */
-}
+  .footer-text {
+    font-size: 12px;
+    color: #9aa7b4;
+  }
 
-/* 空态提示。 */
-.empty-box {
-  align-items: center; /* 水平居中。 */
-  justify-content: center; /* 垂直居中。 */
-  padding-top: 20px; /* 上下留白。 */
-  padding-bottom: 20px;
-}
+  /* 空态。 */
+  .empty-box {
+    align-items: center;
+    padding: 60px 24px;
+  }
 
-/* 空态文字。 */
-.empty-text {
-  font-size: 13px; /* 空态字号。 */
-  color: #9aa7b4; /* 弱化文字颜色。 */
-}
+  .empty-icon {
+    font-size: 44px;
+    margin-bottom: 12px;
+  }
 
-/* 测试参数输入区。 */
-.params-body {
-  flex-direction: column; /* 输入区纵向排布。 */
-}
+  .empty-text {
+    font-size: 13px;
+    color: #9aa7b4;
+    text-align: center;
+    line-height: 20px;
+    margin-bottom: 14px;
+  }
 
-/* 表单字段标题。 */
-.field-label {
-  color: #1F2421; /* 使用主文字颜色。 */
-  font-size: 13px; /* 使用字段标签字号。 */
-  margin-bottom: 6px; /* 与输入框分隔。 */
-}
+  .empty-btn {
+    padding: 8px 26px;
+    border-radius: 18px;
+    background-color: #2F7D5B;
+  }
 
-/* 参数输入框。 */
-.config-input {
-  width: 100%; /* 占满卡片宽度。 */
-  height: 44px; /* 固定输入框高度。 */
-  padding: 0 12px; /* 预留左右输入空间。 */
-  margin-bottom: 12px; /* 与下一个字段分隔。 */
-  border-width: 1px; /* 添加输入框边框。 */
-  border-style: solid; /* 实线边框。 */
-  border-color: #E4E7E0; /* 使用浅灰绿边框。 */
-  border-radius: 12px; /* 使用柔和圆角。 */
-  background-color: #F6F7F5; /* 使用浅灰绿输入底色。 */
-  color: #1F2421; /* 输入文字使用主文字颜色。 */
-  font-size: 14px; /* 输入文字字号。 */
-}
+  .empty-btn-text {
+    font-size: 13px;
+    color: #FFFFFF;
+  }
 
-/* 两个短字段并排的行。 */
-.field-row {
-  flex-direction: row; /* 两个字段水平排列。 */
-}
+  /* 弹窗遮罩。 */
+  .mask {
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    background-color: rgba(0, 0, 0, 0.45);
+    align-items: center;
+    justify-content: center;
+  }
 
-/* 并排字段容器。 */
-.field-col {
-  flex: 1; /* 两个字段等分宽度。 */
-  margin-right: 10px; /* 与右侧字段分隔。 */
-  margin-bottom: 0px; /* 由输入框自带间距控制。 */
-}
+  /* 弹窗卡片。 */
+  .dialog {
+    width: 620rpx;
+    border-radius: 16px;
+    background-color: #FFFFFF;
+    padding: 20px;
+  }
 
-/* 参数使用说明。 */
-.field-hint {
-  color: #5A635D; /* 使用副文字颜色。 */
-  font-size: 12px; /* 使用辅助说明字号。 */
-  line-height: 18px; /* 设置多行提示行距。 */
-  margin-bottom: 12px; /* 与按钮分隔。 */
-}
+  .dialog-title {
+    font-size: 17px;
+    font-weight: 600;
+    color: #1F2421;
+    margin-bottom: 14px;
+  }
 
-/* 加载模式开关行（顶部卡片）：switch 与说明文字横向排列。 */
-.mode-row {
-  display: flex;
-  flex-direction: row; /* 开关与文字水平排布。 */
-  align-items: center; /* 垂直居中对齐。 */
-  background-color: #FFFFFF; /* 使用白色卡片。 */
-  border-width: 1px; /* 添加细边框。 */
-  border-style: solid; /* 实线边框。 */
-  border-color: #E4E7E0; /* 使用浅灰绿边框。 */
-  border-radius: 16px; /* 与卡片统一圆角。 */
-  padding: 10px 14px; /* 内边距。 */
-  margin-bottom: 12px; /* 与控制行分隔。 */
-}
+  .field-label {
+    font-size: 13px;
+    color: #1F2421;
+    margin-bottom: 6px;
+  }
 
-/* 加载模式说明文字。 */
-.mode-text {
-  flex: 1; /* 占满剩余空间，把当前模式提示推到行尾。 */
-  color: #2E3A36; /* 使用主文字颜色。 */
-  font-size: 14px; /* 顶部操作的说明字号。 */
-  font-weight: 600; /* 半粗字重突出开关项。 */
-  margin-left: 10px; /* 与开关分隔。 */
-}
+  .config-input {
+    width: 100%;
+    height: 42px;
+    padding: 0 12px;
+    margin-bottom: 12px;
+    border-width: 1px;
+    border-style: solid;
+    border-color: #E4E7E0;
+    border-radius: 10px;
+    background-color: #F6F7F5;
+    color: #1F2421;
+    font-size: 14px;
+  }
 
-/* 加载模式当前值提示（行尾小字）。 */
-.mode-tip {
-  color: #2F7D5B; /* 使用品牌绿色区分当前模式。 */
-  font-size: 12px; /* 辅助说明字号。 */
-}
+  .field-row {
+    flex-direction: row;
+  }
 
-/* 日志卡片。 */
-.log-panel {
-  min-height: 90px; /* 日志区域保留基础高度。 */
-}
+  .field-col {
+    flex: 1;
+    margin-right: 10px;
+  }
 
-/* 日志内容。 */
-.result {
-  color: #1F2421; /* 日志主文字颜色。 */
-  font-size: 13px; /* 日志字号。 */
-  line-height: 20px; /* 多行日志行距。 */
-  white-space: pre-wrap; /* 保留换行并允许长文本换行。 */
-  font-family: monospace; /* 使用等宽字体。 */
-}
+  .field-col-last {
+    margin-right: 0px;
+  }
+
+  .field-hint {
+    font-size: 12px;
+    color: #5A635D;
+    line-height: 18px;
+    margin-bottom: 12px;
+  }
+
+  .dialog-btn-row {
+    flex-direction: row;
+    margin-top: 4px;
+  }
+
+  .dialog-btn {
+    flex: 1;
+    height: 42px;
+    border-radius: 10px;
+    font-size: 14px;
+    margin-right: 10px;
+  }
+
+  .dialog-btn-cancel {
+    background-color: #EEF1F4;
+    color: #405366;
+    margin-right: 10px;
+  }
+
+  .dialog-btn-ok {
+    background-color: #2F7D5B;
+    color: #FFFFFF;
+    margin-right: 0px;
+  }
+
+  /* 非 Android 提示。 */
+  .unsupported-box {
+    flex: 1;
+    align-items: center;
+    justify-content: center;
+    padding: 24px;
+  }
+
+  .unsupported-title {
+    font-size: 17px;
+    font-weight: 600;
+    color: #1F2421;
+    margin-bottom: 10px;
+  }
+
+  .unsupported-text {
+    font-size: 13px;
+    color: #5A635D;
+    text-align: center;
+  }
 </style>
-
