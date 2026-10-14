@@ -45,7 +45,7 @@
       :refresher-enabled="!globalLoading"
       :refresher-triggered="refreshing"
       @refresherrefresh="onRefresh"
-      @scrolltolower="loadMore"
+      @scrolltolower="onScrollToLower"
     >
       <!-- 首屏数据骨架屏（模块就绪后、数据到达前的过渡）。 -->
       <list-item class="skeleton-cell" type="1" v-if="firstLoading">
@@ -76,7 +76,13 @@
         <view class="grid-row">
           <view class="poster-card" v-for="item in row.items" :key="item.dramaId" @click="openDrama(item)">
             <view class="poster-box">
-              <image class="poster-img" :src="item.coverUrl" mode="aspectFill"></image>
+              <image
+                v-if="item.coverUrl.length > 0"
+                class="poster-img"
+                :src="item.coverUrl"
+                mode="aspectFill"
+                @error="onImageError(item.dramaId, item.coverUrl)"
+              ></image>
               <view class="poster-badge" v-if="item.totalEpisodes > 0">
                 <text class="poster-badge-text">{{ item.totalEpisodes }}集</text>
               </view>
@@ -91,7 +97,7 @@
 
       <!-- 底部状态（可点击触发加载更多：兜底列表不满一屏时 scrolltolower 不触发）。 -->
       <list-item class="footer-cell" type="3" v-if="dramaList.length > 0">
-        <view class="footer-box" @click="loadMore">
+        <view class="footer-box" @click="onFooterClick">
           <text class="footer-text" v-if="loading">正在加载...</text>
           <text class="footer-text footer-text-action" v-else-if="hasMore">上滑或点击加载更多</text>
           <text class="footer-text" v-else>— 已经到底啦 —</text>
@@ -529,11 +535,30 @@
     loadPage(1, true)
   }
 
+  /** scrolltolower 触发日志 + 加载更多。 */
+  function onScrollToLower() {
+    console.log("[drama-home] scrolltolower -> loading=" + loading.value + " hasMore=" + hasMore.value + " moduleReady=" + moduleReady + " page=" + currentPage.value)
+    loadMore()
+  }
+
+  /** 底部状态栏点击日志 + 加载更多。 */
+  function onFooterClick() {
+    console.log("[drama-home] footer click -> loading=" + loading.value + " hasMore=" + hasMore.value + " page=" + currentPage.value)
+    loadMore()
+  }
+
+  /** 图片加载失败日志：记录 dramaId 与 coverUrl，定位图片加载问题。 */
+  function onImageError(dramaId: string, coverUrl: string) {
+    console.error("[drama-home] image error -> dramaId=" + dramaId + " coverUrl=" + coverUrl)
+  }
+
   /** 触底加载更多。 */
   function loadMore() {
     if (loading.value || !hasMore.value || !moduleReady) {
+      console.log("[drama-home] loadMore blocked -> loading=" + loading.value + " hasMore=" + hasMore.value + " moduleReady=" + moduleReady)
       return
     }
+    console.log("[drama-home] loadMore -> requesting page=" + (currentPage.value + 1))
     loadPage(currentPage.value + 1, false)
   }
 
@@ -555,6 +580,7 @@
       uni.showToast({ title: "短剧模块加载中，请稍候", icon: "error", position: "bottom" })
       return
     }
+    console.log("[drama-home] open -> dramaId=" + item.dramaId + " title=" + item.title)
     dramaAd?.open({
       dramaId: item.dramaId,
       episode: item.currentEpisode > 0 ? item.currentEpisode : 1,
@@ -562,9 +588,10 @@
       lock: appliedLock.value,
       urlCallback: buildUrlCallback(),
       success: () => {
-        console.log("[drama-home] open success -> " + item.title)
+        console.log("[drama-home] open success -> 播放页已打开，title=" + item.title)
       },
       fail: (error: IUniDramaError) => {
+        console.error("[drama-home] open fail -> code=" + error.errCode + " msg=" + error.errMsg)
         uni.showToast({ title: error.errMsg, icon: "error", position: "bottom" })
       }
     } as DramaOpenOptions)
@@ -627,9 +654,11 @@
   })
 
   onShow(() => {
+    console.log("[drama-home] onShow -> kind=" + currentKind.value + " moduleReady=" + moduleReady + " loading=" + loading.value + " dramaList.length=" + dramaList.value.length)
     // 从播放页返回：收藏/观看记录可能已变化，静默刷新对应频道。
-    // 加 loading 守卫防止 onShow 与正在进行的请求重叠导致重复刷新。
+    // loading 守卫防止与正在进行的请求重叠导致重复刷新。
     if (moduleReady && !loading.value && (currentKind.value == 'history' || currentKind.value == 'collection')) {
+      console.log("[drama-home] onShow 静默刷新 -> " + currentKind.value)
       loadPage(1, true)
     }
   })
