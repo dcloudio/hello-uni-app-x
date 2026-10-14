@@ -87,8 +87,8 @@
                 <text class="poster-badge-text">{{ item.totalEpisodes }}集</text>
               </view>
             </view>
-            <text class="poster-title">{{ item.title }}</text>
-            <text class="poster-sub" v-if="item.categoryName.length > 0">{{ item.categoryName }}</text>
+            <text class="poster-title" :max-lines="1">{{ item.title }}</text>
+            <text class="poster-sub" :max-lines="1" v-if="item.categoryName.length > 0">{{ item.categoryName }}</text>
           </view>
           <!-- 奇数补位：保持网格对齐。 -->
           <view class="poster-card poster-card-empty" v-if="row.items.length == 1"></view>
@@ -585,17 +585,17 @@
       return
     }
     console.log("[drama-home] open -> dramaId=" + item.dramaId + " title=" + item.title)
-    dramaAd?.open({
+    dramaAd?.openPage({
       dramaId: item.dramaId,
       episode: item.currentEpisode > 0 ? item.currentEpisode : 1,
       free: appliedFree.value,
       lock: appliedLock.value,
       urlCallback: buildUrlCallback(),
       success: () => {
-        console.log("[drama-home] open success -> 播放页已打开，title=" + item.title)
+        console.log("[drama-home] openPage success -> 播放页已打开，title=" + item.title)
       },
       fail: (error: IUniDramaError) => {
-        console.error("[drama-home] open fail -> code=" + error.errCode + " msg=" + error.errMsg)
+        console.error("[drama-home] openPage fail -> code=" + error.errCode + " msg=" + error.errMsg)
         uni.showToast({ title: error.errMsg, icon: "error", position: "bottom" })
       }
     } as DramaOpenOptions)
@@ -653,16 +653,18 @@
   }
 
   onMounted(() => {
-    // 进入页面即创建实例（创建即自动加载短剧模块），启动全局 loading 秒表。
     ensureInstance()
+  })
+
+  // 拦截返回键：短剧场是内容主页，不允许从这里退回到选择页。
+  // 返回 true = 阻止默认返回；用户在短剧场按返回键不做任何事（保持在短剧场）。
+  onBackPress((_ : OnBackPressOptions) : boolean | null => {
+    return true
   })
 
   onShow(() => {
     console.log("[drama-home] onShow -> kind=" + currentKind.value + " moduleReady=" + moduleReady + " loading=" + loading.value + " dramaList.length=" + dramaList.value.length)
-    // 从播放页返回：收藏/观看记录可能已变化，静默刷新对应频道。
-    // loading 守卫防止与正在进行的请求重叠导致重复刷新。
     if (moduleReady && !loading.value && (currentKind.value == 'history' || currentKind.value == 'collection')) {
-      console.log("[drama-home] onShow 静默刷新 -> " + currentKind.value)
       loadPage(1, true)
     }
   })
@@ -845,7 +847,6 @@
     height: 20px;
     font-weight: 600;
     color: #1F2421;
-    lines: 1;
     text-overflow: ellipsis;
     margin-bottom: 3px;
   }
@@ -855,7 +856,6 @@
     line-height: 16px;
     height: 16px;
     color: #9aa7b4;
-    lines: 1;
     text-overflow: ellipsis;
   }
 
