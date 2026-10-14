@@ -76,8 +76,8 @@
                 <text class="poster-badge-text">{{ item.totalEpisodes }}集</text>
               </view>
             </view>
-            <text class="poster-title">{{ item.title }}</text>
-            <text class="poster-sub" v-if="item.categoryName.length > 0">{{ item.categoryName }}</text>
+            <text class="poster-title" :max-lines="1">{{ item.title }}</text>
+            <text class="poster-sub" :max-lines="1" v-if="item.categoryName.length > 0">{{ item.categoryName }}</text>
           </view>
           <view class="poster-card poster-card-empty" v-if="row.items.length == 1"></view>
         </view>
@@ -192,23 +192,6 @@
     return base + loadingDots.value + "（" + loadingSeconds.value + "s）"
   })
 
-  /** 启动秒表：动态点点 + 已等待秒数；到达兜底时间触发超时错误界面。 */
-  function startDots() {
-    stopDots()
-    loadingSeconds.value = 0
-    dotsTimer = setInterval(() => {
-      loadingSeconds.value = loadingSeconds.value + 1
-      if (loadingDots.value.length >= 3) {
-        loadingDots.value = ""
-      } else {
-        loadingDots.value = loadingDots.value + "."
-      }
-      if (loadingSeconds.value >= MODULE_TIMEOUT / 1000) {
-        onModuleTimeout()
-      }
-    }, 1000)
-  }
-
   function stopDots() {
     const timer = dotsTimer
     if (timer != null) {
@@ -234,6 +217,31 @@
     console.error("[drama-search] 模块加载超时（" + MODULE_TIMEOUT + "ms 无响应）")
   }
 
+  /** 启动秒表：动态点点 + 已等待秒数；到达兜底时间触发超时错误界面。 */
+  function startDots() {
+    stopDots()
+    loadingSeconds.value = 0
+    dotsTimer = setInterval(() => {
+      loadingSeconds.value = loadingSeconds.value + 1
+      if (loadingDots.value.length >= 3) {
+        loadingDots.value = ""
+      } else {
+        loadingDots.value = loadingDots.value + "."
+      }
+      if (loadingSeconds.value >= MODULE_TIMEOUT / 1000) {
+        onModuleTimeout()
+      }
+    }, 1000)
+  }
+
+  function clearRequestTimeout() {
+    const timer = requestTimeoutTimer
+    if (timer != null) {
+      clearTimeout(timer)
+      requestTimeoutTimer = null
+    }
+  }
+
   /** 启动当前搜索请求的兜底超时（仅对最新请求生效）。 */
   function startRequestTimeout(seq: number) {
     clearRequestTimeout()
@@ -249,14 +257,6 @@
       stateText.value = "搜索请求超时，请检查网络后重试"
       console.error("[drama-search] 搜索请求超时（seq=" + seq + "）")
     }, REQUEST_TIMEOUT)
-  }
-
-  function clearRequestTimeout() {
-    const timer = requestTimeoutTimer
-    if (timer != null) {
-      clearTimeout(timer)
-      requestTimeoutTimer = null
-    }
   }
 
   /** 网格行模型：两列一行，奇数补位。 */
@@ -319,10 +319,76 @@
     uni.removeStorageSync(HISTORY_KEY)
   }
 
-  /** 从历史标签发起搜索。 */
-  function searchFromHistory(word: string) {
-    keyword.value = word
-    doSearch()
+  /**
+   * 分页搜索：isRefresh 为 true 整批替换，否则追加。
+   * 返回条数小于每页数量即最后一页；新请求使旧请求结果失效。
+   */
+  function searchPage(page: number, isRefresh: boolean) {
+    if (!moduleReady) {
+      refreshing.value = false
+      return
+    }
+    const word = keyword.value.trim()
+    if (word.length == 0) {
+      refreshing.value = false
+      return
+    }
+    if (loading.value && !isRefresh) {
+      return
+    }
+    const seq = ++requestSeq
+    loading.value = true
+    stateText.value = ""
+    errorReason.value = ""
+    startRequestTimeout(seq)
+    const size = DEFAULT_PAGE_SIZE
+    const finish = () => {
+      if (seq == requestSeq) {
+        clearRequestTimeout()
+        loading.value = false
+        refreshing.value = false
+        firstSearchLoading.value = false
+      }
+    }
+    const success = (res: DramaListResult) => {
+      if (seq != requestSeq) {
+        return
+      }
+      finish()
+      const infos = res.dramas
+      if (isRefresh) {
+        resultList.value = infos
+        currentPage.value = 1
+        // 不用"是否满页"推断到底：有数据就允许继续翻页，由实测翻页结果收敛。
+        hasMore.value = infos.length > 0
+      } else {
+        // 按 dramaId 去重后追加，翻页返回空或全部重复时判定没有更多。
+        const existIds: string[] = []
+        for (let i = 0; i < resultList.value.length; i++) {
+          existIds.push(resultList.value[i].dramaId)
+        }
+        const fresh: DramaInfo[] = []
+        for (let i = 0; i < infos.length; i++) {
+          const info = infos[i]
+          if (existIds.indexOf(info.dramaId) < 0) {
+            fresh.push(info)
+          }
+        }
+        currentPage.value = page
+        resultList.value = resultList.value.concat(fresh)
+        hasMore.value = infos.length > 0 && fresh.length > 0
+      }
+      console.log("[drama-search] search page=" + page + " word=" + word + " -> count=" + infos.length)
+    }
+    const failure = (error: IUniDramaError) => {
+      if (seq != requestSeq) {
+        return
+      }
+      finish()
+      stateText.value = "搜索失败：" + error.errMsg
+      console.error("[drama-search] search page=" + page + " fail -> " + error.errMsg)
+    }
+    dramaAd?.search({ searchWord: word, page: page, pageSize: size, success: success, fail: failure } as DramaSearchOptions)
   }
 
   /**
@@ -405,76 +471,10 @@
     searchPage(1, true)
   }
 
-  /**
-   * 分页搜索：isRefresh 为 true 整批替换，否则追加。
-   * 返回条数小于每页数量即最后一页；新请求使旧请求结果失效。
-   */
-  function searchPage(page: number, isRefresh: boolean) {
-    if (!moduleReady) {
-      refreshing.value = false
-      return
-    }
-    const word = keyword.value.trim()
-    if (word.length == 0) {
-      refreshing.value = false
-      return
-    }
-    if (loading.value && !isRefresh) {
-      return
-    }
-    const seq = ++requestSeq
-    loading.value = true
-    stateText.value = ""
-    errorReason.value = ""
-    startRequestTimeout(seq)
-    const size = DEFAULT_PAGE_SIZE
-    const finish = () => {
-      if (seq == requestSeq) {
-        clearRequestTimeout()
-        loading.value = false
-        refreshing.value = false
-        firstSearchLoading.value = false
-      }
-    }
-    const success = (res: DramaListResult) => {
-      if (seq != requestSeq) {
-        return
-      }
-      finish()
-      const infos = res.dramas
-      if (isRefresh) {
-        resultList.value = infos
-        currentPage.value = 1
-        // 不用"是否满页"推断到底：有数据就允许继续翻页，由实测翻页结果收敛。
-        hasMore.value = infos.length > 0
-      } else {
-        // 按 dramaId 去重后追加，翻页返回空或全部重复时判定没有更多。
-        const existIds: string[] = []
-        for (let i = 0; i < resultList.value.length; i++) {
-          existIds.push(resultList.value[i].dramaId)
-        }
-        const fresh: DramaInfo[] = []
-        for (let i = 0; i < infos.length; i++) {
-          const info = infos[i]
-          if (existIds.indexOf(info.dramaId) < 0) {
-            fresh.push(info)
-          }
-        }
-        currentPage.value = page
-        resultList.value = resultList.value.concat(fresh)
-        hasMore.value = infos.length > 0 && fresh.length > 0
-      }
-      console.log("[drama-search] search page=" + page + " word=" + word + " -> count=" + infos.length)
-    }
-    const failure = (error: IUniDramaError) => {
-      if (seq != requestSeq) {
-        return
-      }
-      finish()
-      stateText.value = "搜索失败：" + error.errMsg
-      console.error("[drama-search] search page=" + page + " fail -> " + error.errMsg)
-    }
-    dramaAd?.search({ searchWord: word, page: page, pageSize: size, success: success, fail: failure } as DramaSearchOptions)
+  /** 从历史标签发起搜索。 */
+  function searchFromHistory(word: string) {
+    keyword.value = word
+    doSearch()
   }
 
   /** 下拉刷新。 */
@@ -506,7 +506,7 @@
       uni.showToast({ title: "短剧模块加载中，请稍候", icon: "error", position: "bottom" })
       return
     }
-    dramaAd?.open({
+    dramaAd?.openPage({
       dramaId: item.dramaId,
       episode: item.currentEpisode > 0 ? item.currentEpisode : 1,
       free: Math.max(1, appliedFree.value),
@@ -707,7 +707,6 @@
     height: 20px;
     font-weight: 600;
     color: #1F2421;
-    lines: 1;
     text-overflow: ellipsis;
     margin-bottom: 3px;
   }
@@ -717,7 +716,6 @@
     line-height: 16px;
     height: 16px;
     color: #9aa7b4;
-    lines: 1;
     text-overflow: ellipsis;
   }
 
@@ -831,10 +829,10 @@
   }
 
   @keyframes ring-spin {
-    from {
+    0% {
       transform: rotate(0deg);
     }
-    to {
+    100% {
       transform: rotate(360deg);
     }
   }

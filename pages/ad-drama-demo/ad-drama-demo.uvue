@@ -279,23 +279,6 @@
     return base + loadingDots.value + "（" + loadingSeconds.value + "s）"
   })
 
-  /** 启动秒表：动态点点 + 已等待秒数；到达兜底时间触发超时错误界面。 */
-  function startDots() {
-    stopDots()
-    loadingSeconds.value = 0
-    dotsTimer = setInterval(() => {
-      loadingSeconds.value = loadingSeconds.value + 1
-      if (loadingDots.value.length >= 3) {
-        loadingDots.value = ""
-      } else {
-        loadingDots.value = loadingDots.value + "."
-      }
-      if (loadingSeconds.value >= MODULE_TIMEOUT / 1000) {
-        onModuleTimeout()
-      }
-    }, 1000)
-  }
-
   function stopDots() {
     const timer = dotsTimer
     if (timer != null) {
@@ -321,11 +304,36 @@
     console.error("[drama-home] 模块加载超时（" + MODULE_TIMEOUT + "ms 无响应）")
   }
 
+  /** 启动秒表：动态点点 + 已等待秒数；到达兜底时间触发超时错误界面。 */
+  function startDots() {
+    stopDots()
+    loadingSeconds.value = 0
+    dotsTimer = setInterval(() => {
+      loadingSeconds.value = loadingSeconds.value + 1
+      if (loadingDots.value.length >= 3) {
+        loadingDots.value = ""
+      } else {
+        loadingDots.value = loadingDots.value + "."
+      }
+      if (loadingSeconds.value >= MODULE_TIMEOUT / 1000) {
+        onModuleTimeout()
+      }
+    }, 1000)
+  }
+
+  function clearRequestTimeout() {
+    const timer = requestTimeoutTimer
+    if (timer != null) {
+      clearTimeout(timer)
+      requestTimeoutTimer = null
+    }
+  }
+
   /** 启动当前请求的兜底超时：超时按失败处理（仅对最新请求生效）。 */
   function startRequestTimeout(seq: number) {
     clearRequestTimeout()
     requestTimeoutTimer = setTimeout(() => {
-      requestTimeoutTimer = null
+       requestTimeoutTimer = null
       if (seq != requestSeq) {
         return
       }
@@ -336,14 +344,6 @@
       stateText.value = "数据请求超时，请检查网络后重试"
       console.error("[drama-home] 数据请求超时（seq=" + seq + "）")
     }, REQUEST_TIMEOUT)
-  }
-
-  function clearRequestTimeout() {
-    const timer = requestTimeoutTimer
-    if (timer != null) {
-      clearTimeout(timer)
-      requestTimeoutTimer = null
-    }
   }
 
   /** 空态文案：区分"渠道未返回数据"与"发生错误"。 */
@@ -419,63 +419,6 @@
       return null
     }
     return { userId: u, extra: e } as DramaUrlCallback
-  }
-
-  /**
-   * 创建短剧实例（创建即自动加载），同时启动全局 loading。
-   * onLoad 到达：模块就绪，隐藏全局 loading 进入骨架屏，自动拉取当前频道第一页。
-   * onError 到达：标记 moduleFailed，全局 loading 关闭并给出可重试的错误提示。
-   */
-  function ensureInstance() {
-    if (dramaAd != null) {
-      return
-    }
-    moduleReady = false
-    moduleFailed = false
-    firstLoading.value = true
-    errorReason.value = ""
-    startDots()
-    const ad = uni.createDramaAd({ adpid: appliedAdpid.value } as CreateDramaAdOptions)
-    dramaAd = ad
-    ad.onLoad((res: UTSJSONObject) => {
-      const type = res["type"] ?? ""
-      if (type == "detail") {
-        return
-      }
-      moduleReady = true
-      moduleFailed = false
-      stopDots()
-      loadPage(1, true)
-    })
-    ad.onError((err: IUniDramaError) => {
-      console.error("[drama-home] onError code=" + err.errCode + " message=" + err.errMsg)
-      // 模块加载失败：关全局 loading，展示可重试错误（重试 = 重建实例）。
-      moduleFailed = true
-      loading.value = false
-      refreshing.value = false
-      firstLoading.value = false
-      stopDots()
-      errorReason.value = "错误码 " + err.errCode + "\n\n" + err.errMsg + "\n\n可能原因：\n1. adpid 未开通短剧能力或配置有误\n2. 当前基座缺少短剧运行时（需自定义基座）\n3. 网络连接异常"
-      stateText.value = "模块加载失败：" + err.errMsg + "（" + err.errCode + "），点击重试"
-    })
-    ad.onPlayEvent((res: DramaEventResult) => {
-      console.log("[drama-home] onPlayEvent -> " + JSON.stringify(res))
-    })
-    ad.onAdEvent((res: DramaEventResult) => {
-      console.log("[drama-home] onAdEvent -> " + JSON.stringify(res))
-    })
-  }
-
-  /** 销毁并重建实例（adpid 变更 / 模块失败重试）；清空旧列表。 */
-  function rebuildInstance() {
-    stopDots()
-    clearRequestTimeout()
-    dramaAd?.destroy()
-    dramaAd = null
-    dramaList.value = []
-    gridRows.value = [] as GridRow[]
-    errorReason.value = ""
-    ensureInstance()
   }
 
   /**
@@ -555,6 +498,63 @@
     }
   }
 
+  /**
+   * 创建短剧实例（创建即自动加载），同时启动全局 loading。
+   * onLoad 到达：模块就绪，隐藏全局 loading 进入骨架屏，自动拉取当前频道第一页。
+   * onError 到达：标记 moduleFailed，全局 loading 关闭并给出可重试的错误提示。
+   */
+  function ensureInstance() {
+    if (dramaAd != null) {
+      return
+    }
+    moduleReady = false
+    moduleFailed = false
+    firstLoading.value = true
+    errorReason.value = ""
+    startDots()
+    const ad = uni.createDramaAd({ adpid: appliedAdpid.value } as CreateDramaAdOptions)
+    dramaAd = ad
+    ad.onLoad((res: UTSJSONObject) => {
+      const type = res["type"] ?? ""
+      if (type == "detail") {
+        return
+      }
+      moduleReady = true
+      moduleFailed = false
+      stopDots()
+      loadPage(1, true)
+    })
+    ad.onError((err: IUniDramaError) => {
+      console.error("[drama-home] onError code=" + err.errCode + " message=" + err.errMsg)
+      // 模块加载失败：关全局 loading，展示可重试错误（重试 = 重建实例）。
+      moduleFailed = true
+      loading.value = false
+      refreshing.value = false
+      firstLoading.value = false
+      stopDots()
+      errorReason.value = "错误码 " + err.errCode + "\n\n" + err.errMsg + "\n\n可能原因：\n1. adpid 未开通短剧能力或配置有误\n2. 当前基座缺少短剧运行时（需自定义基座）\n3. 网络连接异常"
+      stateText.value = "模块加载失败：" + err.errMsg + "（" + err.errCode + "），点击重试"
+    })
+    ad.onPlayEvent((res: DramaEventResult) => {
+      console.log("[drama-home] onPlayEvent -> " + JSON.stringify(res))
+    })
+    ad.onAdEvent((res: DramaEventResult) => {
+      console.log("[drama-home] onAdEvent -> " + JSON.stringify(res))
+    })
+  }
+
+  /** 销毁并重建实例（adpid 变更 / 模块失败重试）；清空旧列表。 */
+  function rebuildInstance() {
+    stopDots()
+    clearRequestTimeout()
+    dramaAd?.destroy()
+    dramaAd = null
+    dramaList.value = []
+    gridRows.value = [] as GridRow[]
+    errorReason.value = ""
+    ensureInstance()
+  }
+
   /** 切换频道：清空旧频道数据 + 骨架过渡，重置分页拉第一页。 */
   function switchKind(kind: QueryKind) {
     if (currentKind.value == kind) {
@@ -573,6 +573,16 @@
   function onRefresh() {
     refreshing.value = true
     loadPage(1, true)
+  }
+
+  /** 触底加载更多。 */
+  function loadMore() {
+    if (loading.value || !hasMore.value || !moduleReady) {
+      console.log("[drama-home] loadMore blocked -> loading=" + loading.value + " hasMore=" + hasMore.value + " moduleReady=" + moduleReady)
+      return
+    }
+    console.log("[drama-home] loadMore -> requesting page=" + (currentPage.value + 1))
+    loadPage(currentPage.value + 1, false)
   }
 
   /** scrolltolower 触发日志 + 加载更多。 */
@@ -603,16 +613,6 @@
     if (imageErrorSet.indexOf(dramaId) < 0) {
       imageErrorSet.push(dramaId)
     }
-  }
-
-  /** 触底加载更多。 */
-  function loadMore() {
-    if (loading.value || !hasMore.value || !moduleReady) {
-      console.log("[drama-home] loadMore blocked -> loading=" + loading.value + " hasMore=" + hasMore.value + " moduleReady=" + moduleReady)
-      return
-    }
-    console.log("[drama-home] loadMore -> requesting page=" + (currentPage.value + 1))
-    loadPage(currentPage.value + 1, false)
   }
 
   /**
@@ -1061,10 +1061,10 @@
   }
 
   @keyframes ring-spin {
-    from {
+    0% {
       transform: rotate(0deg);
     }
-    to {
+    100% {
       transform: rotate(360deg);
     }
   }

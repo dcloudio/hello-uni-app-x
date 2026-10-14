@@ -37,6 +37,15 @@
       <text class="loading-sub">正在初始化短剧首页，请耐心等待</text>
     </view>
 
+    <!-- 错误面板：超时 / 加载失败时覆盖组件区展示原因 + 重试。 -->
+    <view class="error-panel" v-if="showErrorPanel">
+      <text class="error-icon">⚠️</text>
+      <text class="error-reason">{{ errorReason }}</text>
+      <view class="error-btn" @click="retryLast">
+        <text class="error-btn-text">重新加载</text>
+      </view>
+    </view>
+
     <!-- 参数配置弹窗（开发者调试用：修改后组件自动重载）。 -->
     <view class="mask" v-if="showConfig" @click="closeConfig">
       <view class="dialog" @click.stop="noop">
@@ -87,6 +96,8 @@
 
   /** 上架前替换为你自己在 uni-ad 后台申请的短剧广告位 ID。 */
   const DEFAULT_ADPID = "1158231135"
+  /** 组件加载兜底超时（毫秒）：load/error 均未回调时展示错误界面。 */
+  const MODULE_TIMEOUT = 20000
 
   const stateText = ref("正在加载短剧首页...")
 
@@ -94,26 +105,22 @@
   const componentLoading = ref(true)
   /** 模块加载失败标记：失败后重试 = 变更 key 重建组件。 */
   let moduleFailed = false
+  /** 组件加载兜底超时定时器。 */
+  let moduleTimeoutTimer: number | null = null
+  /** 错误面板可见性（覆盖组件区域展示错误原因 + 重试）。 */
+  const showErrorPanel = ref(false)
+  /** 错误详情（多行，含可能原因）。 */
+  const errorReason = ref("")
 
-  // ---- 全局 loading 动态文案 ----
+  // ---- 全局 loading 动态文案：点点动画 + 已等待秒数 ----
   const loadingDots = ref("")
+  const loadingSeconds = ref(0)
   let dotsTimer: number | null = null
 
   const loadingText = computed(() : string => {
     const base = moduleFailed ? "正在重新加载短剧首页" : "正在加载短剧首页"
-    return base + loadingDots.value
+    return base + loadingDots.value + "（" + loadingSeconds.value + "s）"
   })
-
-  function startDots() {
-    stopDots()
-    dotsTimer = setInterval(() => {
-      if (loadingDots.value.length >= 3) {
-        loadingDots.value = ""
-      } else {
-        loadingDots.value = loadingDots.value + "."
-      }
-    }, 400)
-  }
 
   function stopDots() {
     const timer = dotsTimer
@@ -122,6 +129,38 @@
       dotsTimer = null
     }
     loadingDots.value = ""
+    loadingSeconds.value = 0
+  }
+
+  /** 组件加载超时：关闭全局 loading，展示错误面板与可能原因。 */
+  function onModuleTimeout() {
+    if (!componentLoading.value) {
+      return
+    }
+    moduleFailed = true
+    componentLoading.value = false
+    stopDots()
+    showErrorPanel.value = true
+    errorReason.value = "等待 " + (MODULE_TIMEOUT / 1000) + " 秒仍未收到短剧首页加载结果\n\n可能原因：\n1. 网络连接异常\n2. adpid 未开通短剧能力或配置有误\n3. 打包包名与 gm_SDK_Setting.json 中 license 包名不一致\n4. 渠道服务暂时不可用"
+    stateText.value = "组件加载超时，请检查网络后重试"
+    console.error("[drama-component] 组件加载超时（" + MODULE_TIMEOUT + "ms 无响应）")
+  }
+
+  /** 启动秒表：动态点点 + 已等待秒数；到达兜底时间触发超时错误面板。 */
+  function startDots() {
+    stopDots()
+    loadingSeconds.value = 0
+    dotsTimer = setInterval(() => {
+      loadingSeconds.value = loadingSeconds.value + 1
+      if (loadingDots.value.length >= 3) {
+        loadingDots.value = ""
+      } else {
+        loadingDots.value = loadingDots.value + "."
+      }
+      if (loadingSeconds.value >= MODULE_TIMEOUT / 1000) {
+        onModuleTimeout()
+      }
+    }, 1000)
   }
 
   // ---- 弹窗可配置参数 ----
@@ -174,6 +213,17 @@
   function noop() {
   }
 
+  /** 重载组件：全局 loading + 超时兜底 + 变更 key 重建。 */
+  function reloadComponent() {
+    stateText.value = "正在重载短剧首页..."
+    moduleFailed = false
+    errorReason.value = ""
+    showErrorPanel.value = false
+    componentLoading.value = true
+    startDots()
+    dramaKey.value = dramaKey.value + 1
+  }
+
   /** 保存参数并重载组件：变更 key 触发组件重建。 */
   function saveConfig() {
     const pid = adpidInput.value.trim()
@@ -186,26 +236,20 @@
     appliedLock.value = Math.max(1, toNumber(lockInput.value, 1))
     appliedUrlCallback.value = buildUrlCallback(callbackUserIdInput.value, callbackExtraInput.value)
     showConfig.value = false
-    stateText.value = "正在重载短剧首页..."
-    moduleFailed = false
-    componentLoading.value = true
-    startDots()
-    dramaKey.value = dramaKey.value + 1
+    reloadComponent()
     uni.showToast({ title: "参数已生效", position: "bottom" })
   }
 
   /** 错误状态重试：重建组件（变更 key）。 */
   function retryLast() {
-    stateText.value = "正在重载短剧首页..."
-    moduleFailed = false
-    componentLoading.value = true
-    startDots()
-    dramaKey.value = dramaKey.value + 1
+    reloadComponent()
   }
 
   function onComponentLoad(e: UniNativeViewEvent) {
     stateText.value = ""
     moduleFailed = false
+    errorReason.value = ""
+    showErrorPanel.value = false
     componentLoading.value = false
     stopDots()
     console.log("[drama-component] load -> " + JSON.stringify(e.detail))
@@ -219,6 +263,8 @@
     moduleFailed = true
     componentLoading.value = false
     stopDots()
+    showErrorPanel.value = true
+    errorReason.value = "错误码 " + code + "\n\n" + msg + "\n\n可能原因：\n1. adpid 未开通短剧能力或配置有误\n2. 当前基座缺少短剧运行时（需自定义基座）\n3. 网络连接异常"
     console.error("[drama-component] error -> " + JSON.stringify(detail))
   }
 
@@ -229,6 +275,11 @@
   function onComponentClose(e: UniNativeViewEvent) {
     console.log("[drama-component] close -> " + JSON.stringify(e.detail))
   }
+
+  // 组件加载秒表：必须在 setup 顶层同步启动（早于组件挂载）。
+  // AAR 已就绪时组件 load 事件可能早于 onMounted 到达，
+  // 若在 onMounted 才启动秒表，load 已过、秒表永不停（"已加载但还在转圈"的根因）。
+  startDots()
 
   onUnmounted(() => {
     stopDots()
@@ -319,10 +370,10 @@
   }
 
   @keyframes ring-spin {
-    from {
+    0% {
       transform: rotate(0deg);
     }
-    to {
+    100% {
       transform: rotate(360deg);
     }
   }
@@ -337,6 +388,43 @@
   .loading-sub {
     font-size: 12px;
     color: #9aa7b4;
+  }
+
+  /* 错误面板：覆盖组件区展示错误原因与重试入口。 */
+  .error-panel {
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    background-color: #F6F7F5;
+    align-items: center;
+    justify-content: center;
+    padding: 32px;
+  }
+
+  .error-icon {
+    font-size: 44px;
+    margin-bottom: 14px;
+  }
+
+  .error-reason {
+    font-size: 13px;
+    color: #5A635D;
+    line-height: 22px;
+    text-align: center;
+    margin-bottom: 18px;
+  }
+
+  .error-btn {
+    padding: 10px 32px;
+    border-radius: 20px;
+    background-color: #2F7D5B;
+  }
+
+  .error-btn-text {
+    font-size: 14px;
+    color: #FFFFFF;
   }
 
   /* 弹窗遮罩。 */
