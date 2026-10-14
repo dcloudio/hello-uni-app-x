@@ -77,7 +77,7 @@
           <view class="poster-card" v-for="item in row.items" :key="item.dramaId" @click="openDrama(item)">
             <view class="poster-box">
               <image
-                v-if="item.coverUrl.length > 0 && imageErrorIds.indexOf(item.dramaId) < 0"
+                v-if="item.coverUrl.length > 0"
                 class="poster-img"
                 :src="item.coverUrl"
                 mode="aspectFill"
@@ -546,14 +546,13 @@
     loadMore()
   }
 
-  /** 图片加载失败标记：key=dramaId，失败时隐藏图片显示灰色占位。 */
-  const imageErrorIds = ref<string[]>([])
+  /** 图片加载失败标记（非响应式，避免在模板 v-for 里追踪导致 Vue warn）。 */
+  let imageErrorSet: string[] = []
 
-  /** 图片加载失败：记录 ID，显示占位。 */
   function onImageError(dramaId: string, coverUrl: string) {
     console.error("[drama-home] image error -> dramaId=" + dramaId + " coverUrl=" + coverUrl)
-    if (imageErrorIds.value.indexOf(dramaId) < 0) {
-      imageErrorIds.value.push(dramaId)
+    if (imageErrorSet.indexOf(dramaId) < 0) {
+      imageErrorSet.push(dramaId)
     }
   }
 
