@@ -1,4 +1,4 @@
-# 项目介绍
+## 项目介绍
 
 uni-ui x，是DCloud为 uni-app x 提供的扩展组件库。[开源库地址](https://gitcode.com/dcloud/uni-ui-x/tree/alpha)
 
@@ -6,7 +6,7 @@ uni-ui x 是全新设计的，与为uni-app做的uni-ui不同。
 
 uni-ui x 是伴随着HBuilderX 5.08发版的。5.07版本上有部分组件在部分平台有兼容性问题，详见组件详情的兼容性表格。再往前的HBuilderX版本未测试。
 
-# 特点
+## 特点
 
 - **性能优先**
 
@@ -53,7 +53,7 @@ uni-ui x 没有写死的颜色和文字:
 * 没有写死的颜色，不影响自定义主题。
 
 <!-- 组件列表开始 -->
-## uni-ui x 已支持的组件列表
+### uni-ui x 已支持的组件列表
 
 | 组件名 | 组件说明 |
 | --- | --- |
@@ -61,8 +61,11 @@ uni-ui x 没有写死的颜色和文字:
 | uni-collapse | [折叠面板](https://ext.dcloud.net.cn/plugin?name=uni-collapse-x) |
 | uni-combox | [组合框](https://ext.dcloud.net.cn/plugin?name=uni-combox-x) |
 | uni-drag-cell | [可拖拽排序组件](https://ext.dcloud.net.cn/plugin?name=uni-drag-cell) |
+| uni-easyinput | [增强输入框](https://ext.dcloud.net.cn/plugin?name=uni-easyinput) |
 | uni-fab-button | [uni-fab-button](https://ext.dcloud.net.cn/plugin?name=uni-fab-button) |
 | uni-index-bar | [uni-index-bar](https://ext.dcloud.net.cn/plugin?name=uni-index-bar) |
+| uni-forms | [表单](https://ext.dcloud.net.cn/plugin?name=uni-forms) |
+| uni-icons | [图标](https://ext.dcloud.net.cn/plugin?name=uni-icons) |
 | uni-link | [链接](https://ext.dcloud.net.cn/plugin?name=uni-link-x) |
 | uni-nav-bar | [uni-nav-bar](https://ext.dcloud.net.cn/plugin?name=uni-nav-bar-x) |
 | uni-number-box | [数字输入框](https://ext.dcloud.net.cn/plugin?name=uni-number-box-x) |
@@ -72,7 +75,7 @@ uni-ui x 没有写死的颜色和文字:
 | uni-time-format | [时间格式化](https://ext.dcloud.net.cn/plugin?name=uni-time-format) |
 <!-- 组件列表结束 -->
 
-# uni-ui的升级建议@uniuiupgrade
+## uni-ui的升级建议@uniuiupgrade
 
 为uni-app提供的uni-ui，升级到uni-app x时无法直接对照升级，因为组件名称、用法都有变化。
 
@@ -84,22 +87,22 @@ uni-ui x 没有写死的颜色和文字:
 |uni-calendar					|日历										|见hello uni-app x里的模板中的日历页面								|
 |uni-card							|卡片										|无																									|
 |uni-collapse					|折叠面板								|改用uni-collapse																		|
-|uni-combox						|组合框									|无																									|
+|uni-combox						|组合框									|改用uni-combox														|
 |uni-countdown				|倒计时									|无																									|
 |uni-data-checkbox		|数据选择器							|无																									|
 |uni-data-picker			|数据驱动的picker选择器	|组件本身支持uni-app x																|
 |uni-dateformat				|日期格式化							|改用uni-time-format																	|
 |uni-datetime-picker	|日期选择器							|内置组件picker支持mode=date													|
 |uni-drawer						|抽屉										|改用内置组件page-container													|
-|uni-easyinput				|增强输入框							|无																									|
+|uni-easyinput				|增强输入框							|改用uni-easyinput													|
 |uni-fab							|悬浮按钮								|改用uni-fab-button																	|
 |uni-fav							|收藏按钮								|无																									|
 |uni-file-picker			|文件选择上传						|无																									|
-|uni-forms						|表单										|改用内置组件form																		|
+|uni-forms						|表单										|改用uni-forms																				|
 |uni-goods-nav				|商品导航								|无																									|
 |uni-grid							|宫格										|无																									|
 |uni-group						|分组										|无																									|
-|uni-icons						|图标										|无																									|
+|uni-icons						|图标										|改用uni-icons																		|
 |uni-indexed-list			|索引列表								|改用uni-index-bar																		|
 |uni-link							|超链接									|改用uni-link																				|
 |uni-list							|列表										|使用内置组件list																		|
@@ -123,6 +126,6 @@ uni-ui x 没有写死的颜色和文字:
 
 标记为`无`的，大多比较简单，对于AI而言直接写相关UI比下载学习一个组件更合适。
 
-# 交流群
+## 交流群
 
 有关 uni-ui-x 组件的任何意见或建议，欢迎通过 [uni-ui-x im 交流群](https://ext.dcloud.net.cn/publisher/start-session?pluginId=27852) 沟通交流。
