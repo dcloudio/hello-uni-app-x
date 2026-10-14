@@ -141,7 +141,7 @@
           </view>
         </view>
         <text class="field-label">每页数量</text>
-        <input class="config-input" v-model="pageSizeInput" placeholder="10" />
+        <input class="config-input" v-model="pageSizeInput" placeholder="20" />
         <view class="field-row">
           <view class="field-col">
             <text class="field-label">回调 userId（选填）</text>
@@ -185,7 +185,7 @@
     items: DramaInfo[]
   }
 
-  const DEFAULT_PAGE_SIZE = 10
+  const DEFAULT_PAGE_SIZE = 20
   /** 上架前替换为你自己在 uni-ad 后台申请的短剧广告位 ID（也可在右上角弹窗配置）。 */
   const DEFAULT_ADPID = "1158231135"
   /** 模块加载兜底超时（毫秒）：超时仍未就绪则关闭 loading 并展示错误界面。 */
@@ -501,8 +501,7 @@
     }
     switch (kind) {
       case 'recommended':
-        // 推荐接口翻页返回同一批数据（日志已证实 page=2 firstId 与 page=1 相同），改用可分页的 getList。
-        dramaAd?.getList({ page: page, pageSize: size, order: 'default', success: success, fail: failure } as DramaListOptions)
+        dramaAd?.getRecommendedList({ page: page, pageSize: size, success: success, fail: failure } as DramaListOptions)
         break
       case 'rank':
         dramaAd?.getList({ page: page, pageSize: size, order: 'default', success: success, fail: failure } as DramaListOptions)
@@ -547,9 +546,14 @@
     loadMore()
   }
 
-  /** 图片加载失败日志：记录 dramaId 与 coverUrl，定位图片加载问题。 */
+  /** 图片加载失败标记（非响应式，避免在模板 v-for 里追踪导致 Vue warn）。 */
+  let imageErrorSet: string[] = []
+
   function onImageError(dramaId: string, coverUrl: string) {
     console.error("[drama-home] image error -> dramaId=" + dramaId + " coverUrl=" + coverUrl)
+    if (imageErrorSet.indexOf(dramaId) < 0) {
+      imageErrorSet.push(dramaId)
+    }
   }
 
   /** 触底加载更多。 */
