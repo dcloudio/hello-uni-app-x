@@ -122,23 +122,6 @@
     return base + loadingDots.value + "（" + loadingSeconds.value + "s）"
   })
 
-  /** 启动秒表：动态点点 + 已等待秒数；到达兜底时间触发超时错误面板。 */
-  function startDots() {
-    stopDots()
-    loadingSeconds.value = 0
-    dotsTimer = setInterval(() => {
-      loadingSeconds.value = loadingSeconds.value + 1
-      if (loadingDots.value.length >= 3) {
-        loadingDots.value = ""
-      } else {
-        loadingDots.value = loadingDots.value + "."
-      }
-      if (loadingSeconds.value >= MODULE_TIMEOUT / 1000) {
-        onModuleTimeout()
-      }
-    }, 1000)
-  }
-
   function stopDots() {
     const timer = dotsTimer
     if (timer != null) {
@@ -161,6 +144,23 @@
     errorReason.value = "等待 " + (MODULE_TIMEOUT / 1000) + " 秒仍未收到短剧首页加载结果\n\n可能原因：\n1. 网络连接异常\n2. adpid 未开通短剧能力或配置有误\n3. 打包包名与 gm_SDK_Setting.json 中 license 包名不一致\n4. 渠道服务暂时不可用"
     stateText.value = "组件加载超时，请检查网络后重试"
     console.error("[drama-component] 组件加载超时（" + MODULE_TIMEOUT + "ms 无响应）")
+  }
+
+  /** 启动秒表：动态点点 + 已等待秒数；到达兜底时间触发超时错误面板。 */
+  function startDots() {
+    stopDots()
+    loadingSeconds.value = 0
+    dotsTimer = setInterval(() => {
+      loadingSeconds.value = loadingSeconds.value + 1
+      if (loadingDots.value.length >= 3) {
+        loadingDots.value = ""
+      } else {
+        loadingDots.value = loadingDots.value + "."
+      }
+      if (loadingSeconds.value >= MODULE_TIMEOUT / 1000) {
+        onModuleTimeout()
+      }
+    }, 1000)
   }
 
   // ---- 弹窗可配置参数 ----
@@ -213,6 +213,17 @@
   function noop() {
   }
 
+  /** 重载组件：全局 loading + 超时兜底 + 变更 key 重建。 */
+  function reloadComponent() {
+    stateText.value = "正在重载短剧首页..."
+    moduleFailed = false
+    errorReason.value = ""
+    showErrorPanel.value = false
+    componentLoading.value = true
+    startDots()
+    dramaKey.value = dramaKey.value + 1
+  }
+
   /** 保存参数并重载组件：变更 key 触发组件重建。 */
   function saveConfig() {
     const pid = adpidInput.value.trim()
@@ -232,17 +243,6 @@
   /** 错误状态重试：重建组件（变更 key）。 */
   function retryLast() {
     reloadComponent()
-  }
-
-  /** 重载组件：全局 loading + 超时兜底 + 变更 key 重建。 */
-  function reloadComponent() {
-    stateText.value = "正在重载短剧首页..."
-    moduleFailed = false
-    errorReason.value = ""
-    showErrorPanel.value = false
-    componentLoading.value = true
-    startDots()
-    dramaKey.value = dramaKey.value + 1
   }
 
   function onComponentLoad(e: UniNativeViewEvent) {
@@ -370,10 +370,10 @@
   }
 
   @keyframes ring-spin {
-    from {
+    0% {
       transform: rotate(0deg);
     }
-    to {
+    100% {
       transform: rotate(360deg);
     }
   }
