@@ -105,7 +105,7 @@
       </list-item>
 
       <!-- 空态：区分加载失败 / 收藏-记录为空 / 普通无数据。 -->
-      <list-item class="footer-cell" type="3" v-if="dramaList.length == 0 && !firstLoading && !globalLoading && !loading">
+      <list-item class="empty-state-cell" type="3" v-if="dramaList.length == 0 && !firstLoading && !globalLoading && !loading">
         <view class="empty-box">
           <!-- 加载失败 -->
           <view class="empty-inner" v-if="errorReason.length > 0 || stateText.length > 0">
@@ -381,7 +381,12 @@
       i = i + 2
     }
     gridRows.value = rows
-    // 空状态条件日志：验证空态到底该不该显示
+    // 打印所有封面 URL，与 image error 日志对比找出差异
+    for (let j = 0; j < list.length; j++) {
+      const d = list[j]
+      console.log("[封面URL] dramaId=" + d.dramaId + " urlLen=" + d.coverUrl.length + " url=" + d.coverUrl)
+    }
+    // 空状态条件日志
     console.log("[空状态验证] dramaList.length=" + dramaList.value.length
       + " firstLoading=" + firstLoading.value
       + " globalLoading=" + globalLoading.value
@@ -622,12 +627,19 @@
     loadPage(1, true)
   }
 
+  /** 正在打开播放页（防重复点击）。 */
+  const isOpening = ref(false)
+
   /** 打开短剧播放页。 */
   function openDrama(item: DramaInfo) {
+    if (isOpening.value) {
+      return
+    }
     if (dramaAd == null || !moduleReady) {
       uni.showToast({ title: "短剧模块加载中，请稍候", icon: "error", position: "bottom" })
       return
     }
+    isOpening.value = true
     console.log("[drama-home] open -> dramaId=" + item.dramaId + " title=" + item.title)
     dramaAd?.openPage({
       dramaId: item.dramaId,
@@ -637,9 +649,11 @@
       urlCallback: buildUrlCallback(),
       success: () => {
         console.log("[drama-home] openPage success -> 播放页已打开，title=" + item.title)
+        isOpening.value = false
       },
       fail: (error: IUniDramaError) => {
         console.error("[drama-home] openPage fail -> code=" + error.errCode + " msg=" + error.errMsg)
+        isOpening.value = false
         uni.showToast({ title: error.errMsg, icon: "error", position: "bottom" })
       }
     } as DramaOpenOptions)
@@ -962,7 +976,7 @@
   }
 
   /* 空态。 */
-  /* 空态容器：flex 纵向，居中显示。 */
+  /* 空态容器：flex 纵向，占满剩余高度居中显示。 */
   .empty-box {
     flex: 1;
     flex-direction: column;
