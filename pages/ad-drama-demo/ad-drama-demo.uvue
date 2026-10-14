@@ -105,7 +105,7 @@
       </list-item>
 
       <!-- 空态：区分加载失败 / 收藏-记录为空 / 普通无数据。 -->
-      <list-item class="empty-state-cell" type="3" v-if="dramaList.length == 0 && !firstLoading && !globalLoading && !loading">
+      <list-item class="empty-state-cell" type="4" v-if="dramaList.length == 0 && !firstLoading && !globalLoading && !loading">
         <view class="empty-box">
           <!-- 加载失败 -->
           <view class="empty-inner" v-if="errorReason.length > 0 || stateText.length > 0">
@@ -367,32 +367,46 @@
   const gridRows = ref<GridRow[]>([])
 
   /** 根据 dramaList 重建网格行：两列一行，奇数自动补位；在数据更新后同步调用。 */
-  function buildGridRows() {
-    const rows: GridRow[] = []
-    const list = dramaList.value
-    let i = 0
-    while (i < list.length) {
-      const items: DramaInfo[] = []
-      items.push(list[i])
-      if (i + 1 < list.length) {
-        items.push(list[i + 1])
+  /**
+   * 重建网格行：isRefresh=true 时整批替换（刷新/切频道），false 时只追加新 rows（翻页）。
+   * 增量追加避免整体重建导致 list-view 复用时产生空隙。
+   */
+  function buildGridRows(isRefresh: boolean) {
+    if (isRefresh) {
+      // 刷新：整批重建
+      const rows: GridRow[] = []
+      const list = dramaList.value
+      let i = 0
+      while (i < list.length) {
+        const items: DramaInfo[] = []
+        items.push(list[i])
+        if (i + 1 < list.length) {
+          items.push(list[i + 1])
+        }
+        rows.push({ key: list[i].dramaId, items: items })
+        i = i + 2
       }
-      rows.push({ key: list[i].dramaId, items: items })
-      i = i + 2
+      gridRows.value = rows
+    } else {
+      // 翻页：只追加新增的 rows（从现有 gridRows 末尾继续）
+      const existing = gridRows.value
+      const existCount = existing.length * 2  // 已有 rows 覆盖的 dramaList 元素数
+      const list = dramaList.value
+      const newRows: GridRow[] = []
+      let i = existCount
+      while (i < list.length) {
+        const items: DramaInfo[] = []
+        items.push(list[i])
+        if (i + 1 < list.length) {
+          items.push(list[i + 1])
+        }
+        newRows.push({ key: list[i].dramaId, items: items })
+        i = i + 2
+      }
+      if (newRows.length > 0) {
+        gridRows.value = existing.concat(newRows)
+      }
     }
-    gridRows.value = rows
-    // 打印所有封面 URL，与 image error 日志对比找出差异
-    for (let j = 0; j < list.length; j++) {
-      const d = list[j]
-      console.log("[封面URL] dramaId=" + d.dramaId + " urlLen=" + d.coverUrl.length + " url=" + d.coverUrl)
-    }
-    // 空状态条件日志
-    console.log("[空状态验证] dramaList.length=" + dramaList.value.length
-      + " firstLoading=" + firstLoading.value
-      + " globalLoading=" + globalLoading.value
-      + " loading=" + loading.value
-      + " gridRows.length=" + rows.length
-      + " 空态是否应显示=" + (dramaList.value.length == 0 && !firstLoading.value && !globalLoading.value && !loading.value))
   }
 
   function toNumber(value: string, fallback: number): number {
@@ -516,8 +530,8 @@
         dramaList.value = dramaList.value.concat(infos)
         hasMore.value = infos.length > 0
       }
-      // 数据变化后同步重建网格行（手动调用，避免 computed 在异步回调里触发 effect 嵌套）。
-      buildGridRows()
+      // 数据变化后同步重建网格行：刷新整批替换，翻页只追加新 rows（防止空隙）。
+      buildGridRows(isRefresh)
       console.log("[drama-home] " + kind + " page=" + page + " -> count=" + infos.length)
     }
     const failure = (error: IUniDramaError) => {
