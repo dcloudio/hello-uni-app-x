@@ -87,8 +87,8 @@
                 <text class="poster-badge-text">{{ item.totalEpisodes }}集</text>
               </view>
             </view>
-            <text class="poster-title">{{ item.title }}</text>
-            <text class="poster-sub" v-if="item.categoryName.length > 0">{{ item.categoryName }}</text>
+            <text class="poster-title" :max-lines="1">{{ item.title }}</text>
+            <text class="poster-sub" :max-lines="1" v-if="item.categoryName.length > 0">{{ item.categoryName }}</text>
           </view>
           <!-- 奇数补位：保持网格对齐。 -->
           <view class="poster-card poster-card-empty" v-if="row.items.length == 1"></view>
@@ -104,14 +104,42 @@
         </view>
       </list-item>
 
-      <!-- 空态。 -->
-      <list-item class="footer-cell" type="3" v-if="dramaList.length == 0 && !firstLoading && !globalLoading">
+      <!-- 空态：区分加载失败 / 收藏-记录为空 / 普通无数据。 -->
+      <list-item class="empty-state-cell" type="4" v-if="dramaList.length == 0 && !firstLoading && !globalLoading && !loading">
         <view class="empty-box">
-          <text class="empty-icon">🎬</text>
-          <text class="empty-text" v-if="errorReason.length > 0">{{ errorReason }}</text>
-          <text class="empty-text" v-else>{{ emptyText }}</text>
-          <view class="empty-btn" @click="retryLast">
-            <text class="empty-btn-text">重新加载</text>
+          <!-- 加载失败 -->
+          <view class="empty-inner" v-if="errorReason.length > 0 || stateText.length > 0">
+            <text class="empty-icon">⚠️</text>
+            <text class="empty-text">{{ errorReason.length > 0 ? errorReason : stateText }}</text>
+            <view class="empty-btn" @click="retryLast">
+              <text class="empty-btn-text">重新加载</text>
+            </view>
+          </view>
+          <!-- 收藏为空 -->
+          <view class="empty-inner" v-else-if="currentKind == 'collection'">
+            <text class="empty-icon">❤️</text>
+            <text class="empty-title">还没有收藏的短剧</text>
+            <text class="empty-text">在播放短剧时收藏喜欢的剧集，就会显示在这里</text>
+            <view class="empty-btn empty-btn-outline" @click="switchKind('recommended')">
+              <text class="empty-btn-text-outline">去推荐页看看 ›</text>
+            </view>
+          </view>
+          <!-- 观看记录为空 -->
+          <view class="empty-inner" v-else-if="currentKind == 'history'">
+            <text class="empty-icon">🕐</text>
+            <text class="empty-title">还没有观看记录</text>
+            <text class="empty-text">看过的短剧会记录在这里，随时回来续集</text>
+            <view class="empty-btn empty-btn-outline" @click="switchKind('recommended')">
+              <text class="empty-btn-text-outline">去推荐页开始看 ›</text>
+            </view>
+          </view>
+          <!-- 普通无数据 -->
+          <view class="empty-inner" v-else>
+            <text class="empty-icon">🎬</text>
+            <text class="empty-text">暂无内容，下拉刷新试试</text>
+            <view class="empty-btn" @click="retryLast">
+              <text class="empty-btn-text">刷新</text>
+            </view>
           </view>
         </view>
       </list-item>
@@ -339,20 +367,46 @@
   const gridRows = ref<GridRow[]>([])
 
   /** 根据 dramaList 重建网格行：两列一行，奇数自动补位；在数据更新后同步调用。 */
-  function buildGridRows() {
-    const rows: GridRow[] = []
-    const list = dramaList.value
-    let i = 0
-    while (i < list.length) {
-      const items: DramaInfo[] = []
-      items.push(list[i])
-      if (i + 1 < list.length) {
-        items.push(list[i + 1])
+  /**
+   * 重建网格行：isRefresh=true 时整批替换（刷新/切频道），false 时只追加新 rows（翻页）。
+   * 增量追加避免整体重建导致 list-view 复用时产生空隙。
+   */
+  function buildGridRows(isRefresh: boolean) {
+    if (isRefresh) {
+      // 刷新：整批重建
+      const rows: GridRow[] = []
+      const list = dramaList.value
+      let i = 0
+      while (i < list.length) {
+        const items: DramaInfo[] = []
+        items.push(list[i])
+        if (i + 1 < list.length) {
+          items.push(list[i + 1])
+        }
+        rows.push({ key: list[i].dramaId, items: items })
+        i = i + 2
       }
-      rows.push({ key: list[i].dramaId, items: items })
-      i = i + 2
+      gridRows.value = rows
+    } else {
+      // 翻页：只追加新增的 rows（从现有 gridRows 末尾继续）
+      const existing = gridRows.value
+      const existCount = existing.length * 2  // 已有 rows 覆盖的 dramaList 元素数
+      const list = dramaList.value
+      const newRows: GridRow[] = []
+      let i = existCount
+      while (i < list.length) {
+        const items: DramaInfo[] = []
+        items.push(list[i])
+        if (i + 1 < list.length) {
+          items.push(list[i + 1])
+        }
+        newRows.push({ key: list[i].dramaId, items: items })
+        i = i + 2
+      }
+      if (newRows.length > 0) {
+        gridRows.value = existing.concat(newRows)
+      }
     }
-    gridRows.value = rows
   }
 
   function toNumber(value: string, fallback: number): number {
@@ -472,23 +526,12 @@
         currentPage.value = 1
         hasMore.value = infos.length > 0
       } else {
-        const existIds: string[] = []
-        for (let i = 0; i < dramaList.value.length; i++) {
-          existIds.push(dramaList.value[i].dramaId)
-        }
-        const fresh: DramaInfo[] = []
-        for (let i = 0; i < infos.length; i++) {
-          const info = infos[i]
-          if (existIds.indexOf(info.dramaId) < 0) {
-            fresh.push(info)
-          }
-        }
         currentPage.value = page
-        dramaList.value = dramaList.value.concat(fresh)
-        hasMore.value = infos.length > 0 && fresh.length > 0
+        dramaList.value = dramaList.value.concat(infos)
+        hasMore.value = infos.length > 0
       }
-      // 数据变化后同步重建网格行（手动调用，避免 computed 在异步回调里触发 effect 嵌套）。
-      buildGridRows()
+      // 数据变化后同步重建网格行：刷新整批替换，翻页只追加新 rows（防止空隙）。
+      buildGridRows(isRefresh)
       console.log("[drama-home] " + kind + " page=" + page + " -> count=" + infos.length)
     }
     const failure = (error: IUniDramaError) => {
@@ -525,6 +568,7 @@
     dramaList.value = []
     gridRows.value = [] as GridRow[]
     firstLoading.value = true
+    console.log("[空状态验证] switchKind=" + kind + " 清空列表 firstLoading=true loading=" + loading.value)
     loadPage(1, true)
   }
 
@@ -550,7 +594,15 @@
   let imageErrorSet: string[] = []
 
   function onImageError(dramaId: string, coverUrl: string) {
-    console.error("[drama-home] image error -> dramaId=" + dramaId + " coverUrl=" + coverUrl)
+    // 图片加载验证日志：区分 URL 为空 / URL 有值但加载失败 / 签名过期
+    const urlLen = coverUrl.length
+    const hasExpires = coverUrl.indexOf("x-expires=") >= 0
+    const hasSig = coverUrl.indexOf("x-signature=") >= 0
+    console.error("[图片验证] image error -> dramaId=" + dramaId
+      + " urlLen=" + urlLen
+      + " hasExpires=" + hasExpires
+      + " hasSig=" + hasSig
+      + "\n  url=" + (urlLen > 0 ? coverUrl.substring(0, Math.min(80, urlLen)) + "..." : "(空)"))
     if (imageErrorSet.indexOf(dramaId) < 0) {
       imageErrorSet.push(dramaId)
     }
@@ -578,24 +630,33 @@
     loadPage(1, true)
   }
 
+  /** 正在打开播放页（防重复点击）。 */
+  const isOpening = ref(false)
+
   /** 打开短剧播放页。 */
   function openDrama(item: DramaInfo) {
+    if (isOpening.value) {
+      return
+    }
     if (dramaAd == null || !moduleReady) {
       uni.showToast({ title: "短剧模块加载中，请稍候", icon: "error", position: "bottom" })
       return
     }
+    isOpening.value = true
     console.log("[drama-home] open -> dramaId=" + item.dramaId + " title=" + item.title)
-    dramaAd?.open({
+    dramaAd?.openPage({
       dramaId: item.dramaId,
       episode: item.currentEpisode > 0 ? item.currentEpisode : 1,
       free: appliedFree.value,
       lock: appliedLock.value,
       urlCallback: buildUrlCallback(),
       success: () => {
-        console.log("[drama-home] open success -> 播放页已打开，title=" + item.title)
+        console.log("[drama-home] openPage success -> 播放页已打开，title=" + item.title)
+        isOpening.value = false
       },
       fail: (error: IUniDramaError) => {
-        console.error("[drama-home] open fail -> code=" + error.errCode + " msg=" + error.errMsg)
+        console.error("[drama-home] openPage fail -> code=" + error.errCode + " msg=" + error.errMsg)
+        isOpening.value = false
         uni.showToast({ title: error.errMsg, icon: "error", position: "bottom" })
       }
     } as DramaOpenOptions)
@@ -653,16 +714,18 @@
   }
 
   onMounted(() => {
-    // 进入页面即创建实例（创建即自动加载短剧模块），启动全局 loading 秒表。
     ensureInstance()
+  })
+
+  // 拦截返回键：短剧场是内容主页，不允许从这里退回到选择页。
+  // 返回 true = 阻止默认返回；用户在短剧场按返回键不做任何事（保持在短剧场）。
+  onBackPress((_ : OnBackPressOptions) : boolean | null => {
+    return true
   })
 
   onShow(() => {
     console.log("[drama-home] onShow -> kind=" + currentKind.value + " moduleReady=" + moduleReady + " loading=" + loading.value + " dramaList.length=" + dramaList.value.length)
-    // 从播放页返回：收藏/观看记录可能已变化，静默刷新对应频道。
-    // loading 守卫防止与正在进行的请求重叠导致重复刷新。
     if (moduleReady && !loading.value && (currentKind.value == 'history' || currentKind.value == 'collection')) {
-      console.log("[drama-home] onShow 静默刷新 -> " + currentKind.value)
       loadPage(1, true)
     }
   })
@@ -845,7 +908,6 @@
     height: 20px;
     font-weight: 600;
     color: #1F2421;
-    lines: 1;
     text-overflow: ellipsis;
     margin-bottom: 3px;
   }
@@ -855,7 +917,6 @@
     line-height: 16px;
     height: 16px;
     color: #9aa7b4;
-    lines: 1;
     text-overflow: ellipsis;
   }
 
@@ -918,14 +979,34 @@
   }
 
   /* 空态。 */
+  /* 空态容器：flex 纵向，占满剩余高度居中显示。 */
   .empty-box {
+    flex: 1;
+    flex-direction: column;
     align-items: center;
+    justify-content: center;
     padding: 60px 24px;
+    background-color: #F6F7F5;
+  }
+
+  /* 空态内容：纵向居中排列。 */
+  .empty-inner {
+    flex-direction: column;
+    align-items: center;
   }
 
   .empty-icon {
-    font-size: 44px;
-    margin-bottom: 12px;
+    font-size: 48px;
+    margin-bottom: 14px;
+  }
+
+  /* 空态标题（收藏/记录专用）。 */
+  .empty-title {
+    font-size: 16px;
+    font-weight: 600;
+    color: #1F2421;
+    margin-bottom: 8px;
+    text-align: center;
   }
 
   .empty-text {
@@ -933,18 +1014,34 @@
     color: #9aa7b4;
     text-align: center;
     line-height: 20px;
-    margin-bottom: 14px;
+    margin-bottom: 20px;
   }
 
+  /* 主色按钮（重新加载/刷新）。 */
   .empty-btn {
-    padding: 8px 26px;
-    border-radius: 18px;
+    padding: 10px 28px;
+    border-radius: 20px;
     background-color: #2F7D5B;
   }
 
   .empty-btn-text {
-    font-size: 13px;
+    font-size: 14px;
     color: #FFFFFF;
+  }
+
+  /* 描边按钮（去推荐页）。 */
+  .empty-btn-outline {
+    padding: 10px 28px;
+    border-radius: 20px;
+    background-color: #FFFFFF;
+    border-width: 1px;
+    border-style: solid;
+    border-color: #2F7D5B;
+  }
+
+  .empty-btn-text-outline {
+    font-size: 14px;
+    color: #2F7D5B;
   }
 
   /* 全局 loading 页：白底全屏，居中转环 + 动态文案。 */
