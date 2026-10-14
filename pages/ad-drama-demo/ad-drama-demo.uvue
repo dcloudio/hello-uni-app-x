@@ -39,16 +39,17 @@
       <text class="state-text">{{ stateText }}</text>
     </view>
 
-    <!-- 短剧海报流：list-view 长列表复用，下拉刷新 + 触底加载更多。 -->
-    <list-view
+    <!-- 短剧海报流：scroll-view（无复用机制，彻底避免 list-view 复用高度错乱导致的空隙）。 -->
+    <scroll-view
       class="drama-list"
+      direction="vertical"
       :refresher-enabled="!globalLoading"
       :refresher-triggered="refreshing"
       @refresherrefresh="onRefresh"
       @scrolltolower="onScrollToLower"
     >
-      <!-- 首屏数据骨架屏（模块就绪后、数据到达前的过渡）。 -->
-      <list-item class="skeleton-cell" type="1" v-if="firstLoading">
+      <!-- 首屏骨架屏。 -->
+      <view class="skeleton-cell" v-if="firstLoading">
         <view class="skeleton-row">
           <view class="skeleton-card">
             <view class="skeleton-cover"></view>
@@ -69,10 +70,10 @@
             <view class="skeleton-line"></view>
           </view>
         </view>
-      </list-item>
+      </view>
 
       <!-- 海报网格：每行 2 张海报。 -->
-      <list-item class="grid-cell" type="2" v-for="row in gridRows" :key="row.key">
+      <view class="grid-cell" v-for="row in gridRows" :key="row.key">
         <view class="grid-row">
           <view class="poster-card" v-for="item in row.items" :key="item.dramaId" @click="openDrama(item)">
             <view class="poster-box">
@@ -93,21 +94,20 @@
           <!-- 奇数补位：保持网格对齐。 -->
           <view class="poster-card poster-card-empty" v-if="row.items.length == 1"></view>
         </view>
-      </list-item>
+      </view>
 
-      <!-- 底部状态（可点击触发加载更多：兜底列表不满一屏时 scrolltolower 不触发）。 -->
-      <list-item class="footer-cell" type="3" v-if="dramaList.length > 0">
+      <!-- 底部状态（可点击触发加载更多）。 -->
+      <view class="footer-cell" v-if="dramaList.length > 0">
         <view class="footer-box" @click="onFooterClick">
           <text class="footer-text" v-if="loading">正在加载...</text>
           <text class="footer-text footer-text-action" v-else-if="hasMore">上滑或点击加载更多</text>
           <text class="footer-text" v-else>— 已经到底啦 —</text>
         </view>
-      </list-item>
+      </view>
 
-      <!-- 空态：区分加载失败 / 收藏-记录为空 / 普通无数据。 -->
-      <list-item class="empty-state-cell" type="4" v-if="dramaList.length == 0 && !firstLoading && !globalLoading && !loading">
+      <!-- 空态。 -->
+      <view class="empty-state-cell" v-if="dramaList.length == 0 && !firstLoading && !globalLoading && !loading">
         <view class="empty-box">
-          <!-- 加载失败 -->
           <view class="empty-inner" v-if="errorReason.length > 0 || stateText.length > 0">
             <text class="empty-icon">⚠️</text>
             <text class="empty-text">{{ errorReason.length > 0 ? errorReason : stateText }}</text>
@@ -115,7 +115,6 @@
               <text class="empty-btn-text">重新加载</text>
             </view>
           </view>
-          <!-- 收藏为空 -->
           <view class="empty-inner" v-else-if="currentKind == 'collection'">
             <text class="empty-icon">❤️</text>
             <text class="empty-title">还没有收藏的短剧</text>
@@ -124,7 +123,6 @@
               <text class="empty-btn-text-outline">去推荐页看看 ›</text>
             </view>
           </view>
-          <!-- 观看记录为空 -->
           <view class="empty-inner" v-else-if="currentKind == 'history'">
             <text class="empty-icon">🕐</text>
             <text class="empty-title">还没有观看记录</text>
@@ -133,7 +131,6 @@
               <text class="empty-btn-text-outline">去推荐页开始看 ›</text>
             </view>
           </view>
-          <!-- 普通无数据 -->
           <view class="empty-inner" v-else>
             <text class="empty-icon">🎬</text>
             <text class="empty-text">暂无内容，下拉刷新试试</text>
@@ -142,8 +139,8 @@
             </view>
           </view>
         </view>
-      </list-item>
-    </list-view>
+      </view>
+    </scroll-view>
 
     <!-- 全局 loading 页：短剧模块初始化 / 重建期间全屏展示，动态文案体现加载阶段。 -->
     <view class="global-loading" v-if="globalLoading">
@@ -715,12 +712,6 @@
 
   onMounted(() => {
     ensureInstance()
-  })
-
-  // 拦截返回键：短剧场是内容主页，不允许从这里退回到选择页。
-  // 返回 true = 阻止默认返回；用户在短剧场按返回键不做任何事（保持在短剧场）。
-  onBackPress((_ : OnBackPressOptions) : boolean | null => {
-    return true
   })
 
   onShow(() => {
