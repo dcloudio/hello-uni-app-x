@@ -104,14 +104,42 @@
         </view>
       </list-item>
 
-      <!-- 空态。 -->
-      <list-item class="footer-cell" type="3" v-if="dramaList.length == 0 && !firstLoading && !globalLoading">
+      <!-- 空态：区分加载失败 / 收藏-记录为空 / 普通无数据。 -->
+      <list-item class="footer-cell" type="3" v-if="dramaList.length == 0 && !firstLoading && !globalLoading && !loading">
         <view class="empty-box">
-          <text class="empty-icon">🎬</text>
-          <text class="empty-text" v-if="errorReason.length > 0">{{ errorReason }}</text>
-          <text class="empty-text" v-else>{{ emptyText }}</text>
-          <view class="empty-btn" @click="retryLast">
-            <text class="empty-btn-text">重新加载</text>
+          <!-- 加载失败 -->
+          <view class="empty-inner" v-if="errorReason.length > 0 || stateText.length > 0">
+            <text class="empty-icon">⚠️</text>
+            <text class="empty-text">{{ errorReason.length > 0 ? errorReason : stateText }}</text>
+            <view class="empty-btn" @click="retryLast">
+              <text class="empty-btn-text">重新加载</text>
+            </view>
+          </view>
+          <!-- 收藏为空 -->
+          <view class="empty-inner" v-else-if="currentKind == 'collection'">
+            <text class="empty-icon">❤️</text>
+            <text class="empty-title">还没有收藏的短剧</text>
+            <text class="empty-text">在播放短剧时收藏喜欢的剧集，就会显示在这里</text>
+            <view class="empty-btn empty-btn-outline" @click="switchKind('recommended')">
+              <text class="empty-btn-text-outline">去推荐页看看 ›</text>
+            </view>
+          </view>
+          <!-- 观看记录为空 -->
+          <view class="empty-inner" v-else-if="currentKind == 'history'">
+            <text class="empty-icon">🕐</text>
+            <text class="empty-title">还没有观看记录</text>
+            <text class="empty-text">看过的短剧会记录在这里，随时回来续集</text>
+            <view class="empty-btn empty-btn-outline" @click="switchKind('recommended')">
+              <text class="empty-btn-text-outline">去推荐页开始看 ›</text>
+            </view>
+          </view>
+          <!-- 普通无数据 -->
+          <view class="empty-inner" v-else>
+            <text class="empty-icon">🎬</text>
+            <text class="empty-text">暂无内容，下拉刷新试试</text>
+            <view class="empty-btn" @click="retryLast">
+              <text class="empty-btn-text">刷新</text>
+            </view>
           </view>
         </view>
       </list-item>
@@ -353,6 +381,13 @@
       i = i + 2
     }
     gridRows.value = rows
+    // 空状态条件日志：验证空态到底该不该显示
+    console.log("[空状态验证] dramaList.length=" + dramaList.value.length
+      + " firstLoading=" + firstLoading.value
+      + " globalLoading=" + globalLoading.value
+      + " loading=" + loading.value
+      + " gridRows.length=" + rows.length
+      + " 空态是否应显示=" + (dramaList.value.length == 0 && !firstLoading.value && !globalLoading.value && !loading.value))
   }
 
   function toNumber(value: string, fallback: number): number {
@@ -525,6 +560,7 @@
     dramaList.value = []
     gridRows.value = [] as GridRow[]
     firstLoading.value = true
+    console.log("[空状态验证] switchKind=" + kind + " 清空列表 firstLoading=true loading=" + loading.value)
     loadPage(1, true)
   }
 
@@ -550,7 +586,15 @@
   let imageErrorSet: string[] = []
 
   function onImageError(dramaId: string, coverUrl: string) {
-    console.error("[drama-home] image error -> dramaId=" + dramaId + " coverUrl=" + coverUrl)
+    // 图片加载验证日志：区分 URL 为空 / URL 有值但加载失败 / 签名过期
+    const urlLen = coverUrl.length
+    const hasExpires = coverUrl.indexOf("x-expires=") >= 0
+    const hasSig = coverUrl.indexOf("x-signature=") >= 0
+    console.error("[图片验证] image error -> dramaId=" + dramaId
+      + " urlLen=" + urlLen
+      + " hasExpires=" + hasExpires
+      + " hasSig=" + hasSig
+      + "\n  url=" + (urlLen > 0 ? coverUrl.substring(0, Math.min(80, urlLen)) + "..." : "(空)"))
     if (imageErrorSet.indexOf(dramaId) < 0) {
       imageErrorSet.push(dramaId)
     }
@@ -918,14 +962,34 @@
   }
 
   /* 空态。 */
+  /* 空态容器：flex 纵向，居中显示。 */
   .empty-box {
+    flex: 1;
+    flex-direction: column;
     align-items: center;
+    justify-content: center;
     padding: 60px 24px;
+    background-color: #F6F7F5;
+  }
+
+  /* 空态内容：纵向居中排列。 */
+  .empty-inner {
+    flex-direction: column;
+    align-items: center;
   }
 
   .empty-icon {
-    font-size: 44px;
-    margin-bottom: 12px;
+    font-size: 48px;
+    margin-bottom: 14px;
+  }
+
+  /* 空态标题（收藏/记录专用）。 */
+  .empty-title {
+    font-size: 16px;
+    font-weight: 600;
+    color: #1F2421;
+    margin-bottom: 8px;
+    text-align: center;
   }
 
   .empty-text {
@@ -933,18 +997,34 @@
     color: #9aa7b4;
     text-align: center;
     line-height: 20px;
-    margin-bottom: 14px;
+    margin-bottom: 20px;
   }
 
+  /* 主色按钮（重新加载/刷新）。 */
   .empty-btn {
-    padding: 8px 26px;
-    border-radius: 18px;
+    padding: 10px 28px;
+    border-radius: 20px;
     background-color: #2F7D5B;
   }
 
   .empty-btn-text {
-    font-size: 13px;
+    font-size: 14px;
     color: #FFFFFF;
+  }
+
+  /* 描边按钮（去推荐页）。 */
+  .empty-btn-outline {
+    padding: 10px 28px;
+    border-radius: 20px;
+    background-color: #FFFFFF;
+    border-width: 1px;
+    border-style: solid;
+    border-color: #2F7D5B;
+  }
+
+  .empty-btn-text-outline {
+    font-size: 14px;
+    color: #2F7D5B;
   }
 
   /* 全局 loading 页：白底全屏，居中转环 + 动态文案。 */
