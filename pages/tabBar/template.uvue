@@ -48,8 +48,6 @@
 
   const activeIndex = inject<Ref<number>>('tabBarCurrentIndex', ref(0))
 
-  const instance = getCurrentInstance()?.proxy
-
   type Page = {
     name : string
     enable ?: boolean
@@ -505,7 +503,11 @@
   // #endif
 
   // #ifdef WEB
-  watch(() => (instance as any)?.$route, (newRoute) => {
+  import { useRouter } from 'vue-router'
+  // Vapor 不支持实例 $route，VDOM/Vapor 统一通过 Router 获取路由。
+  // 直接监听 currentRoute ref，保留路由对象切换时的触发语义，无需深度监听。
+  const { currentRoute } = useRouter()
+  watch(currentRoute, (newRoute) => {
     if (newRoute && newRoute.matched.length) {
       let path = newRoute.path.split('/')[3]
       for (const item of list.value) {
