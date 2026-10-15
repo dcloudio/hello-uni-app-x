@@ -506,6 +506,8 @@
       uni.showToast({ title: "短剧模块加载中，请稍候", icon: "error", position: "bottom" })
       return
     }
+    // 打开播放页为异步加载，期间展示 loading 并拦截界面点击（mask 防重复点击）。
+    uni.showLoading({ title: "正在打开短剧...", mask: true })
     dramaAd?.open({
       dramaId: item.dramaId,
       episode: item.currentEpisode > 0 ? item.currentEpisode : 1,
@@ -514,8 +516,10 @@
       urlCallback: null,
       success: () => {
         console.log("[drama-search] open success -> " + item.title)
+        uni.hideLoading()
       },
       fail: (error: IUniDramaError) => {
+        uni.hideLoading()
         uni.showToast({ title: error.errMsg, icon: "error", position: "bottom" })
       }
     } as DramaOpenOptions)

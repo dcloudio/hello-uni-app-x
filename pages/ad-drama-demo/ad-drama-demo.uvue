@@ -48,8 +48,8 @@
       @refresherrefresh="onRefresh"
       @scrolltolower="onScrollToLower"
     >
-      <!-- 首屏骨架屏。 -->
-      <view class="skeleton-cell" v-if="firstLoading">
+      <!-- 首屏骨架屏：模块初始化中或首屏数据请求中（列表为空时）展示。 -->
+      <view class="skeleton-cell" v-if="firstLoading || (loading && dramaList.length == 0)">
         <view class="skeleton-row">
           <view class="skeleton-card">
             <view class="skeleton-cover"></view>
@@ -72,14 +72,15 @@
         </view>
       </view>
 
-      <!-- 海报网格：每行 2 张海报。 -->
+      <!-- 海报网格：每行 2 张海报；末行单条自动通栏补满，不留缺角。 -->
       <view class="grid-cell" v-for="row in gridRows" :key="row.key">
         <view class="grid-row">
-          <view class="poster-card" v-for="item in row.items" :key="item.dramaId" @click="openDrama(item)">
-            <view class="poster-box">
+          <view class="poster-card" :class="{ 'poster-card-full': row.items.length == 1 }" v-for="item in row.items" :key="item.dramaId" @click="openDrama(item)">
+            <view class="poster-box" :class="{ 'poster-box-side': row.items.length == 1 }">
               <image
                 v-if="item.coverUrl.length > 0"
                 class="poster-img"
+                :class="{ 'poster-img-side': row.items.length == 1 }"
                 :src="item.coverUrl"
                 mode="aspectFill"
                 @error="onImageError(item.dramaId, item.coverUrl)"
@@ -88,11 +89,11 @@
                 <text class="poster-badge-text">{{ item.totalEpisodes }}集</text>
               </view>
             </view>
-            <text class="poster-title" :max-lines="1">{{ item.title }}</text>
-            <text class="poster-sub" :max-lines="1" v-if="item.categoryName.length > 0">{{ item.categoryName }}</text>
+            <view class="poster-info" :class="{ 'poster-info-full': row.items.length == 1 }">
+              <text class="poster-title" :max-lines="1">{{ item.title }}</text>
+              <text class="poster-sub" :max-lines="1" v-if="item.categoryName.length > 0">{{ item.categoryName }}</text>
+            </view>
           </view>
-          <!-- 奇数补位：保持网格对齐。 -->
-          <view class="poster-card poster-card-empty" v-if="row.items.length == 1"></view>
         </view>
       </view>
 
@@ -210,7 +211,7 @@
     items: DramaInfo[]
   }
 
-  const DEFAULT_PAGE_SIZE = 20
+  const DEFAULT_PAGE_SIZE = 10
   /** 上架前替换为你自己在 uni-ad 后台申请的短剧广告位 ID（也可在右上角弹窗配置）。 */
   const DEFAULT_ADPID = "1158231135"
   /** 模块加载兜底超时（毫秒）：超时仍未就绪则关闭 loading 并展示错误界面。 */
@@ -363,16 +364,25 @@
   /** 海报网格行模型（ref，避免 computed 在异步回调里触发 Vue effect 嵌套警告）。 */
   const gridRows = ref<GridRow[]>([])
 
-  /** 根据 dramaList 重建网格行：两列一行，奇数自动补位；在数据更新后同步调用。 */
   /**
-   * 重建网格行：isRefresh=true 时整批替换（刷新/切频道），false 时只追加新 rows（翻页）。
-   * 增量追加避免整体重建导致 list-view 复用时产生空隙。
+   * 已构建为网格行的 dramaList 条目数。
+   * 修复：增量追加不能用 "行数*2" 推算已覆盖条数——列表条数为奇数时（最后一行只有 1 条），
+   * 行数*2 会大于实际条数，导致翻页时跳过 1 条数据并多出一个补位空卡。
+   */
+  let gridBuiltCount = 0
+
+  /**
+   * 重建网格行：isRefresh=true 时整批替换（刷新/切频道），false 时从 gridBuiltCount 起增量追加（翻页）。
+   * 增量追加避免整体重建导致列表复用时产生空隙。
    */
   function buildGridRows(isRefresh: boolean) {
+    const list = dramaList.value
+    console.log("[drama-home][grid] buildGridRows -> isRefresh=" + isRefresh
+      + " listLen=" + list.length + " builtCount=" + gridBuiltCount
+      + " existRows=" + gridRows.value.length)
     if (isRefresh) {
       // 刷新：整批重建
       const rows: GridRow[] = []
-      const list = dramaList.value
       let i = 0
       while (i < list.length) {
         const items: DramaInfo[] = []
@@ -384,13 +394,12 @@
         i = i + 2
       }
       gridRows.value = rows
+      gridBuiltCount = list.length
     } else {
-      // 翻页：只追加新增的 rows（从现有 gridRows 末尾继续）
+      // 翻页：只追加新增的 rows（从 gridBuiltCount 继续，精确对齐已构建条数）
       const existing = gridRows.value
-      const existCount = existing.length * 2  // 已有 rows 覆盖的 dramaList 元素数
-      const list = dramaList.value
       const newRows: GridRow[] = []
-      let i = existCount
+      let i = gridBuiltCount
       while (i < list.length) {
         const items: DramaInfo[] = []
         items.push(list[i])
@@ -400,10 +409,43 @@
         newRows.push({ key: list[i].dramaId, items: items })
         i = i + 2
       }
+      gridBuiltCount = list.length
       if (newRows.length > 0) {
         gridRows.value = existing.concat(newRows)
       }
     }
+    logGridSummary(isRefresh ? "refresh" : "append")
+  }
+
+  /** 网格行结构摘要日志：行数/卡片数/每行条数 + 重复与空 dramaId 检测。 */
+  function logGridSummary(tag: string) {
+    const rows = gridRows.value
+    const rowInfo: string[] = []
+    let cardCount = 0
+    for (let r = 0; r < rows.length; r++) {
+      rowInfo.push(rows[r].items.length + "")
+      cardCount = cardCount + rows[r].items.length
+    }
+    const list = dramaList.value
+    const seenIds: string[] = []
+    let dupIds = 0
+    let emptyIds = 0
+    for (let i = 0; i < list.length; i++) {
+      const id = list[i].dramaId
+      if (id.length == 0) {
+        emptyIds = emptyIds + 1
+      }
+      if (seenIds.indexOf(id) >= 0) {
+        dupIds = dupIds + 1
+      } else {
+        seenIds.push(id)
+      }
+    }
+    console.log("[drama-home][grid] " + tag + " -> rows=" + rows.length
+      + " cards=" + cardCount + " listLen=" + list.length
+      + " rowItems=[" + rowInfo.join(",") + "]"
+      + " dupIds=" + dupIds + " emptyIds=" + emptyIds
+      + " (rowItems 含 1 的行即奇数补位行，正常最多 1 个)")
   }
 
   function toNumber(value: string, fallback: number): number {
@@ -464,15 +506,31 @@
       if (isRefresh) {
         dramaList.value = infos
         currentPage.value = 1
+        // 实测收敛策略：只要渠道返回数据就允许继续翻页（渠道返回空才判定到底），
+        // 不用"是否满页"提前截断——渠道侧页大小可能与请求 pageSize 不一致。
         hasMore.value = infos.length > 0
       } else {
+        // 翻页数据直接追加，不做去重（渠道返回什么就展示什么）。
         currentPage.value = page
         dramaList.value = dramaList.value.concat(infos)
         hasMore.value = infos.length > 0
       }
+      // 数据明细日志：逐条打印本页返回的 dramaId:title，用于排查"请求 N 条展示 N-1 条"、
+      // 渠道翻页重叠（重复数据）或返回条数不足等问题。
+      const idTitles: string[] = []
+      for (let i = 0; i < infos.length; i++) {
+        idTitles.push(infos[i].dramaId + ":" + infos[i].title)
+      }
+      console.log("[drama-home][data] " + kind + " page=" + page + " isRefresh=" + isRefresh
+        + " count=" + infos.length + " items=[" + idTitles.join(" | ") + "]")
+      // hasMore 判定打印（实测收敛：count>0 允许继续翻页，渠道返回空才到底）。
+      console.log("[drama-home][hasMore] " + kind + " page=" + page
+        + " count=" + infos.length + " pageSize=" + size
+        + " -> hasMore=" + hasMore.value + " (count=0 即到底)")
       // 数据变化后同步重建网格行：刷新整批替换，翻页只追加新 rows（防止空隙）。
       buildGridRows(isRefresh)
-      console.log("[drama-home] " + kind + " page=" + page + " -> count=" + infos.length)
+      console.log("[drama-home] " + kind + " page=" + page + " -> count=" + infos.length
+        + " totalListLen=" + dramaList.value.length + " hasMore=" + hasMore.value)
     }
     const failure = (error: IUniDramaError) => {
       if (seq != requestSeq) {
@@ -522,6 +580,9 @@
       moduleReady = true
       moduleFailed = false
       stopDots()
+      // 模块就绪立即关闭全局 loading（秒数不再回 0 停留），数据请求交给骨架屏过渡，
+      // 消除"快加载好时秒数清零卡一下才出界面"的观感问题。
+      firstLoading.value = false
       loadPage(1, true)
     })
     ad.onError((err: IUniDramaError) => {
@@ -551,11 +612,12 @@
     dramaAd = null
     dramaList.value = []
     gridRows.value = [] as GridRow[]
+    gridBuiltCount = 0
     errorReason.value = ""
     ensureInstance()
   }
 
-  /** 切换频道：清空旧频道数据 + 骨架过渡，重置分页拉第一页。 */
+  /** 切换频道：清空旧频道数据，骨架屏过渡，重置分页拉第一页。 */
   function switchKind(kind: QueryKind) {
     if (currentKind.value == kind) {
       return
@@ -564,8 +626,8 @@
     hasMore.value = true
     dramaList.value = []
     gridRows.value = [] as GridRow[]
-    firstLoading.value = true
-    console.log("[空状态验证] switchKind=" + kind + " 清空列表 firstLoading=true loading=" + loading.value)
+    gridBuiltCount = 0
+    console.log("[drama-home] switchKind=" + kind + " 清空列表，骨架屏过渡 loading=" + loading.value)
     loadPage(1, true)
   }
 
@@ -640,6 +702,8 @@
       return
     }
     isOpening.value = true
+    // 打开播放页为异步加载（先加载详情再打开独立 Activity），期间展示 loading 并拦截界面点击。
+    uni.showLoading({ title: "正在打开短剧...", mask: true })
     console.log("[drama-home] open -> dramaId=" + item.dramaId + " title=" + item.title)
     dramaAd?.open({
       dramaId: item.dramaId,
@@ -649,10 +713,12 @@
       urlCallback: buildUrlCallback(),
       success: () => {
         console.log("[drama-home] open success -> 播放页已打开，title=" + item.title)
+        uni.hideLoading()
         isOpening.value = false
       },
       fail: (error: IUniDramaError) => {
         console.error("[drama-home] open fail -> code=" + error.errCode + " msg=" + error.errMsg)
+        uni.hideLoading()
         isOpening.value = false
         uni.showToast({ title: error.errMsg, icon: "error", position: "bottom" })
       }
@@ -861,6 +927,35 @@
   .poster-card-empty {
     background-color: #F6F7F5;
     margin-right: 0px;
+  }
+
+  /* 末行单条通栏卡：横向左图右文自动补满整行，避免网格右下缺角。 */
+  .poster-card-full {
+    flex-direction: row;
+    align-items: center;
+    margin-right: 0px;
+  }
+
+  /* 通栏卡内的海报：保持竖图比例的固定尺寸侧排。 */
+  .poster-box-side {
+    width: 110px;
+    height: 147px;
+    margin-bottom: 0px;
+    margin-right: 12px;
+  }
+
+  .poster-img-side {
+    width: 110px;
+    height: 147px;
+  }
+
+  /* 海报文字容器：双列卡纵向排在海报下方；通栏卡 flex 占满海报右侧。 */
+  .poster-info {
+    flex-direction: column;
+  }
+
+  .poster-info-full {
+    flex: 1;
   }
 
   .poster-box {
