@@ -37,9 +37,6 @@ describe('slider', () => {
     const newValue = await slider.property('value')
     expect(newValue.toString()).toBe(sliderValue + '')
   })
-  if(isVapor) {
-    return
-  }
   it('color', async () => {
     const slider = await page.$('#slider-custom-color-and-size')
     expect(await slider.attribute('backgroundColor')).toBe('#000000')
