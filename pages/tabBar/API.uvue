@@ -189,6 +189,31 @@
   }, { immediate: true })
   // #endif
 
+  // #ifdef WEB
+  function getTabBarElement() : Element | null {
+    return document.querySelector('.uni-tabbar-bottom .uni-tabbar')
+  }
+
+  function getTabBarLabels() : NodeListOf<Element> {
+    return document.querySelectorAll('.uni-tabbar-bottom .uni-tabbar__label')
+  }
+
+  function getTabBarItemText(index: number) : string {
+    const label = getTabBarLabels()[index] as HTMLElement | undefined
+    return label != null ? (label.textContent || '').trim() : ''
+  }
+
+  function getTabBarStyle(name: string) : string {
+    const tabBar = getTabBarElement()
+    return tabBar != null ? getComputedStyle(tabBar).getPropertyValue(name) : ''
+  }
+
+  function getTabBarItemStyle(index: number, name: string) : string {
+    const label = getTabBarLabels()[index] as HTMLElement | undefined
+    return label != null ? getComputedStyle(label).getPropertyValue(name) : ''
+  }
+  // #endif
+
   // #ifdef APP-ANDROID
   const testOpenDialogPage = () => {
     uni.openDialogPage({
@@ -205,6 +230,11 @@
   defineExpose({
     // #ifdef APP && VUE3-VAPOR
     getOnTabItemTapTestResult,
+    // #endif
+    // #ifdef WEB
+    getTabBarItemText,
+    getTabBarStyle,
+    getTabBarItemStyle,
     // #endif
     // #ifdef APP-ANDROID
     testOpenDialogPage,
