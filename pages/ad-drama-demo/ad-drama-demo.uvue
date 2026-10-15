@@ -1,6 +1,6 @@
 <template>
   <view class="page-root">
-    <!-- #ifdef APP-ANDROID -->
+    <!-- #ifdef APP-ANDROID || APP-IOS -->
     <!-- 工具行：搜索入口 + 右上角参数。 -->
     <view class="tool-row">
       <view class="nav-search" @click="goSearch">
@@ -186,17 +186,17 @@
     </view>
     <!-- #endif -->
 
-    <!-- #ifndef APP-ANDROID -->
+    <!-- #ifndef APP-ANDROID || APP-IOS -->
     <view class="unsupported-box">
-      <text class="unsupported-title">仅支持 Android</text>
-      <text class="unsupported-text">短剧能力来自 uni-ad 原生库（Android），请在 Android 平台运行。</text>
+      <text class="unsupported-title">仅支持 Android 和 iOS</text>
+      <text class="unsupported-text">请在 Android 或 iOS 平台使用包含短剧原生依赖的自定义基座运行。</text>
     </view>
     <!-- #endif -->
   </view>
 </template>
 
 <script setup lang="uts">
-  // #ifdef APP-ANDROID
+  // #ifdef APP-ANDROID || APP-IOS
   import { DramaAd, DramaInfo, DramaUrlCallback, IUniDramaError, DramaListResult, DramaEventResult, CreateDramaAdOptions, DramaListOptions, DramaOpenOptions } from "@/uni_modules/uni-drama"
 
   /** 数据源：推荐（getRecommendedList）/ 收藏 / 观看记录。
@@ -641,18 +641,18 @@
     }
     isOpening.value = true
     console.log("[drama-home] open -> dramaId=" + item.dramaId + " title=" + item.title)
-    dramaAd?.openPage({
+    dramaAd?.open({
       dramaId: item.dramaId,
       episode: item.currentEpisode > 0 ? item.currentEpisode : 1,
       free: appliedFree.value,
       lock: appliedLock.value,
       urlCallback: buildUrlCallback(),
       success: () => {
-        console.log("[drama-home] openPage success -> 播放页已打开，title=" + item.title)
+        console.log("[drama-home] open success -> 播放页已打开，title=" + item.title)
         isOpening.value = false
       },
       fail: (error: IUniDramaError) => {
-        console.error("[drama-home] openPage fail -> code=" + error.errCode + " msg=" + error.errMsg)
+        console.error("[drama-home] open fail -> code=" + error.errCode + " msg=" + error.errMsg)
         isOpening.value = false
         uni.showToast({ title: error.errMsg, icon: "error", position: "bottom" })
       }
@@ -1173,7 +1173,7 @@
     margin-right: 0px;
   }
 
-  /* 非 Android 提示。 */
+  /* 不支持平台的提示。 */
   .unsupported-box {
     flex: 1;
     align-items: center;

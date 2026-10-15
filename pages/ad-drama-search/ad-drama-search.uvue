@@ -1,6 +1,6 @@
 <template>
   <view class="page-root">
-    <!-- #ifdef APP-ANDROID -->
+    <!-- #ifdef APP-ANDROID || APP-IOS -->
     <!-- 搜索栏：输入框 + 明显的搜索按钮。 -->
     <view class="search-bar">
       <input
@@ -114,17 +114,17 @@
     </view>
     <!-- #endif -->
 
-    <!-- #ifndef APP-ANDROID -->
+    <!-- #ifndef APP-ANDROID || APP-IOS -->
     <view class="unsupported-box">
-      <text class="unsupported-title">仅支持 Android</text>
-      <text class="unsupported-text">短剧能力来自 uni-ad 原生库（Android），请在 Android 平台运行。</text>
+      <text class="unsupported-title">仅支持 Android 和 iOS</text>
+      <text class="unsupported-text">请在 Android 或 iOS 平台使用包含短剧原生依赖的自定义基座运行。</text>
     </view>
     <!-- #endif -->
   </view>
 </template>
 
 <script setup lang="uts">
-  // #ifdef APP-ANDROID
+  // #ifdef APP-ANDROID || APP-IOS
   import { DramaAd, DramaInfo, IUniDramaError, DramaListResult, DramaEventResult, CreateDramaAdOptions, DramaSearchOptions, DramaOpenOptions } from "@/uni_modules/uni-drama"
 
   /** 网格行模型。 */
@@ -506,7 +506,7 @@
       uni.showToast({ title: "短剧模块加载中，请稍候", icon: "error", position: "bottom" })
       return
     }
-    dramaAd?.openPage({
+    dramaAd?.open({
       dramaId: item.dramaId,
       episode: item.currentEpisode > 0 ? item.currentEpisode : 1,
       free: Math.max(1, appliedFree.value),
@@ -849,7 +849,7 @@
     color: #9aa7b4;
   }
 
-  /* 非 Android 提示。 */
+  /* 不支持平台的提示。 */
   .unsupported-box {
     flex: 1;
     align-items: center;
