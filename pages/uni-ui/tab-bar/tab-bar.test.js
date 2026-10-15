@@ -3,7 +3,7 @@ const isAndroid = platformInfo.startsWith('android')
 const isIos = platformInfo.startsWith('ios')
 const isHarmony = platformInfo.startsWith('harmony')
 const isApp = isAndroid || isIos || isHarmony
-const isVapor = process.env.UNI_APP_X_DOM2 === "true"
+const isDom2 = process.env.UNI_APP_X_DOM2 === "true"
 
 const PAGE_PATHS = [
   '/pages/uni-ui/tab-bar/tab-bar',
@@ -14,7 +14,7 @@ const PAGE_PATHS = [
 ]
 
 // app 非蒸汽模式不支持
-if (!(isApp && !isVapor)) {
+if (!(isApp && !isDom2)) {
   PAGE_PATHS.push('/pages/uni-ui/tab-bar/tab-bar-blur')
 }
 
