@@ -366,6 +366,7 @@ if (!isMP) {
     '/pages/component/slider/slider-in-swiper',
     '/pages/component/switch/switch',
     '/pages/component/image/image-orientation',
+    '/pages/component/image/image-mode-svg',
     '/pages/component/navigator/navigator',
     '/pages/component/navigator/navigate',
     '/pages/component/navigator/redirect',
