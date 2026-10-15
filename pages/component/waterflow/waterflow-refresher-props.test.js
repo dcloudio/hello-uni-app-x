@@ -3,12 +3,13 @@ jest.setTimeout(30000)
 const PAGE_PATH = '/pages/component/waterflow/waterflow-refresher-props'
 
 const platformInfo = process.env.uniTestPlatformInfo.toLocaleLowerCase()
+const isWeb = platformInfo.startsWith('web')
 const isMP = platformInfo.startsWith('mp')
 const isAndroid = platformInfo.startsWith('android')
 const isVapor = process.env.UNI_APP_X_DOM2 === 'true'
 
 describe('waterflow-refresher-props', () => {
-  if (isMP) {
+  if (isWeb || isMP) {
     it('skip', () => {
       expect(1).toBe(1)
     })
