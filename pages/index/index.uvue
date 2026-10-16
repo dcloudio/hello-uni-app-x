@@ -49,11 +49,13 @@
 				:devices="panelDevices" :selected-device-id="selectedDeviceId" :connected-device-id="panelConnectedDeviceId"
 				:connected-device-ids="connectedIds" :scan-services-text="scanServicesText"
 				:connected-services-text="connectedServicesText" :scan-interval-text="scanIntervalText"
+				:scan-duration-text="scanDurationText" :scan-remaining-seconds="scanRemainingSeconds"
 				:allow-duplicates="allowDuplicates" :ignore-unknown-devices="ignoreUnknown"
 				:filter-connectable-devices="filterConnectable" :scan-pending="scanPending"
-				:connection-pending="connectionPending" :query-pending="queryPending"
+				:connection-pending="connectionPending" :connecting-ids="connectingIds" :query-pending="queryPending"
 				@scan-services-change="scanServicesText = $event" @connected-services-change="connectedServicesText = $event"
-				@scan-interval-change="scanIntervalText = $event" @duplicate-change="allowDuplicates = $event"
+				@scan-interval-change="scanIntervalText = $event" @scan-duration-change="scanDurationText = $event"
+				@duplicate-change="allowDuplicates = $event"
 				@ignore-unknown-change="ignoreUnknown = $event" @filter-connectable-change="filterConnectable = $event"
 				@start-discovery="startDiscovery" @stop-discovery="stopDiscovery" @get-cached-devices="getCachedDevices"
 				@get-connected-devices="getConnectedDevices" @toggle-device-details="toggleDeviceDetails"
@@ -102,8 +104,8 @@
 				@run-case="runContractCase" @clear-results="clearContractResults" />
 
 			<EventProbePanel v-if="activeStep == 4" :event-rows="eventRows" :listener-uses-ids="listenerUsesIds"
-				:log-count="logs.length" @clear-listeners="clearListeners" @toggle-listener="toggleEventListener"
-				@open-logs="activeStep = 5" />
+				@clear-listeners="clearListeners" @toggle-listener="toggleEventListener"
+				@toggle-event-logs="toggleEventLogs" @clear-event-logs="clearEventLogs" />
 			<LogPanel v-if="activeStep == 5" :logs="logs" :visible-log-devices="visibleLogDevices"
 				:log-filter-mode="logFilterMode" :selected-log-device-id="selectedLogDeviceId" @clear-logs="clearLogs"
 				@set-log-filter="setLogFilter" @select-log-device="selectLogDevice" />
@@ -176,6 +178,8 @@
 		adapterOperation,
 		scanServicesText,
 		scanIntervalText,
+		scanDurationText,
+		scanRemainingSeconds,
 		connectedServicesText,
 		allowDuplicates,
 		ignoreUnknown,
@@ -221,6 +225,7 @@
 		panelConnectedDeviceId,
 		currentDeviceName,
 		connectionPending,
+		connectingIds,
 		characteristicCount,
 		canRead,
 		canWriteWithResponse,
@@ -285,6 +290,8 @@
 		removeTask,
 		toggleEventListener,
 		clearListeners,
+		toggleEventLogs,
+		clearEventLogs,
 		onPageLoad,
 		onPageUnload
 	} = workspace
