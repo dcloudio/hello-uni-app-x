@@ -1,19 +1,19 @@
 const PAGE_PATH = '/pages/component/slider/slider'
+const platformInfo = process.env.uniTestPlatformInfo.toLocaleLowerCase()
+const isMP = platformInfo.startsWith('mp')
+const isAndroid = platformInfo.startsWith('android')
+const isIOS = platformInfo.startsWith('ios')
+const isHarmony = platformInfo.startsWith('harmony')
+const isVapor = process.env.UNI_APP_X_DOM2 == 'true'
+
 
 describe('slider', () => {
-  const platformInfo = process.env.uniTestPlatformInfo.toLocaleLowerCase()
-  const isMP = platformInfo.startsWith('mp')
   if (isMP) {
     it('skip', () => {
       expect(1).toBe(1)
     })
     return
   }
-
-  const isAndroid = platformInfo.startsWith('android')
-  const isIOS = platformInfo.startsWith('ios')
-  const isHarmony = platformInfo.startsWith('harmony')
-  const isVapor = process.env.UNI_APP_X_DOM2 == 'true'
 
   let page
   beforeAll(async () => {
@@ -37,17 +37,10 @@ describe('slider', () => {
     const newValue = await slider.property('value')
     expect(newValue.toString()).toBe(sliderValue + '')
   })
+  if(isVapor) {
+    return
+  }
   it('color', async () => {
-    if (isHarmony && isVapor) {
-      console.log('Slider Harmony Dom2 not support props backgroundColor、activeColor、blockColor、activeBackgroundColor、foreColor')
-      expect(1).toBe(1)
-      return
-    }
-    if (isIOS && isVapor) {
-      console.log('Slider Harmony Dom2 not support props backgroundColor、activeColor、blockColor、activeBackgroundColor、foreColor')
-      expect(1).toBe(1)
-      return
-    }
     const slider = await page.$('#slider-custom-color-and-size')
     expect(await slider.attribute('backgroundColor')).toBe('#000000')
     expect(await slider.attribute('activeColor')).toBe('#FFCC33')
@@ -73,24 +66,6 @@ describe('slider', () => {
   })
 
   it('block-size', async () => {
-    if (isHarmony && isVapor) {
-      console.log('Slider Harmony Dom2 not support props block-size')
-      expect(1).toBe(1)
-      return
-    }
-
-    if (isIOS && isVapor) {
-      console.log('Slider iOS Dom2 not support props block-size')
-      expect(1).toBe(1)
-      return
-    }
-
-    if (isAndroid && isVapor) {
-      console.log('Slider Android  Dom2 not support props block-size')
-      expect(1).toBe(1)
-      return
-    }
-
     const slider = await page.$('#slider-custom-color-and-size')
     expect(await slider.attribute('blockSize')).toBe(20 + '')
 

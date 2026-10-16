@@ -2,9 +2,10 @@
 	<view :id="anchorId" class="uni-combox">
 		<view
 			class="uni-combox__field"
+			:class="disabled ? 'uni-combox__field--disabled' : ''"
 			@click="onFieldClick"
 			<!-- #ifdef WEB -->
-			tabindex="0"
+			:tabindex="disabled ? '-1' : '0'"
 			@keydown="onInputKeydown"
 			<!-- #endif -->
 		>
@@ -14,6 +15,7 @@
 					:value="currentValue"
 					:input="onInput"
 					:focus="onInputFocus"
+					:disabled="disabled"
 				></slot>
 			</view>
 			<text
@@ -25,6 +27,7 @@
 			<view class="uni-combox__arrow-wrap" @click.stop="toggleOptionsByArrow">
 				<view class="uni-combox__arrow" :class="[arrowClass, opened ? 'uni-combox__arrow--open' : '']"></view>
 			</view>
+			<view v-if="disabled" class="uni-combox__disabled-mask"></view>
 		</view>
         <!-- #ifdef WEB || (APP-ANDROID && !VUE3-VAPOR) -->
         <teleport v-if="opened && popupReady" to="body">
@@ -44,29 +47,31 @@
 						class="uni-combox__options-scroll"
 						:scroll-into-view="scrollIntoViewId"
 					>
-						<view
-							v-if="visibleOptions.length == 0"
-							class="uni-combox__option-row"
-						>
-							<text
-								class="uni-combox__option uni-combox__option--empty"
-								:class="optionTextClass"
-								max-lines="1"
-							>无匹配项</text>
-						</view>
-						<view
-							v-for="(item, index) in visibleOptions"
-							:id="getOptionId(index)"
-							:key="item + '_' + index.toString()"
-							class="uni-combox__option-row"
-							:class="index == highlightedIndex ? 'uni-combox__option-row--highlight' : ''"
-							@click.stop="selectOption(index)"
-						>
-							<text
-								class="uni-combox__option"
-								:class="[optionTextClass, index == highlightedIndex ? optionTextHighlightClass : '']"
-								max-lines="1"
-							>{{ item }}</text>
+						<view class="uni-combox__options-content">
+							<view
+								v-if="visibleOptions.length == 0"
+								class="uni-combox__option-row"
+							>
+								<text
+									class="uni-combox__option uni-combox__option--empty"
+									:class="optionTextClass"
+									max-lines="1"
+								>无匹配项</text>
+							</view>
+							<view
+								v-for="(item, index) in visibleOptions"
+								:id="getOptionId(index)"
+								:key="item + '_' + index.toString()"
+								class="uni-combox__option-row"
+								:class="index == highlightedIndex ? 'uni-combox__option-row--highlight' : ''"
+								@click.stop="selectOption(index)"
+							>
+								<text
+									class="uni-combox__option"
+									:class="[optionTextClass, index == highlightedIndex ? optionTextHighlightClass : '']"
+									max-lines="1"
+								>{{ item }}</text>
+							</view>
 						</view>
 					</scroll-view>
 				</view>
@@ -94,6 +99,7 @@
  * @property {Array<String>} options 候选字符串数组
  * @property {String} modelValue 当前值，支持 v-model
  * @property {String} placeholder 占位文字
+ * @property {Boolean} disabled 是否禁用，默认值 false
  * @property {String} arrowClass 右侧箭头自定义样式类
  * @property {String} optionsViewClass 候选浮层外层自定义样式类
  * @property {String} optionTextClass 候选项文字自定义样式类
@@ -117,6 +123,7 @@ type Props = {
 	options? : string[],
 	modelValue? : string,
 	placeholder? : string,
+	disabled? : boolean,
 	arrowClass? : string.ClassString,
 	optionsViewClass? : string.ClassString,
 	optionTextClass? : string.ClassString,
@@ -128,6 +135,7 @@ const props = withDefaults(defineProps<Props>(), {
 	options: () : string[] => [] as string[],
 	modelValue: '',
 	placeholder: '',
+	disabled: false,
 	arrowClass: '',
 	optionsViewClass: '',
 	optionTextClass: '',
@@ -144,18 +152,31 @@ defineSlots<{
 	input(props : {
 		value : string,
 		input : (event : UniInputEvent) => void,
-		focus : (event : UniInputFocusEvent) => void
+		focus : (event : UniInputFocusEvent) => void,
+		disabled : boolean
 	}) : any
 }>()
 
 const slots = useSlots()
 const anchorId = `uni_combox_x_${Math.ceil(Math.random() * 10e8).toString(36)}`
 const optionIdPrefix = `uni_combox_x_option_${Math.ceil(Math.random() * 10e8).toString(36)}_`
-const optionHeight = 36
+const defaultOptionHeight = 36
+// #ifdef WEB
+const pcOptionHeight = 32
+// #endif
 const defaultMaxOptionsHeight = 200
 const popupVerticalPadding = 8
 const viewportGap = 8
-const popupGap = 12
+const popupGap = 4
+
+function getOptionHeight() : number {
+	// #ifdef WEB
+	if (uni.getWindowInfo().windowWidth >= 768) {
+		return pcOptionHeight
+	}
+	// #endif
+	return defaultOptionHeight
+}
 
 function getOptionId(index : number) : string {
 	return optionIdPrefix + index.toString()
@@ -169,7 +190,7 @@ const highlightedIndex = ref<number>(-1)
 const popupLeft = ref<number>(0)
 const popupTop = ref<number>(0)
 const popupWidth = ref<number>(0)
-const popupHeight = ref<number>(optionHeight + popupVerticalPadding)
+const popupHeight = ref<number>(getOptionHeight() + popupVerticalPadding)
 const keyboardHeight = ref<number>(0)
 let positionRequestId = 0
 let isUnmounted = false
@@ -256,6 +277,7 @@ function applyPopupRect(rect : DOMRect) {
 
 	const windowInfo = uni.getWindowInfo()
 	const windowHeight = Math.max(0, windowInfo.windowHeight - keyboardHeight.value)
+	const optionHeight = getOptionHeight()
 	const optionCount = Math.max(1, visibleOptions.value.length)
 	const expectedHeight = Math.min(defaultMaxOptionsHeight, optionCount * optionHeight) + popupVerticalPadding
 	const minOptionsHeight = optionHeight + popupVerticalPadding
@@ -329,6 +351,9 @@ function updatePositionThenOpen() {
 }
 
 function openOptionsWithMode(filter : boolean) {
+	if (props.disabled) {
+		return
+	}
 	filterEnabled.value = filter
 	syncHighlight()
 	popupReady.value = false
@@ -346,6 +371,9 @@ function closeOptions() {
 }
 
 function toggleOptionsByArrow() {
+	if (props.disabled) {
+		return
+	}
 	if (opened.value) {
 		closeOptions()
 		return
@@ -354,6 +382,9 @@ function toggleOptionsByArrow() {
 }
 
 function onFieldClick() {
+	if (props.disabled) {
+		return
+	}
 	if (inputMode.value) {
 		openOptionsWithMode(true)
 		return
@@ -362,18 +393,32 @@ function onFieldClick() {
 }
 
 function onInput(event : UniInputEvent) {
+	if (props.disabled) {
+		return
+	}
 	const value = event.detail.value
 	emitValue(value)
 	openOptionsWithMode(true)
 }
 
 function onInputFocus(_event : UniInputFocusEvent) {
+	if (props.disabled) {
+		return
+	}
 	openOptionsWithMode(true)
 }
 
 function onInputBlur() {
 }
 
+onBeforeUnmount(() => {
+	isUnmounted = true
+	positionRequestId += 1
+	opened.value = false
+	popupReady.value = false
+})
+
+// #ifndef WEB
 function onKeyboardHeightChange(res : OnKeyboardHeightChangeCallbackResult) {
 	if (isUnmounted) {
 		return
@@ -394,23 +439,19 @@ onMounted(() => {
 	keyboardListenerId = uni.onKeyboardHeightChange(onKeyboardHeightChange)
 })
 
-onBeforeUnmount(() => {
-	isUnmounted = true
-	positionRequestId += 1
-	opened.value = false
-	popupReady.value = false
-})
-
 onUnmounted(() => {
 	if (keyboardListenerId != 0) {
 		uni.offKeyboardHeightChange(keyboardListenerId)
 		keyboardListenerId = 0
 	}
 })
-
+// #endif
 
 // #ifdef WEB
 function onInputKeydown(event : KeyboardEvent) {
+	if (props.disabled) {
+		return
+	}
 	const key = event.key as string
 	if (key == 'Escape') {
 		event.preventDefault()
@@ -451,6 +492,9 @@ function onInputKeydown(event : KeyboardEvent) {
 // #endif
 
 function selectOption(index : number) {
+	if (props.disabled) {
+		return
+	}
 	if (index < 0 || index >= visibleOptions.value.length) {
 		return
 	}
@@ -461,6 +505,9 @@ function selectOption(index : number) {
 }
 
 function setInputValue(value : string) {
+	if (props.disabled) {
+		return
+	}
 	emitValue(value)
 	openOptionsWithMode(true)
 }
@@ -492,6 +539,12 @@ watch(() : string[] => props.options, () => {
 	}
 })
 
+watch(() : boolean => props.disabled, (disabled : boolean) => {
+	if (disabled && opened.value) {
+		closeOptions()
+	}
+})
+
 onBackPress(() : boolean => {
 	if (opened.value) {
 		closeOptions()
@@ -507,15 +560,29 @@ onBackPress(() : boolean => {
 }
 
 .uni-combox__field {
+	position: relative;
 	width: 100%;
 	box-sizing: border-box;
 	height: 36px;
-	border: 1px solid #DCDFE6;
-	border-radius: 4px;
+	border: 1px solid #e4e4e7;
+	border-radius: 8px;
 	background-color: #ffffff;
 	flex-direction: row;
 	align-items: center;
-	padding-left: 10px;
+	padding-left: 12px;
+}
+
+.uni-combox__field--disabled {
+	opacity: 0.5;
+}
+
+.uni-combox__disabled-mask {
+	position: absolute;
+	left: 0;
+	top: 0;
+	right: 0;
+	bottom: 0;
+	z-index: 1;
 }
 
 .uni-combox__input-slot {
@@ -531,12 +598,12 @@ onBackPress(() : boolean => {
 	line-height: 22px;
 	padding-right: 10px;
 	font-size: 14px;
-	color: #333333;
+	color: #18181b;
 	text-overflow: ellipsis;
 }
 
 .uni-combox__result--placeholder {
-	color: #999999;
+	color: #71717a;
 }
 
 .uni-combox__arrow-wrap {
@@ -547,11 +614,13 @@ onBackPress(() : boolean => {
 }
 
 .uni-combox__arrow {
-	width: 7px;
-	height: 7px;
-	border-right: 1px solid #999999;
-	border-bottom: 1px solid #999999;
+	width: 6px;
+	height: 6px;
+	border-right: 1px solid #71717a;
+	border-bottom: 1px solid #71717a;
 	transform: rotate(45deg);
+	transition-property: transform;
+	transition-duration: 150ms;
 }
 
 .uni-combox__arrow--open {
@@ -572,9 +641,9 @@ onBackPress(() : boolean => {
 	position: fixed;
 	box-sizing: border-box;
 	background-color: #ffffff;
-	border: 1px solid #EBEEF5;
-	border-radius: 6px;
-	box-shadow: 0 2px 12px rgba(0, 0, 0, 0.1);
+	border: 1px solid #e4e4e7;
+	border-radius: 8px;
+	box-shadow: 0 4px 12px rgba(0, 0, 0, 0.12);
 	z-index: 1000;
 	overflow: hidden;
 }
@@ -583,71 +652,134 @@ onBackPress(() : boolean => {
 	width: 100%;
 	height: 100%;
 	box-sizing: border-box;
+}
+
+.uni-combox__options-content {
+	width: 100%;
+	box-sizing: border-box;
 	padding-top: 4px;
+	padding-right: 4px;
 	padding-bottom: 4px;
+	padding-left: 4px;
 }
 
 .uni-combox__option-row {
 	width: 100%;
+	box-sizing: border-box;
 	height: 36px;
+	border-radius: 6px;
 	flex-direction: row;
 	align-items: center;
 }
 
 .uni-combox__option-row--highlight {
-	background-color: #f9f9f9;
+	background-color: #f4f4f5;
 }
 
 .uni-combox__option {
 	flex: 1;
 	height: 36px;
 	line-height: 36px;
-	padding-left: 10px;
-	padding-right: 10px;
+	padding-left: 8px;
+	padding-right: 8px;
 	font-size: 14px;
-	color: #333333;
+	color: #18181b;
 	text-overflow: ellipsis;
 }
 
 .uni-combox__option--empty {
-	color: #999999;
+	color: #71717a;
+	text-align: center;
 }
 
-@media (prefers-color-scheme: dark) {
-	.uni-combox__field {
-		border-color: rgba(255, 255, 255, 0.2);
-		background-color: #2d2d2d;
-	}
-
-	.uni-combox__result {
-		color: #ffffff;
+/* #ifdef WEB */
+@media (min-width: 768px) {
+	.uni-combox__option-row {
+		height: 32px;
 	}
 
 	.uni-combox__option {
-		color: #ffffff;
+		height: 32px;
+		line-height: 32px;
+	}
+}
+
+.uni-combox__field {
+	outline: none;
+	transition-property: border-color, box-shadow;
+	transition-duration: 150ms;
+}
+
+.uni-combox__field:focus {
+	border-color: #a1a1aa;
+	box-shadow: 0 0 0 3px rgba(161, 161, 170, 0.24);
+}
+
+.uni-combox__field--disabled:focus {
+	border-color: #e4e4e7;
+	box-shadow: none;
+}
+
+.uni-combox__disabled-mask {
+	cursor: not-allowed;
+}
+
+.uni-combox__option-row:hover {
+	background-color: #f4f4f5;
+}
+/* #endif */
+
+@media (prefers-color-scheme: dark) {
+	.uni-combox__field {
+		border-color: rgba(255, 255, 255, 0.12);
+		background-color: #27272a;
+	}
+
+	.uni-combox__result {
+		color: #fafafa;
+	}
+
+	.uni-combox__option {
+		color: #fafafa;
 	}
 
 	.uni-combox__result--placeholder {
-		color: #8f8f8f;
+		color: #a1a1aa;
 	}
 
 	.uni-combox__option--empty {
-		color: #8f8f8f;
+		color: #a1a1aa;
 	}
 
 	.uni-combox__arrow {
-		border-right-color: #8f8f8f;
-		border-bottom-color: #8f8f8f;
+		border-right-color: #a1a1aa;
+		border-bottom-color: #a1a1aa;
 	}
 
 	.uni-combox__options {
-		background-color: #2d2d2d;
-		border-color: rgba(255, 255, 255, 0.2);
-		box-shadow: 0 2px 12px rgba(0, 0, 0, 0.35);
+		background-color: #18181b;
+		border-color: rgba(255, 255, 255, 0.12);
+		box-shadow: 0 6px 18px rgba(0, 0, 0, 0.4);
 	}
 
 	.uni-combox__option-row--highlight {
-		background-color: #3b3b3b;
+		background-color: #27272a;
 	}
+
+	/* #ifdef WEB */
+	.uni-combox__field:focus {
+		border-color: #71717a;
+		box-shadow: 0 0 0 3px rgba(113, 113, 122, 0.32);
+	}
+
+	.uni-combox__field--disabled:focus {
+		border-color: rgba(255, 255, 255, 0.12);
+		box-shadow: none;
+	}
+
+	.uni-combox__option-row:hover {
+		background-color: #27272a;
+	}
+	/* #endif */
 }
 </style>

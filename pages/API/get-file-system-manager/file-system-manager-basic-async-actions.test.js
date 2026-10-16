@@ -1,5 +1,6 @@
 const {
   isIOS,
+  isAndroid,
   platformInfo,
   isUnsupported,
   createContext,
@@ -262,5 +263,28 @@ describe('FileSystemManager basic async actions', () => {
       expect(stats.find(item => item.path === '/1.txt').stats.size).toEqual(3)
       expect(stats.find(item => item.path === '/m/asset.ico').stats.size).toEqual(4286)
     }
+  })
+
+  const androidIt = isAndroid ? it : it.skip
+
+  androidIt('reports each stat entry type through isFile and isDirectory', async () => {
+    const { page, paths } = context
+    const dir = 'fsm-stat-type-check'
+    await arrangeDir(context, paths.globalRootPath, dir)
+    await writeFile(page, { file: `${dir}/1.txt`, content: 'one' })
+    await setPageData(page, { mkdirFile: `${dir}/m`, recursiveVal: true })
+    await tapAndWait(page, '#btn-mkdir')
+    await setPageData(page, { basePath: paths.globalRootPath, statFile: dir, recursiveVal: true })
+    await tapAndWait(page, '#btn-stat-file')
+    expect(await readData(page, 'statsMethodError')).toEqual('')
+    const stats = await readData(page, 'statsRet')
+    const isFileRet = await readData(page, 'statsIsFileRet')
+    const isDirectoryRet = await readData(page, 'statsIsDirectoryRet')
+    const typeByPath = {}
+    stats.forEach((item, index) => {
+      typeByPath[item.path] = { isFile: isFileRet[index], isDirectory: isDirectoryRet[index] }
+    })
+    expect(typeByPath['/1.txt']).toEqual({ isFile: true, isDirectory: false })
+    expect(typeByPath['/m']).toEqual({ isFile: false, isDirectory: true })
   })
 })

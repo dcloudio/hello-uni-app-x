@@ -29,6 +29,9 @@ export type FileSystemManagerState = {
   writeFileEncoding : string
   readFileEncoding : string
   statsRet : Array<FileStats>
+  statsIsFileRet : boolean[]
+  statsIsDirectoryRet : boolean[]
+  statsMethodError : string
   unzipFile : string
   targetZip : string
   renameFileRet : string
@@ -88,6 +91,9 @@ export const createFileSystemManagerState = () : FileSystemManagerState => {
     writeFileEncoding: "utf-8",
     readFileEncoding: "utf-8",
     statsRet: [],
+    statsIsFileRet: [],
+    statsIsDirectoryRet: [],
+    statsMethodError: '',
     unzipFile: 'zip/1.zip',
     targetZip: "unzip",
     renameFileRet: '',
