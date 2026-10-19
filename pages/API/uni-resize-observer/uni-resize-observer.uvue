@@ -14,10 +14,10 @@
         </view>
       </view>
       <view class="action-grid">
-        <button @click="revertBoxSize">还原尺寸</button>
-        <button @click="toggleDisplay">{{boxDisplay? '隐藏元素': '显示元素'}}</button>
-        <button @click='cancelListen'>停止监听</button>
-        <button @click='goOnListen'>恢复监听</button>
+        <button class="action-grid-button" @click="revertBoxSize">还原尺寸</button>
+        <button class="action-grid-button" @click="toggleDisplay">{{boxDisplay? '隐藏元素': '显示元素'}}</button>
+        <button class="action-grid-button" @click='cancelListen'>停止监听</button>
+        <button class="action-grid-button" @click='goOnListen'>恢复监听</button>
       </view>
       <view class="result-grid">
         <view class="result-card accent-blue">
@@ -34,7 +34,8 @@
 
       <!-- text 组件示例 -->
       <view class="uni-common-mt" v-show="textImageScrollViewDisplay">
-        <view class="section-heading"><text class="section-title">Text 组件</text><text class="section-caption">左：正常 · 右：拍平</text></view>
+        <view class="section-heading"><text class="section-title">Text 组件</text></view>
+        <text class="uni-tips">说明：左边是正常版本，右边是拍平版本</text>
         <view class="flat-compare-row">
           <text id="testText" class="flat-compare-item" :style="{fontSize: textFontSize + 'px', color: '#333'}">普通文本</text>
           <text id="testTextFlat" class="flat-compare-item" :style="{fontSize: textFontSize + 'px', color: '#333'}" flatten>拍平文本</text>
@@ -46,9 +47,23 @@
         </view>
       </view>
 
+      <!-- flatten 拍平元素示例 -->
+      <view class="uni-common-mt" v-show="flatDisplay">
+        <view class="section-heading"><text class="section-title">View 组件</text></view>
+        <view class="flat-compare-row">
+          <view id="testViewNormal" class="flat-compare-item" style="background-color: #409eff;" :style="{width: viewFlatWidth + 'px', height: viewFlatHeight + 'px'}"></view>
+          <view id="testViewFlat" class="flat-compare-item" style="background-color: #3cb371;" :style="{width: viewFlatWidth + 'px', height: viewFlatHeight + 'px'}" flatten></view>
+        </view>
+        <button @click="changeViewFlatSize">改变 view 尺寸</button>
+        <view class="result-grid">
+          <view class="result-card"><text class="result-title">正常</text><text class="result-summary">{{infoSummary(data.viewNormalSizeInfoObj)}}</text><text class="result-detail">{{data.viewNormalSizeInfo}}</text></view>
+          <view class="result-card"><text class="result-title">拍平</text><text class="result-summary">{{infoSummary(data.viewFlatSizeInfoObj)}}</text><text class="result-detail">{{data.viewFlatSizeInfo}}</text></view>
+        </view>
+      </view>
+
       <!-- image 组件示例 -->
       <view class="uni-common-mt" v-show="textImageScrollViewDisplay">
-        <view class="section-heading"><text class="section-title">Image 组件</text><text class="section-caption">左：正常 · 右：拍平</text></view>
+        <view class="section-heading"><text class="section-title">Image 组件</text></view>
         <view class="flat-compare-row">
           <image id="testImage" class="flat-compare-item" :style="{width: imageWidth + 'px', height: imageHeight + 'px'}" src="/static/test-image/logo.png" mode="aspectFit"></image>
           <image id="testImageFlat" class="flat-compare-item" :style="{width: imageWidth + 'px', height: imageHeight + 'px'}" src="/static/test-image/logo.png" mode="aspectFit" flatten></image>
@@ -71,20 +86,6 @@
         </scroll-view>
         <button @click="changeScrollViewSize">改变 scroll-view 宽度</button>
         <view class="result-card"><text class="result-summary">{{infoSummary(data.scrollViewSizeInfoObj)}}</text><text class="result-detail">{{data.scrollViewSizeInfo}}</text></view>
-      </view>
-
-      <!-- flatten 拍平元素示例 -->
-      <view class="uni-common-mt" v-show="flatDisplay">
-        <view class="section-heading"><text class="section-title">View 组件</text><text class="section-caption">左：正常 · 右：拍平</text></view>
-        <view class="flat-compare-row">
-          <view id="testViewNormal" class="flat-compare-item" style="background-color: #409eff;" :style="{width: viewFlatWidth + 'px', height: viewFlatHeight + 'px'}"></view>
-          <view id="testViewFlat" class="flat-compare-item" style="background-color: #3cb371;" :style="{width: viewFlatWidth + 'px', height: viewFlatHeight + 'px'}" flatten></view>
-        </view>
-        <button @click="changeViewFlatSize">改变 view 尺寸</button>
-        <view class="result-grid">
-          <view class="result-card"><text class="result-title">正常</text><text class="result-summary">{{infoSummary(data.viewNormalSizeInfoObj)}}</text><text class="result-detail">{{data.viewNormalSizeInfo}}</text></view>
-          <view class="result-card"><text class="result-title">拍平</text><text class="result-summary">{{infoSummary(data.viewFlatSizeInfoObj)}}</text><text class="result-detail">{{data.viewFlatSizeInfo}}</text></view>
-        </view>
       </view>
     </view>
 </template>
@@ -468,7 +469,7 @@ defineExpose({
     justify-content: space-between;
   }
 
-  .action-grid button {
+  .action-grid-button {
     width: 48%;
     margin-bottom: 8px;
   }
@@ -488,10 +489,6 @@ defineExpose({
     background-color: #f8fafc;
     border-radius: 6px;
     border: 1px solid #e5e7eb;
-  }
-
-  .result-card:last-child {
-    margin-right: 0;
   }
 
   .accent-blue {
