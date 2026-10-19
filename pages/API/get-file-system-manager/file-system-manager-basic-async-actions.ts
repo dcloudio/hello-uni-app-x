@@ -20,6 +20,7 @@ export type BasicAsyncActions = {
 
 export const createBasicAsyncActions = (data : FileSystemManagerState) : BasicAsyncActions => {
   const statFileInfoTest = (_ : any) => {
+    data.statsMethodError = ''
     const fileManager = uni.getFileSystemManager()
     const options : StatOptions = {
       path: `${data.basePath}${data.statFile}`, //USER_DATA_PATH
@@ -32,6 +33,23 @@ export const createBasicAsyncActions = (data : FileSystemManagerState) : BasicAs
         console.log('statFileInfoTest success', res)
         data.statsRet = res.stats
         console.log('data.statsRet', data.statsRet)
+        // #ifdef APP-ANDROID
+        const statsIsFileRet : boolean[] = []
+        const statsIsDirectoryRet : boolean[] = []
+        for (let i = 0; i < res.stats.length; i++) {
+          try {
+            statsIsFileRet.push(res.stats[i].stats.isFile())
+            statsIsDirectoryRet.push(res.stats[i].stats.isDirectory())
+          } catch (e) {
+            data.statsMethodError += `stats[${i}] isFile/isDirectory error: ` + e + '\n'
+            if (data.logAble) {
+              data.log += 'statFileInfoTest statsMethod fail:' + e + '\n\n'
+            }
+          }
+        }
+        data.statsIsFileRet = statsIsFileRet
+        data.statsIsDirectoryRet = statsIsDirectoryRet
+        // #endif
       },
       fail: (res : IUniError) => {
         if (data.logAble) {

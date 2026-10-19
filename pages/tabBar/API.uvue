@@ -67,8 +67,6 @@
 
   const activeIndex = inject<Ref<number>>('tabBarCurrentIndex', ref(0))
 
-  const instance = getCurrentInstance()!.proxy!
-
   import { generateMenu, MenuItem } from './generateMenu.ts'
   const menuData = generateMenu('pages/API')
   import { state } from '@/store/index.ts'
@@ -173,8 +171,11 @@
   // #endif
 
   // #ifdef WEB
-  // Note: This watch is for web platform routing, keeping minimal getInstance usage for $route and $nextTick
-  watch(() => (instance as any).$route, (newRoute: any) => {
+  import { useRouter } from 'vue-router'
+  // Vapor 不支持实例 $route，VDOM/Vapor 统一通过 Router 获取路由。
+  // 直接监听 currentRoute ref，保留路由对象切换时的触发语义，无需深度监听。
+  const { currentRoute } = useRouter()
+  watch(currentRoute, (newRoute) => {
     if (newRoute.matched.length) {
       const activeCategoryIndex = menu.value.findIndex(menuItem => menuItem?.items.some(item => leftWinActive.value !== "" && leftWinActive.value === item?.path))
       if (activeCategoryIndex > -1) {
@@ -187,6 +188,31 @@
       }
     }
   }, { immediate: true })
+  // #endif
+
+  // #ifdef WEB
+  function getTabBarElement() : Element | null {
+    return document.querySelector('.uni-tabbar-bottom .uni-tabbar')
+  }
+
+  function getTabBarLabels() : NodeListOf<Element> {
+    return document.querySelectorAll('.uni-tabbar-bottom .uni-tabbar__label')
+  }
+
+  function getTabBarItemText(index: number) : string {
+    const label = getTabBarLabels()[index] as HTMLElement | undefined
+    return label != null ? (label.textContent || '').trim() : ''
+  }
+
+  function getTabBarStyle(name: string) : string {
+    const tabBar = getTabBarElement()
+    return tabBar != null ? getComputedStyle(tabBar).getPropertyValue(name) : ''
+  }
+
+  function getTabBarItemStyle(index: number, name: string) : string {
+    const label = getTabBarLabels()[index] as HTMLElement | undefined
+    return label != null ? getComputedStyle(label).getPropertyValue(name) : ''
+  }
   // #endif
 
   // #ifdef APP-ANDROID
@@ -205,6 +231,11 @@
   defineExpose({
     // #ifdef APP && VUE3-VAPOR
     getOnTabItemTapTestResult,
+    // #endif
+    // #ifdef WEB
+    getTabBarItemText,
+    getTabBarStyle,
+    getTabBarItemStyle,
     // #endif
     // #ifdef APP-ANDROID
     testOpenDialogPage,

@@ -64,11 +64,6 @@ describe('Radio.uvue', () => {
     })
   }
   it('color', async () => {
-    if ((isHarmony || isIOS || isAndroid) && isVapor) {
-      console.log('Radio Harmony or iOS or Android Dom2 not support props color')
-      expect(1).toBe(1)
-      return
-    }
     const radio = await page.$('.r')
     expect(await radio.attribute('color')).toBe('#007aff')
     await setPageData({

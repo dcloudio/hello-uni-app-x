@@ -177,55 +177,57 @@
     // #endif
   }
   const handleCreateLocalNotification = () => {
-    if (uni.getAppAuthorizeSetting().notificationAuthorized == "authorized") {
-      handleCreateChannel(false)
-      const date = new Date();
-      const hour = date.getHours()
-      const minute = date.getMinutes()
-      const second = date.getSeconds()
-      const formateTime = (target : number) : string => {
-        return target < 10 ? `0${target}` : `${target}`
-      }
-      uni.createPushMessage({
-        title: "主标题(title)",
-        content: `内容(content)，创建时间: ${formateTime(hour)}:${formateTime(minute)}:${formateTime(second)}`,
-        cover: false,
-        channelId: "msg-pass",
-        when: Date.now() + 10000,
-        icon: "/static/test-image/logo.png",
-        sound: "system",
-        delay: 1,
-        payload: {
-          pkey: "pvalue1"
-        },
-        // #ifdef APP-HARMONY
-        category: "SOCIAL_COMMUNICATION",
-        // #endif
-        // #ifndef APP-HARMONY
-        category: "IM",
-        // #endif
-        success(res) {
-          console.log("res: " + res);
-          uni.hideToast()
-          uni.showToast({
-            title: "创建本地通知消息成功"
-          })
-        },
-        fail(e) {
-          console.log("fail :" + e);
-          uni.hideToast()
-          uni.showToast({
-            title: "创建本地通知消息失败",
-            icon: "error"
-          })
-        }
-      })
-    } else {
+    // #ifdef APP-ANDROID
+    if (uni.getAppAuthorizeSetting().notificationAuthorized != "authorized") {
       uni.showToast({
         title: "请在设置中开启通知权限",
         icon: "error"
       })
+      return
     }
+    // #endif
+    handleCreateChannel(false)
+    const date = new Date();
+    const hour = date.getHours()
+    const minute = date.getMinutes()
+    const second = date.getSeconds()
+    const formateTime = (target : number) : string => {
+      return target < 10 ? `0${target}` : `${target}`
+    }
+    uni.createPushMessage({
+      title: "主标题(title)",
+      content: `内容(content)，创建时间: ${formateTime(hour)}:${formateTime(minute)}:${formateTime(second)}`,
+      cover: false,
+      channelId: "msg-pass",
+      when: Date.now() + 10000,
+      icon: "/static/test-image/logo.png",
+      sound: "system",
+      delay: 1,
+      payload: {
+        pkey: "pvalue1"
+      },
+      // #ifdef APP-HARMONY
+      category: "SOCIAL_COMMUNICATION",
+      // #endif
+      // #ifndef APP-HARMONY
+      category: "IM",
+      // #endif
+      success(res) {
+        console.log("res: " + res);
+        uni.hideToast()
+        uni.showToast({
+          title: "创建本地通知消息成功"
+        })
+      },
+      fail(e) {
+        console.log("fail :" + e);
+        uni.hideToast()
+        uni.showToast({
+          title: "创建本地通知消息失败",
+          icon: "error"
+        })
+      }
+    })
   }
 
   async function getPushClientId(): Promise<string>{

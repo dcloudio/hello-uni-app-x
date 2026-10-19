@@ -1,16 +1,32 @@
 <template>
   <view class="animate-page">
     <page-intro content="本页演示 uni.createAnimation 与 uni.createAnimateContext：点击开始/暂停/恢复/取消动画，可点击各 view 修改宽度、高度、margin、padding 等属性动画。"></page-intro>
-    <view id="main" style="width: 100px;height: 100px; background-color: brown; transform: scale(1);"></view>
+    <view id="main" style="width: 100px;height: 100px; background-color: brown; transform: scale(1); position: relative;"></view>
 
-    <button @click="startAnimate">开始动画</button>
-    <!-- #ifndef !VUE3-VAPOR && APP-HARMONY -->
-    <!-- #ifndef MP -->
-    <button @click="pauseAnimate">暂停动画</button>
-    <!-- #endif -->
-    <button @click="resumeAnimate">恢复动画</button>
-    <button @click="cancelAnimate">取消动画</button>
-    <!-- #endif -->
+    <view class="animation-buttons">
+      <view class="animation-buttons-group">
+        <text class="animation-buttons-title">变尺寸</text>
+        <button @click="startAnimate">开始动画</button>
+        <!-- #ifndef !VUE3-VAPOR && APP-HARMONY -->
+        <!-- #ifndef MP -->
+        <button @click="pauseAnimate">暂停动画</button>
+        <!-- #endif -->
+        <button @click="resumeAnimate">恢复动画</button>
+        <button @click="cancelAnimate">取消动画</button>
+        <!-- #endif -->
+      </view>
+      <view class="animation-buttons-group">
+        <text class="animation-buttons-title">变位置</text>
+        <button @click="startPositionAnimate">开始动画</button>
+        <!-- #ifndef !VUE3-VAPOR && APP-HARMONY -->
+        <!-- #ifndef MP -->
+        <button @click="pausePositionAnimate">暂停动画</button>
+        <!-- #endif -->
+        <button @click="resumePositionAnimate">恢复动画</button>
+        <button @click="cancelPositionAnimate">取消动画</button>
+        <!-- #endif -->
+      </view>
+    </view>
 
     <image src="/static/test-image/logo.png" id="roll" style="width: 100px; height: 100px;margin: 10px;"></image>
 
@@ -70,6 +86,7 @@
 <script setup lang="ts">
   let mainView : UniElement | null = null
   let animation : UniAnimation | null = null
+  let positionAnimation : UniAnimation | null = null
 
   type Data = {
     testTriggerFinishEvent : boolean,
@@ -82,6 +99,11 @@
   } as Data
 
   function startAnimate() {
+    if (animation != null) {
+      animation!.oncancel = null
+      animation!.onfinish = null
+      animation!.cancel()
+    }
     animation = mainView!.animate([
       {
         transform: "scale(1)",
@@ -103,7 +125,7 @@
       animation!.oncancel = (_ : UniAnimationPlaybackEvent) => {
         data.testTriggerCancelEvent = true
         uni.showToast({
-          title: "动画被取消了"
+          title: "尺寸动画被取消了"
         })
       }
       animation!.onfinish = (_ : UniAnimationPlaybackEvent) => {
@@ -125,6 +147,52 @@
 
   function cancelAnimate() {
     animation?.cancel()
+  }
+
+  function getMainViewRectForTest() : DOMRect | null {
+    // #ifndef MP
+    return mainView?.getBoundingClientRect() ?? null
+    // #endif
+    // #ifdef MP
+    return null
+    // #endif
+  }
+
+  function startPositionAnimate() {
+    if (positionAnimation != null) {
+      positionAnimation!.oncancel = null
+      positionAnimation!.onfinish = null
+      positionAnimation!.cancel()
+    }
+    positionAnimation = mainView!.animate({
+      left: ["0px", "200px", "0px"]
+    }, {
+      duration: 5000
+    })
+    if (positionAnimation != null) {
+      positionAnimation!.oncancel = (_ : UniAnimationPlaybackEvent) => {
+        uni.showToast({
+          title: "位置动画被取消了"
+        })
+      }
+      positionAnimation!.onfinish = (_ : UniAnimationPlaybackEvent) => {
+        uni.showToast({
+          title: "位置动画播放完成"
+        })
+      }
+    }
+  }
+
+  function pausePositionAnimate() {
+    positionAnimation?.pause()
+  }
+
+  function resumePositionAnimate() {
+    positionAnimation?.play()
+  }
+
+  function cancelPositionAnimate() {
+    positionAnimation?.cancel()
   }
 
   function widthProperty(e : UniPointerEvent) {
@@ -353,7 +421,8 @@
   defineExpose({
     data,
     startAnimate,
-    cancelAnimate
+    cancelAnimate,
+    getMainViewRectForTest
   })
 </script>
 
@@ -375,6 +444,24 @@
     border-width: 0 1px 1px;
     border-color: var(--border-color, #eeeeee);
     border-radius: 0 0 5px 5px;
+  }
+
+  .animation-buttons {
+    display: flex;
+    flex-direction: row;
+  }
+
+  .animation-buttons-group {
+    display: flex;
+    flex-direction: column;
+    flex: 1;
+    margin: 4px;
+  }
+
+  .animation-buttons-title {
+    margin-bottom: 4px;
+    text-align: center;
+    color: var(--text-color, #333333);
   }
 
   .view-margin {

@@ -92,11 +92,6 @@ describe('Checkbox.uvue', () => {
   }
   if(!isMP) {
     it('color', async () => {
-      if ((isHarmony || isIOS || isAndroid) && isVapor) {
-        console.log('Checkbox Harmony or iOS or Android Dom2 not support props color、iconColor、foreColor')
-        expect(1).toBe(1)
-        return
-      }
       const cb = await page.$('.cb')
       expect(await cb.attribute('color')).toBe('#007aff')
       await setPageData({color: '#63acfc'})
