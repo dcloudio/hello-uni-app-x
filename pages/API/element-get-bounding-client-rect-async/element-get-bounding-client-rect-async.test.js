@@ -13,6 +13,21 @@ describe('element-get-bounding-client-rect-async', () => {
   it('getBoundingClientRectSync', async () => {
     await invokeGetBoundingClientRect(page, 'getBoundingClientRectAsync', 'data.rectInfo');
   })
+
+  if (!process.env.uniTestPlatformInfo.toLocaleLowerCase().startsWith('mp')) {
+    it('getBoundingClientRect - flattened text', async () => {
+      await page.callMethod('getTextRectFlat')
+      await page.waitFor(50)
+
+      const rectInfo = await page.data('syncData.textRectInfoFlat')
+      expect(rectInfo.width).toBeGreaterThan(0)
+      expect(rectInfo.height).toBeGreaterThan(0)
+      expect(rectInfo.x).toBe(rectInfo.left)
+      expect(rectInfo.y).toBe(rectInfo.top)
+      expect(rectInfo.right).toBeCloseTo(rectInfo.left + rectInfo.width, 2)
+      expect(rectInfo.bottom).toBeCloseTo(rectInfo.top + rectInfo.height, 2)
+    })
+  }
 })
 
 async function invokeGetBoundingClientRect(page, methodName, dataName) {
