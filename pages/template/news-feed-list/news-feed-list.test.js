@@ -137,6 +137,8 @@ describe('template-news-feed-list', () => {
     expect(listState.listCount).toBeGreaterThan(0)
     expect(listState.isWideScreen).toBe(false)
 
+    // 保存列表页句柄，微信开发工具返回后 currentPage 可能仍指向详情页。
+    const listPage = page
     let firstTitleText = ''
     if (isMpWeixin) {
       const opened = await page.callMethod('jest_openDetail', 0)
@@ -161,7 +163,9 @@ describe('template-news-feed-list', () => {
     }
 
     await program.navigateBack()
-    page = await waitForCurrentPagePath('pages/template/news-feed-list/news-feed-list')
+    await page.waitFor(500)
+    // 返回后恢复列表页句柄，避免调用详情页上不存在的 jest_getState。
+    page = listPage
     const backState = await waitForListData()
     expect(backState.isWideScreen).toBe(false)
     expect(backState.listCount).toBeGreaterThan(0)
