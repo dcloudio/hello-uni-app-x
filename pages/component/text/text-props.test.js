@@ -145,4 +145,38 @@ describe('text-props', () => {
       expect(image).toSaveImageSnapshot();
       await setPageData({ decode: true });
   });
+
+  it('Vapor text user-select, max-lines and flatten cross test', async () => {
+    if (!isVapor) {
+      expect(1).toBe(1)
+      return
+    }
+
+    const element = await page.$('#text-cross-user-select')
+    expect(element).not.toBeNull()
+    if (element != null) {
+      expect(await element.text()).toContain('可选择的长文本内容')
+      const { width, height } = await element.size()
+      expect(width).toBeGreaterThan(0)
+      expect(height).toBeGreaterThan(0)
+      expect(height).toBeLessThanOrEqual(54)
+    }
+  })
+
+  it('Vapor text max-lines, flatten and hover cross test', async () => {
+    if (!isVapor) {
+      expect(1).toBe(1)
+      return
+    }
+
+    const element = await page.$('#text-cross-hover')
+    expect(element).not.toBeNull()
+    if (element != null) {
+      expect(await element.text()).toContain('可按压的长文本内容')
+      const { width, height } = await element.size()
+      expect(width).toBeGreaterThan(0)
+      expect(height).toBeGreaterThan(0)
+      expect(height).toBeLessThanOrEqual(54)
+    }
+  })
 })
