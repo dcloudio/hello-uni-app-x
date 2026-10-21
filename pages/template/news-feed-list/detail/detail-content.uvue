@@ -67,6 +67,9 @@
 
   // #ifdef APP
   function processHtmlContent(content: string, color: string): string {
+    if (content == '') {
+      return ''
+    }
     // 先给已有 style 的 <p> 追加 color
     content = content.replace(
       new RegExp('(<p[^>]*style=")([^"]*)"', 'g'),
@@ -119,7 +122,7 @@
   function setHtmlContent(content: string) {
     htmlNodes.value = content
     // #ifdef APP
-    darkHtmlNodes.value = processHtmlContent(content, '#ffffff')
+    darkHtmlNodes.value = content == '' ? '' : processHtmlContent(content, '#ffffff')
     // #endif
   }
 
@@ -129,7 +132,7 @@
       success: (data) => {
         if (data.statusCode == 200) {
           const result = data.data as UTSJSONObject
-          let content = result["content"] as string
+          let content = (result["content"] as string) ?? ''
           setHtmlContent(content)
         }
       },
