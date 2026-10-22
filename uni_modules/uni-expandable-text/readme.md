@@ -4,12 +4,13 @@
 
 可以通过externalClass来分别控制正文和trigger的样式。
 
-本组件利用的是max-line和-webkit-line-clamp技术，控制最大显示行数。本组件不适合处理长文内容底部的“阅读更多”，这种需求应该使用 (max-height) + 渐变遮罩 (Gradient Mask) + 平滑动画 的方案另行处理。
+本组件利用的是max-line和-webkit-line-clamp技术，控制最大显示行数。
+本组件不适合处理长文内容底部的“阅读更多”，这种需求应该使用 (max-height) + 渐变遮罩 (Gradient Mask) + 平滑动画 的方案另行处理。
 
 平台支持：
 - App平台仅支持蒸汽模式，不支持App VDOM模式。
 - Web平台仅支持蒸汽模式，不支持现网的Web VDOM模式。因Web蒸汽还未发布，目前可以视为暂不支持web平台。
-- 小程序平台：不支持。
+- 小程序平台：支持。
 
 差异：
 - Web平台-webkit-line-clamp 在裁剪文本后会在文本后显示...省略号。
@@ -22,7 +23,9 @@
 
 本组件在App平台利用text组件的max-line属性。在Web和小程序平台利用-webkit-line-clamp实现。
 
-需要判断是否溢出，来决定是否显示trigger。当文本内容在line指定的行数内已经全部显示，就不再显示trigger。
+使用本组件后，不应再使用 CSS height 控制文本高度。应通过排版换行，利用本组件的line属性限制可视行数。
+
+需要判断是否溢出，来决定是否显示trigger。当文本内容在line指定的行数内已经全部显示，就不再显示trigger，反之亦然。
 
 但web、小程序、app，在计算正文文本是否溢出最大行数限制的逻辑不一样。
 
@@ -32,16 +35,16 @@
 
 当应用了 line-clamp 后，元素的 clientHeight 是受限的高度，而 scrollHeight 是不换行/完整展开时的真实高度。
 
-如果 scrollHeight > clientHeight：说明文字超出了指定的行数，确实发生了截断，此时应该显示“全文”按钮。
+如果 scrollHeight > clientHeight：说明文字超出了指定的行数，确实发生了截断，此时应该显示trigger按钮。
 
-如果 scrollHeight <= clientHeight：说明文字没有超过指定行数，没有发生截断，此时隐藏“全文”按钮。
+如果 scrollHeight <= clientHeight：说明文字没有超过指定行数，没有发生截断，此时隐藏trigger按钮。
 
 - 小程序
 
 额外放置一个全部内容的text组件，隐藏。使用 uni.createSelectorQuery 异步测量正文text组件，和隐藏text组件对比。
 
-小程序上无法监听组件的resizeObserver，虽然已经监听了文字变化，但组件宽度变化的需要隐藏trigger的场景无法自动处理，
-需要组件使用者调用组件的checkOverflow方法主动通知组件检查溢出，该方法内部发现不再溢出时会自动隐藏trigger。
+小程序上无法监听组件的resizeObserver，虽然已经监听了文字变化，但组件宽度变化的需要动态显示/隐藏trigger的场景无法自动处理，
+需要组件使用者调用组件的checkOverflow()方法主动检查溢出，该方法内部会判断溢出情况动态显示/隐藏trigger。
 
 - app
 
@@ -80,6 +83,5 @@
 | checkOverflow() | 重新检查文本是否超出折叠行数。仅小程序端需要在文本容器宽度变化后主动调用。 |
 
 ### TODO
-- 小程序的问题：组件外层width设不到组件内部；-webkit-line-clamp样式无法传递到子根元素；检查trigger是否显示有问题。
-- inline尾部跟随无法实现，text组件嵌套和max-line组合时有bug
-- 在list-view中滚动时，未监听复用和回收事件。展开后的内容被复用后会折叠。观察微信朋友圈也如此，暂不开发此功能
+- inline尾部跟随未实现，text组件嵌套和max-line组合时目前有bug
+- 在list-view中滚动时，未监听复用和回收事件。展开后的内容被复用后会折叠。观察微信朋友圈也如此，暂不实现此功能
