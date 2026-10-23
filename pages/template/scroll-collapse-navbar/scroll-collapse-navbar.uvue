@@ -1,5 +1,5 @@
 <template>
-  <scroll-view :scroll-top="testState.scrollTop" @scroll="onScroll" class="page uni-theme-root" show-scrollbar="false">
+  <scroll-view :scroll-top="testState.scrollTop" @scroll="onScroll" class="page" show-scrollbar="false">
     <view ref="seatbarRef" class="seatbar"></view>
     <view class="content">
       <view class="content-item">
@@ -23,7 +23,7 @@
         <!-- #endif -->
         <text ref="titleRef" class="title">DCloud 为开发者而生</text>
       </view>
-      <view ref="searchbarRef" class="searchbar" @tap="search">
+      <view :style="inputWidthStyle" ref="searchbarRef" class="searchbar" @tap="search">
         <image class="searchimg" src="/static/template/scroll-fold-nav/search.png" mode="widthFix"></image>
         <text class="searchinput">请输入你要搜索的内容</text>
         <text class="searchbutton">搜索</text>
@@ -32,7 +32,7 @@
   </scroll-view>
 </template>
 
-<script setup lang="uts">
+<script setup lang="ts">
 /**
  * @description: 支持页面滚动时让顶部搜索导航栏逐步折叠收起，并保留搜索入口的自定义导航栏页面。
  * @logic: 页面在滚动过程中实时计算 scrollTop，并直接更新导航栏高度、标题透明度和搜索栏位置，形成折叠过渡效果。
@@ -51,6 +51,11 @@ const navigatorbarRef = ref<UniElement | null>(null)
 const searchbarRef = ref<UniElement | null>(null)
 const titleRef = ref<UniElement | null>(null)
 const seatbarRef = ref<UniElement | null>(null)
+const inputWidth = ref<string | null>(null)
+const inputWidthStyle = computed(() : string => {
+  return inputWidth.value == null ? '' : 'width: ' + inputWidth.value + ';'
+})
+let hasInitMenuButtonInputWidth = false
 
 type ScrollCollapseNavbarTestState = {
   scrollTop: number;
@@ -70,8 +75,35 @@ function updateNavbarByScrollTop(scrollTop : number) {
   searchbarRef.value?.style?.setProperty('left', ((offset<0)?0:BACKWIDTH*offset/SEARCHBARHEIGHT)+'px');
 }
 
+// #ifdef MP
+function updateMenuButtonInputWidth(scrollTop : number) {
+  if (scrollTop < SEARCHBARHEIGHT) {
+    inputWidth.value = null
+    hasInitMenuButtonInputWidth = false
+    return
+  }
+  // 这里的阈值和导航栏折叠动画一致，先在折叠到位时取一次宽度，后续继续滚动则恢复为 null
+  if (hasInitMenuButtonInputWidth) {
+    return
+  }
+  const menuButton = uni.getMenuButtonBoundingClientRect();
+  // #ifdef MP-ALIPAY
+  const leftButton = my.getLeftButtonsBoundingClientRect();
+  inputWidth.value = ((menuButton.optionMenuLeft || menuButton.left) - leftButton.backButtonInteractive.right - 20) + 'px'
+  // #endif
+  // #ifdef MP-WEIXIN
+  inputWidth.value = Math.max(menuButton.left - BACKWIDTH - 24, 0) + 'px'
+  // #endif
+  hasInitMenuButtonInputWidth = true
+}
+// #endif
+
 function onScroll(e : ScrollEvent) {
-  updateNavbarByScrollTop(e.detail.scrollTop)
+  const scrollTop = e.detail.scrollTop
+  updateNavbarByScrollTop(scrollTop)
+  // #ifdef MP
+  updateMenuButtonInputWidth(scrollTop)
+  // #endif
 }
 
 function search() {

@@ -92,4 +92,15 @@ describe("css-custom-variable", () => {
     const image = await program.screenshot({ fullPage: true })
     expect(image).toSaveImageSnapshot()
   })
+
+  if (isApp) {
+    it("test-use-computed-style-background-color", async () => {
+      page = await program.reLaunch("/pages/CSS/variable/custom_variable")
+      await page.waitFor("view")
+      await page.waitFor(async () => {
+        return await page.data('data.useComputedStyleBackgroundColor') == '#ff0000'
+      })
+      expect(await page.data('data.useComputedStyleBackgroundColor')).toBe('#ff0000')
+    })
+  }
 })

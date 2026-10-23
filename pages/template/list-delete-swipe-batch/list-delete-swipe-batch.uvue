@@ -41,7 +41,7 @@
   </view>
 </template>
 
-<script setup lang="uts">
+<script setup lang="ts">
   /**
    * @description: 支持“左滑删除”与“多选批量删除”的列表。侧滑和删除都支持动画
    * @logic: 用不等高、背景色不同的列表项，可以看到侧滑菜单和删除动画覆盖在不同列表项上的效果。长按进入多选模式，支持全选和批量删除。
@@ -220,6 +220,20 @@
     items.value.splice(indexToDelete, 1)
     itemMetas.value.splice(indexToDelete, 1)
     resetAllItemMetas()
+
+    // #ifdef VUE3-VAPOR && APP-ANDROID
+    // hack写法，临时方案避免闪烁
+    requestAnimationFrame(() => {
+      requestAnimationFrame(() => {
+        const listItemElements = listRef.value!.querySelectorAll('.item-wrapper')
+        for (let i = 0; i < listItemElements.length; i++) {
+          const element = listItemElements[i]
+          element.style.setProperty('transition', 'none')
+          element.style.setProperty('transform', `translateY(0px)`)
+        }
+      })
+    })
+    // #endif
   }
 
   const applyDeleteAnimationMetas = () => {
@@ -265,21 +279,7 @@
       }
       // #endif
       setTimeout(() => {
-        const tempCurrentListItemElement = currentListItemElement
         finishDeleteAnimation()
-        // #ifdef VUE3-VAPOR && APP-ANDROID
-        // hack写法，临时方案避免闪烁
-        requestAnimationFrame(() => {
-          for (let i = 0; i < sortedListItems.length; i++) {
-            const element = sortedListItems[i]
-            if (tempCurrentListItemElement == element) {
-              continue
-            }
-            element.style.setProperty('transition', 'none')
-            element.style.setProperty('transform', `translateY(0px)`)
-          }
-        })
-        // #endif
       }, DELETE_ANIMATION_DURATION + 50)
     }
   }
@@ -651,7 +651,6 @@
 <style>
   .container {
     flex: 1;
-    background-color: #f5f5f5;
   }
 
   .list {

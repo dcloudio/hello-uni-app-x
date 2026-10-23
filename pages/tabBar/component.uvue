@@ -1,8 +1,5 @@
 <template>
-  <!-- #ifdef APP && !VUE3-VAPOR -->
-  <scroll-view style="flex: 1;" enable-back-to-top="true">
-    <!-- #endif -->
-    <view class="uni-container uni-theme-root">
+    <view class="uni-container">
       <view v-if="!hasLeftWin" class="uni-header-logo">
         <image class="uni-header-image" src="/static/componentIndex.png"></image>
       </view>
@@ -48,12 +45,9 @@
         </uni-collapse-item>
       </uni-collapse>
     </view>
-    <!-- #ifdef APP && !VUE3-VAPOR -->
-  </scroll-view>
-  <!-- #endif -->
 </template>
 
-<script setup lang="uts">
+<script setup lang="ts">
   defineOptions({
     styleIsolation: 'app'
   })
@@ -62,18 +56,51 @@
 
   const instance = getCurrentInstance()!.proxy!
 
-  import { generateMenu, MenuItem } from './generateMenu.uts'
+  import { generateMenu, MenuItem } from './generateMenu.ts'
   const menuData = generateMenu('pages/component')
   // #ifdef APP
   import checkUpdate from '@/uni_modules/uni-upgrade-center-app/utils/check-update'
   // #endif
-  import { state } from '@/store/index.uts'
+  import { state } from '@/store/index.ts'
 
   // Template refs
   const categoryRef = ref<ComponentPublicInstance[] | null>(null)
 
   const menu = ref(menuData as MenuItem[])
   const pageHiden = ref(false)
+
+  // #ifdef APP && VUE3-VAPOR
+  type OnTabItemTapTestResult = {
+    count: number
+    index: number
+    text: string
+    pagePath: string
+  }
+
+  const onTabItemTapTestResult = reactive<OnTabItemTapTestResult>({
+    count: 0,
+    index: -1,
+    text: '',
+    pagePath: ''
+  })
+
+  onTabItemTap((options) => {
+    console.log(`component onTabItemTap: index=${options.index}, text=${options.text}, pagePath=${options.pagePath}`)
+    onTabItemTapTestResult.count++
+    onTabItemTapTestResult.index = options.index
+    onTabItemTapTestResult.text = options.text
+    onTabItemTapTestResult.pagePath = options.pagePath
+  })
+
+  function getOnTabItemTapTestResult() : OnTabItemTapTestResult {
+    return {
+      count: onTabItemTapTestResult.count,
+      index: onTabItemTapTestResult.index,
+      text: onTabItemTapTestResult.text,
+      pagePath: onTabItemTapTestResult.pagePath
+    }
+  }
+  // #endif
 
   const hasLeftWin = computed((): boolean => {
     return !state.noMatchLeftWindow
@@ -170,6 +197,9 @@
   }
 
   defineExpose({
+    // #ifdef APP && VUE3-VAPOR
+    getOnTabItemTapTestResult,
+    // #endif
     openPreviewImageTest,
     closePreviewImageTest
   })
@@ -177,6 +207,13 @@
 </script>
 
 <style>
+  page {
+    background-color: var(--tabbar-background-color) !important;
+    /* #ifdef APP && VUE3-VAPOR */
+    padding-bottom: var(--uni-safe-area-inset-bottom);
+    /* #endif */
+  }
+
   /* web端适配暗黑主题 */
   /* #ifdef WEB */
   .uni-container {
