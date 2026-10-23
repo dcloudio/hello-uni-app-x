@@ -1,5 +1,5 @@
 <template>
-    <view class="uni-theme-root">
+    <view>
       <page-head :title="data.title"></page-head>
       <view class="uni-common-mt">
         <view class="uni-list">
@@ -29,7 +29,7 @@
       </view>
     </view>
 </template>
-<script setup lang="uts">
+<script setup lang="ts">
   type Item = {
     label : string,
     value : string,
@@ -66,15 +66,10 @@
     uni.getSystemInfo({
       success: (res) => {
         data.items = [] as Item[];
-        const res_str = JSON.stringify(res);
-        const res_obj = JSON.parseObject(res_str);
-        const res_map = res_obj!.toMap();
-        let keys = [] as string[]
-        res_map.forEach((_, key) => {
-          keys.push(key);
-        });
+        const res_obj = JSON.parse(JSON.stringify(res));
+        const keys = Object.keys(res_obj);
         keys.sort().forEach(key => {
-          const value = res[key];
+          const value = res_obj[key];
           if (value != null) {
             const item = {
               label: key,
@@ -90,15 +85,10 @@
   const getSystemInfoSync = () => {
     data.items = [] as Item[];
     const res = uni.getSystemInfoSync()
-    const res_str = JSON.stringify(res);
-    const res_obj = JSON.parseObject(res_str);
-    const res_map = res_obj!.toMap();
-    let keys = [] as string[]
-    res_map.forEach((_, key) => {
-      keys.push(key);
-    });
+    const res_obj = JSON.parse(JSON.stringify(res));
+    const keys = Object.keys(res_obj);
     keys.sort().forEach(key => {
-      const value = res[key];
+      const value = res_obj[key];
       if (value != null) {
         const item = {
           label: key,

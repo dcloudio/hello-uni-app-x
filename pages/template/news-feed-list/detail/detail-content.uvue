@@ -1,5 +1,5 @@
 <template>
-  <scroll-view class="uni-theme-root" style="flex: 1">
+  <scroll-view style="flex: 1">
     <!-- 宽屏时不使用共享元素组件 -->
     <view v-if="isWideScreen" class="banner">
       <image class="banner-img" :src="cover"></image>
@@ -30,7 +30,7 @@
   </scroll-view>
 </template>
 
-<script setup lang="uts">
+<script setup lang="ts">
   /**
    * @description: 支持新闻详情内容展示，并兼容宽屏分栏预览和窄屏独立详情页两种使用方式。
    * @logic: 接收新闻封面、标题、详情内容或文章 ID，优先复用预加载内容；无预加载内容时再请求接口拉取详情正文。
@@ -67,6 +67,9 @@
 
   // #ifdef APP
   function processHtmlContent(content: string, color: string): string {
+    if (content == '') {
+      return ''
+    }
     // 先给已有 style 的 <p> 追加 color
     content = content.replace(
       new RegExp('(<p[^>]*style=")([^"]*)"', 'g'),
@@ -119,7 +122,7 @@
   function setHtmlContent(content: string) {
     htmlNodes.value = content
     // #ifdef APP
-    darkHtmlNodes.value = processHtmlContent(content, '#ffffff')
+    darkHtmlNodes.value = content == '' ? '' : processHtmlContent(content, '#ffffff')
     // #endif
   }
 
@@ -129,7 +132,7 @@
       success: (data) => {
         if (data.statusCode == 200) {
           const result = data.data as UTSJSONObject
-          let content = result["content"] as string
+          let content = (result["content"] as string) ?? ''
           setHtmlContent(content)
         }
       },

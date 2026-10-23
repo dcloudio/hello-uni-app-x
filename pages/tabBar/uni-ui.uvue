@@ -1,5 +1,5 @@
 <template>
-  <view class="uni-container uni-theme-root">
+  <view class="uni-container">
     <view v-if="!hasLeftWin" class="uni-header-logo">
       <image class="uni-header-image" src="/static/extuiIndex.png"></image>
     </view>
@@ -42,7 +42,7 @@
   </view>
 </template>
 
-<script setup lang="uts">
+<script setup lang="ts">
   defineOptions({
     styleIsolation: 'app'
   })
@@ -64,7 +64,7 @@
     enable ?: boolean
   }
 
-  import { state } from '@/store/index.uts'
+  import { state } from '@/store/index.ts'
 
   const list = ref<ListItem[]>([
     {
@@ -81,6 +81,15 @@
       url: '/pages/uni-ui/collapse/collapse',
       pages: [] as Page[]
     },
+    // #ifndef (APP-IOS || APP-HARMONY) && !VUE3-VAPOR
+    {
+      id: 'combox',
+      name: 'uni-combox 组合框',
+      open: false,
+      url: '/pages/uni-ui/combox/combox',
+      pages: [] as Page[]
+    },
+    // #endif
     {
       id: 'drag-cell',
       name: 'uni-drag-cell 拖拽排序',
@@ -88,6 +97,15 @@
       url: '/pages/uni-ui/drag-cell/drag-cell',
       pages: [] as Page[]
     },
+    // #ifdef VUE3-VAPOR || MP
+    {
+      id: 'expandable-text',
+      name: 'uni-expandable-text 展开文本',
+      open: false,
+      url: '/pages/uni-ui/expandable-text/expandable-text',
+      pages: [] as Page[]
+    },
+    // #endif
     {
       id: 'fab-button',
       name: 'uni-fab-button 悬浮按钮',
@@ -95,7 +113,6 @@
       url: '/pages/uni-ui/fab-button/fab-button',
       pages: [] as Page[]
     },
-    // #ifndef MP-ALIPAY
     {
       id: 'index-bar',
       name: 'uni-index-bar 索引栏',
@@ -103,7 +120,6 @@
       url: '/pages/uni-ui/index-bar/index-bar',
       pages: [] as Page[]
     },
-    // #endif
     {
       id: 'link',
       name: 'uni-link 链接',
@@ -179,6 +195,13 @@
       name: 'uni-time-format 时间格式化',
       open: false,
       url: '/pages/uni-ui/time-format/time-format',
+      pages: [] as Page[]
+    },
+    {
+      id: 'icons',
+      name: 'uni-icons 图标',
+      open: false,
+      url: '/pages/uni-ui/icons/icons',
       pages: [] as Page[]
     },
   ] as ListItem[])
@@ -276,6 +299,13 @@
 </script>
 
 <style>
+  page {
+    background-color: var(--tabbar-background-color) !important;
+    /* #ifdef APP && VUE3-VAPOR */
+    padding-bottom: var(--uni-safe-area-inset-bottom);
+    /* #endif */
+  }
+
   .uni-panel-h {
     flex-direction: row;
     align-items: center;

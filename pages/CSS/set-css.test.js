@@ -1,11 +1,11 @@
 jest.setTimeout(50000);
-const isDom2 = process.env.UNI_APP_X_DOM2 === "true"
+const isVapor = process.env.UNI_APP_X_DOM2 === "true"
 const platformInfo = (process.env.uniTestPlatformInfo || '').toLocaleLowerCase()
 const isHarmony = platformInfo.includes('harmony')
 const isMP = platformInfo.startsWith('mp')
 const isWeb = platformInfo.startsWith('web')
 const currentPlatform = isWeb ? 'web' : (isMP ? 'mp' : 'app')
-const currentMode = isDom2 ? 'dom2' : `dom1-${currentPlatform}`
+const currentMode = isVapor ? 'dom2' : `dom1-${currentPlatform}`
 
 describe('set css', () => {
   if (isMP) {
@@ -1378,7 +1378,7 @@ describe('set css', () => {
         expectedValue: testCase.expectedValue ?? {}
       }
     }
-    if (isDom2) {
+    if (isVapor) {
       const dom2Config = testCase.expectdom2 ?? {}
       return {
         skipAssert: dom2Config.skipAssert ?? false,

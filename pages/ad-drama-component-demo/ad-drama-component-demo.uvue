@@ -112,25 +112,15 @@
   /** 错误详情（多行，含可能原因）。 */
   const errorReason = ref("")
 
-  // ---- 全局 loading 动态文案 ----
+  // ---- 全局 loading 动态文案：点点动画 + 已等待秒数 ----
   const loadingDots = ref("")
+  const loadingSeconds = ref(0)
   let dotsTimer: number | null = null
 
   const loadingText = computed(() : string => {
     const base = moduleFailed ? "正在重新加载短剧首页" : "正在加载短剧首页"
-    return base + loadingDots.value
+    return base + loadingDots.value + "（" + loadingSeconds.value + "s）"
   })
-
-  function startDots() {
-    stopDots()
-    dotsTimer = setInterval(() => {
-      if (loadingDots.value.length >= 3) {
-        loadingDots.value = ""
-      } else {
-        loadingDots.value = loadingDots.value + "."
-      }
-    }, 400)
-  }
 
   function stopDots() {
     const timer = dotsTimer
@@ -139,32 +129,38 @@
       dotsTimer = null
     }
     loadingDots.value = ""
+    loadingSeconds.value = 0
   }
 
-  /** 启动组件加载兜底超时：load/error 均未回调时展示错误界面与可能原因。 */
-  function startModuleTimeout() {
-    clearModuleTimeout()
-    moduleTimeoutTimer = setTimeout(() => {
-      moduleTimeoutTimer = null
-      if (!componentLoading.value) {
-        return
-      }
-      moduleFailed = true
-      componentLoading.value = false
-      stopDots()
-      showErrorPanel.value = true
-      errorReason.value = "等待 " + (MODULE_TIMEOUT / 1000) + " 秒仍未收到短剧首页加载结果\n\n可能原因：\n1. 网络连接异常\n2. adpid 未开通短剧能力或配置有误\n3. 渠道服务暂时不可用"
-      stateText.value = "组件加载超时，请检查网络后重试"
-      console.error("[drama-component] 组件加载超时（" + MODULE_TIMEOUT + "ms 无响应）")
-    }, MODULE_TIMEOUT)
-  }
-
-  function clearModuleTimeout() {
-    const timer = moduleTimeoutTimer
-    if (timer != null) {
-      clearTimeout(timer)
-      moduleTimeoutTimer = null
+  /** 组件加载超时：关闭全局 loading，展示错误面板与可能原因。 */
+  function onModuleTimeout() {
+    if (!componentLoading.value) {
+      return
     }
+    moduleFailed = true
+    componentLoading.value = false
+    stopDots()
+    showErrorPanel.value = true
+    errorReason.value = "等待 " + (MODULE_TIMEOUT / 1000) + " 秒仍未收到短剧首页加载结果\n\n可能原因：\n1. 网络连接异常\n2. adpid 未开通短剧能力或配置有误\n3. 打包包名与 gm_SDK_Setting.json 中 license 包名不一致\n4. 渠道服务暂时不可用"
+    stateText.value = "组件加载超时，请检查网络后重试"
+    console.error("[drama-component] 组件加载超时（" + MODULE_TIMEOUT + "ms 无响应）")
+  }
+
+  /** 启动秒表：动态点点 + 已等待秒数；到达兜底时间触发超时错误面板。 */
+  function startDots() {
+    stopDots()
+    loadingSeconds.value = 0
+    dotsTimer = setInterval(() => {
+      loadingSeconds.value = loadingSeconds.value + 1
+      if (loadingDots.value.length >= 3) {
+        loadingDots.value = ""
+      } else {
+        loadingDots.value = loadingDots.value + "."
+      }
+      if (loadingSeconds.value >= MODULE_TIMEOUT / 1000) {
+        onModuleTimeout()
+      }
+    }, 1000)
   }
 
   // ---- 弹窗可配置参数 ----
@@ -217,6 +213,17 @@
   function noop() {
   }
 
+  /** 重载组件：全局 loading + 超时兜底 + 变更 key 重建。 */
+  function reloadComponent() {
+    stateText.value = "正在重载短剧首页..."
+    moduleFailed = false
+    errorReason.value = ""
+    showErrorPanel.value = false
+    componentLoading.value = true
+    startDots()
+    dramaKey.value = dramaKey.value + 1
+  }
+
   /** 保存参数并重载组件：变更 key 触发组件重建。 */
   function saveConfig() {
     const pid = adpidInput.value.trim()
@@ -238,20 +245,7 @@
     reloadComponent()
   }
 
-  /** 重载组件：全局 loading + 超时兜底 + 变更 key 重建。 */
-  function reloadComponent() {
-    stateText.value = "正在重载短剧首页..."
-    moduleFailed = false
-    errorReason.value = ""
-    showErrorPanel.value = false
-    componentLoading.value = true
-    startDots()
-    startModuleTimeout()
-    dramaKey.value = dramaKey.value + 1
-  }
-
   function onComponentLoad(e: UniNativeViewEvent) {
-    clearModuleTimeout()
     stateText.value = ""
     moduleFailed = false
     errorReason.value = ""
@@ -262,7 +256,6 @@
   }
 
   function onComponentError(e: UniNativeViewEvent) {
-    clearModuleTimeout()
     const detail = e.detail
     const code = detail["errCode"] ?? ""
     const msg = detail["errMsg"] ?? ""
@@ -283,9 +276,13 @@
     console.log("[drama-component] close -> " + JSON.stringify(e.detail))
   }
 
+  // 组件加载秒表：必须在 setup 顶层同步启动（早于组件挂载）。
+  // AAR 已就绪时组件 load 事件可能早于 onMounted 到达，
+  // 若在 onMounted 才启动秒表，load 已过、秒表永不停（"已加载但还在转圈"的根因）。
+  startDots()
+
   onUnmounted(() => {
     stopDots()
-    clearModuleTimeout()
   })
   // #endif
 </script>
@@ -373,10 +370,10 @@
   }
 
   @keyframes ring-spin {
-    from {
+    0% {
       transform: rotate(0deg);
     }
-    to {
+    100% {
       transform: rotate(360deg);
     }
   }

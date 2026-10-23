@@ -1,5 +1,5 @@
 <template>
-  <scroll-view class="container uni-theme-root">
+  <scroll-view class="container">
     <view class="status-section">
       <text class="status-label">Worker状态: </text>
       <text class="status-text">{{statusText}}</text>
@@ -30,12 +30,18 @@
   </scroll-view>
 </template>
 
-<script setup lang="uts">
+<script setup lang="ts">
   import { createTestWorker, sendTestMessage, terminateTestWorker } from "@/uni_modules/uts-worker-plugin"
+
+  interface LogItem {
+    message: string
+    type: string
+    time: string
+  }
 
   const created_boolean = ref(false)
   const workerStatus = ref('none')
-  const logs = ref([] as Array<UTSJSONObject>)
+  const logs = ref([] as LogItem[])
   const inputValue = ref('1')
   const taskResult = ref('')
 
@@ -51,11 +57,11 @@
   function addLog(message: string, type: string = 'info') {
     const now = new Date();
     const timeStr = `${now.getHours().toString().padStart(2, '0')}:${now.getMinutes().toString().padStart(2, '0')}:${now.getSeconds().toString().padStart(2, '0')}`;
-    const logItem = {
+    const logItem: LogItem = {
       message: `[${timeStr}] ${message}`,
       type: type,
       time: timeStr
-    } as UTSJSONObject;
+    }
     logs.value.unshift(logItem);
     if (logs.value.length > 50) {
       logs.value = logs.value.slice(0, 50);

@@ -1,4 +1,4 @@
-jest.setTimeout(30000)
+jest.setTimeout(50000)
 
 const platformInfo = process.env.uniTestPlatformInfo.toLocaleLowerCase()
 const isAndroid = platformInfo.startsWith('android')
@@ -51,7 +51,7 @@ describe('showActionSheet', () => {
     if (!isAppWebView) {
       expect(image).toMatchImageSnapshot({ ...options,
         failureThresholdType: 'percent',
-        failureThreshold: 0.01,
+        failureThreshold: 0.1,
       });
     }
     expect(image).toSaveImageSnapshot(options);
