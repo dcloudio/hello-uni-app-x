@@ -1,5 +1,5 @@
 <template>
-	<scroll-view class="page">
+	<scroll-view class="page" :class="{ 'page-dark': isDarkMode }">
 		<view class="intro">
 			<text class="page-title">uni-forms 表单</text>
 			<text class="page-desc">通过 v-model 统一收集字段值，并支持字段校验、错误展示和表单重置。</text>
@@ -25,6 +25,10 @@
 					<text class="demo-link-title">样式与属性</text>
 					<text class="demo-link-desc">布局属性和 externalClasses 样式覆盖</text>
 				</navigator>
+				<navigator class="demo-link" url="/pages/uni-ui/forms/form-item">
+					<text class="demo-link-title">表单项布局</text>
+					<text class="demo-link-desc">左标签字号、宽度、对齐、箭头和说明</text>
+				</navigator>
 			</view>
 		</view>
 
@@ -35,6 +39,7 @@
 				:rules="rules"
 				validate-trigger="blur"
 				label-position="top"
+				label-width="80"
 				@validate="onValidate"
 			>
 				<uni-forms-item name="name" label="姓名" required label-class="demo-label" error-message-class="demo-error">
@@ -85,7 +90,7 @@
 				<text class="property-title">本页使用的关键属性</text>
 				<text class="property-text">v-model：formData</text>
 				<text class="property-text">validate-trigger：blur</text>
-				<text class="property-text">label-position：top</text>
+				<text class="property-text">label-position：left</text>
 				<text class="property-text">label-class / error-message-class：自定义字段样式</text>
 			</view>
 		</view>
@@ -93,6 +98,24 @@
 </template>
 
 <script setup lang="ts">
+import { state } from '@/store/index.ts'
+
+const isDarkMode = computed((): boolean => state.isDarkMode)
+
+/** 暗黑模式下同步导航栏颜色，与图标示例页保持一致 */
+function syncNavigationBar(): void {
+	// #ifdef APP
+	const dark = isDarkMode.value
+	uni.setNavigationBarColor({
+		frontColor: dark ? '#ffffff' : '#000000',
+		backgroundColor: dark ? '#1a1a1a' : '#efeff4'
+	})
+	// #endif
+}
+
+watch(isDarkMode, syncNavigationBar, { immediate: true })
+onShow(syncNavigationBar)
+
 type FormData = {
 	name : string,
 	city : string,
@@ -125,7 +148,7 @@ const formData = ref<FormData>({
 
 const cityOptions : string[] = ['北京', '上海', '广州', '深圳', '杭州', '成都']
 
-const rules : UTSJSONObject = {
+const rules = {
 	name: {
 		label: '姓名',
 		rules: [{ required: true, errorMessage: '请输入姓名', trigger: 'blur' }]
@@ -165,6 +188,16 @@ function resetForm() {
 	statusText.value = '已重置为初始值'
 }
 
+/**
+ * 填入一组可以通过当前示例规则的值，供 HBuilderX 自动化测试调用。
+ */
+function setDemoValues(): void {
+	formData.value.name = '张三'
+	formData.value.city = '北京'
+	formData.value.email = 'name@example.com'
+	formData.value.profile.nickname = '小张'
+}
+
 function onValidate(result : any) {
 	if (result == null) {
 		return
@@ -177,8 +210,10 @@ function onValidate(result : any) {
 
 defineExpose({
 	formData,
+	statusText,
 	validateForm,
-	resetForm
+	resetForm,
+	setDemoValues
 })
 </script>
 
@@ -233,7 +268,7 @@ defineExpose({
 	padding: 12px;
 	margin: 0 2% 10px 0;
 	border-radius: 6px;
-	background-color: #f3f7fc;
+	background-color: var(--active-background-color, #f3f7fc);
 }
 
 .demo-link-title {
@@ -246,7 +281,7 @@ defineExpose({
 	margin-top: 5px;
 	font-size: 12px;
 	line-height: 18px;
-	color: #657180;
+	color: var(--secondary-text-color, #657180);
 }
 
 .section-last {
@@ -272,8 +307,8 @@ defineExpose({
 }
 
 .secondary-button {
-	color: #333333;
-	background-color: #e9eef5;
+	color: var(--text-color, #333333);
+	background-color: var(--active-background-color, #e9eef5);
 }
 
 .status-text {
@@ -291,7 +326,7 @@ defineExpose({
 .property-list {
 	padding-top: 16px;
 	margin-top: 16px;
-	border-top: 1px solid #e5e5e5;
+	border-top: 1px solid var(--divider-color, #e5e5e5);
 }
 
 .property-title {

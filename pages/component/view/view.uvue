@@ -1,6 +1,6 @@
 <template>
   <page-head title="view"></page-head>
-  <scroll-view style="flex: 1">
+  <scroll-view style="flex: 1" :scroll-top="data.scroll_top">
     <view class="uni-padding-wrap uni-common-mt">
       <!-- view样式大合集 -->
       <text class="uni-title-text">view样式大合集</text>
@@ -24,6 +24,13 @@
         <view id="view-child1" class="test-view" :hover-class="data.hover_class ? 'is-hover' : 'none'" :hover-stop-propagation="data.stop_propagation"
           :hover-start-time="data.start_time" :hover-stay-time="data.stay_time">
         </view>
+      </view>
+
+      <text class="uni-title-text uni-common-mt">自定义组件 Hover 属性透传</text>
+      <view class="main">
+        <child id="hover-child" :hover-class="data.hover_class ? 'is-hover' : 'none'" :hover-stop-propagation="data.stop_propagation"
+          :hover-start-time="data.start_time" :hover-stay-time="data.stay_time">
+        </child>
       </view>
 
       <view class="content">
@@ -54,6 +61,7 @@
     stay_time: number;
     start_time_enum: ItemType[];
     stay_time_enum: ItemType[];
+    scroll_top: number;
   }
 
   // 使用reactive解决ref数据在自动化测试中无法访问
@@ -63,7 +71,8 @@
     start_time: 50,
     stay_time: 400,
     start_time_enum: [{ "value": 50, "name": "50毫秒" }, { "value": 200, "name": "200毫秒" }],
-    stay_time_enum: [{ "value": 400, "name": "400毫秒" }, { "value": 200, "name": "200毫秒" }]
+    stay_time_enum: [{ "value": 400, "name": "400毫秒" }, { "value": 200, "name": "200毫秒" }],
+    scroll_top: 0
   } as DataType)
 
   const change_hover_class_boolean = (checked: boolean) => {
@@ -82,8 +91,31 @@
     data.stay_time = time
   }
 
+  type HoverChildRectType = {
+    left : number,
+    top : number,
+    width : number,
+    height : number,
+  }
+
+  // 计算自定义组件根节点在屏幕中的位置（用于自动化测试点击）
+  const get_hover_child_rect = () : HoverChildRectType | null => {
+    const el = uni.getElementById("hover-child")
+    const rect = el?.getBoundingClientRect() ?? null
+    if (rect == null) {
+      return null
+    }
+    return {
+      left: rect.left,
+      top: rect.top,
+      width: rect.width,
+      height: rect.height,
+    }
+  }
+
   defineExpose({
-    data
+    data,
+    get_hover_child_rect
   })
 </script>
 

@@ -38,7 +38,7 @@ describe('slider', () => {
     expect(newValue.toString()).toBe(sliderValue + '')
   })
   it('color', async () => {
-    const slider = await page.$('#slider-custom-color-and-size')
+    const slider = await page.$('#slider-color-and-size-props')
     expect(await slider.attribute('backgroundColor')).toBe('#000000')
     expect(await slider.attribute('activeColor')).toBe('#FFCC33')
     expect(await slider.attribute('blockColor')).toBe('#8A6DE9')
@@ -63,7 +63,7 @@ describe('slider', () => {
   })
 
   it('block-size', async () => {
-    const slider = await page.$('#slider-custom-color-and-size')
+    const slider = await page.$('#slider-color-and-size-props')
     expect(await slider.attribute('blockSize')).toBe(20 + '')
 
     const blockSize = 18

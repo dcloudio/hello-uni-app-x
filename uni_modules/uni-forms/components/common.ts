@@ -1,14 +1,27 @@
 export type UniFormPathToken = string | number
 export type UniFormPath = string | UniFormPathToken[]
 export type UniFormTrigger = 'bind' | 'blur' | 'submit'
-export type UniFormModel = UTSJSONObject
 
-/** Enumerate dynamic object fields through the uni-app x supported API. */
+/**
+ * 表单模型。TS 里就是普通 object，按字段名读写，不使用 UTSJSONObject。
+ */
+export type UniFormModel = object
+
+/**
+ * 表单级规则表。键是字段路径，值是规则组或规则数组，类型同样是普通 object。
+ */
+export type UniFormRules = object
+
+/**
+ * 枚举普通对象自身的字段名。
+ * @param value 任意值，不是对象时返回空数组
+ * @returns 字段名列表
+ */
 export function objectKeys(value: any): string[] {
 	if (value == null || typeof value != 'object') {
 		return []
 	}
-	return UTSJSONObject.keys(value as UTSJSONObject)
+	return Object.keys(value)
 }
 
 export type UniFormRule = {
@@ -55,9 +68,12 @@ export type UniFormFieldContext = {
 	setValue: (value: any) => void,
 	onFieldChange: (value?: any, force?: boolean) => Promise<UniFormIssue | null>,
 	onFieldBlur: (value?: any) => Promise<UniFormIssue | null>,
-	validate: (trigger?: UniFormTrigger, force?: boolean, includeSchema?: boolean) => Promise<UniFormIssue | null>,
+	validate: (trigger?: UniFormTrigger, force?: boolean, includeSchema?: boolean, notify?: boolean) => Promise<UniFormIssue | null>,
 	clearValidate: () => void,
-	setError: (issue: UniFormIssue | null) => void
+	setError: (issue: UniFormIssue | null) => void,
+	getRules: () => UniFormRule[] | null,
+	getLabel: () => string,
+	skipNextChange: () => void
 }
 
 export type UniFormContext = {
@@ -71,7 +87,7 @@ export type UniFormContext = {
 	validateFieldValue: (name: UniFormPath, value: any, itemRules?: UniFormRule[] | null, itemTrigger?: UniFormTrigger, trigger?: UniFormTrigger, includeSchema?: boolean, validator?: any) => Promise<UniFormIssue | null>,
 	validateSchema: (name?: UniFormPath) => Promise<UniFormIssue[]>,
 	notifyModelChange: () => void,
-	notifyValidation: (issue: UniFormIssue | null) => void,
+	notifyValidation: (issue: UniFormIssue | null, emitEvent?: boolean) => void,
 	getBorder: () => boolean,
 	getLabelWidth: () => string | number,
 	getLabelPosition: () => string,
@@ -178,7 +194,7 @@ function copyContainer(value: any, array: boolean): any {
 	if (array) {
 		return Array.isArray(value) ? value.slice() : []
 	}
-	const result: UniFormModel = {}
+	const result: any = {}
 	if (value == null || typeof value != 'object' || value instanceof Date) {
 		return result
 	}
@@ -241,7 +257,7 @@ export function cloneModel(value: any): any {
 	if (Array.isArray(value)) {
 		return value.map((item: any): any => cloneModel(item))
 	}
-	const result: UniFormModel = {}
+	const result: any = {}
 	for (const key of objectKeys(value)) {
 		if (key == '__proto__' || key == 'prototype' || key == 'constructor') {
 			continue

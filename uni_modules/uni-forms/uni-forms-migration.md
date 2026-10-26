@@ -1,8 +1,6 @@
 # uni-forms X 版迁移设计基线
 
-> 状态：临时设计文档，仅用于 `uni-forms` 迁移期间的开发参考。
->
-> 本文档不等同于最终 API 文档。组件 API、平台支持范围和校验实现稳定后，应将结论同步到正式文档，再删除本文档。
+> 状态：迁移备忘。正式说明已写到 [表单使用说明](../../docs/表单使用说明.md) 和 [表单设计说明](../../docs/表单设计说明.md)。下文里的 DOM、externalClasses 描述若与这两份文档不一致，以这两份为准。
 
 当前实现已经建立 `uni-forms`、`uni-forms-item`、原版 DB Schema `validate.js` 兼容层和 Standard Schema 接口；`uni-easyinput` 已接入字段上下文，`uni-combox` 可通过 `v-model` 参与字段收集和 submit 校验。本轮已在 HBuilderX 完成 Web 编译/交互回归，并完成 iOS 模拟器基座的编译启动；Android 基座可识别并重新运行，Harmony、微信和支付宝仍需在对应工具链中单独验收。
 
@@ -88,7 +86,7 @@ X 版现状：
 - 字段值读取和写入。
 - 表单级规则与字段级规则合并。
 - label 布局。
-- 长 label 在标签容器内自动换行；水平布局默认仍为 `70px`，需要更宽时使用 `labelWidth`。
+- 写了 `labelWidth` 时，长 label 在这个宽度内换行。左侧布局默认不写宽度，标签按文字本身排列。顶部布局是多根节点，标签占满整行。
 - 错误信息展示。
 - 当前字段的校验状态。
 - 字段注册和注销。
@@ -150,7 +148,7 @@ fieldContext.validateState
 兼容行为：
 
 - Promise 调用时，校验成功返回表单数据，失败返回错误数组。
-- 并发校验中，较早且已被新一轮校验取消的 Promise 会以 `{ stale: true, cancelled: true }` 拒绝，不会伪装成校验成功；callback 调用则忽略过期结果。
+- 并发校验中，较早且已被新一轮校验取消的 Promise 会以 `{ stale: true, cancelled: true }` 拒绝，callback 也会收到这个对象。它不是 `null`，不能当成校验成功。
 - 全表 `validate`/`submit` 的返回数据只包含已注册 `uni-forms-item` 字段；`keepItem` 字段按当前模型补回，保持旧版提交数据范围。
 - callback 调用时，第一个参数为错误结果，第二个参数为表单数据。
 - 使用 callback 时，`validate` 返回值保持旧版行为，不再额外返回 Promise。
@@ -172,12 +170,12 @@ fieldContext.validateState
 - `label` 插槽
 - 默认插槽
 
-以下旧属性可以保留解析能力，但不再作为新设计重点：
+以下旧属性不再渲染对应节点：
 
 - `leftIcon`
 - `iconColor`
-- `validateTrigger`
-- `labelPosition`
+
+`validateTrigger` 和 `labelPosition` 继续生效。
 
 字段级 `rules` 覆盖表单级相同字段规则。
 
@@ -262,12 +260,12 @@ _formdata_#user#address#0#name（旧版内部真实名）
 - 错误按字段路径和消息去重。
 - bind/blur 只更新当前字段相关错误。
 - submit/validate 校验整张表。
-- `validateField` 只执行目标字段的 legacy 规则，不会为一个字段重复运行整张 Standard Schema；字段的 bind/blur 校验仍可按需读取表单级 schema。
+- `validateField` 先执行目标字段的 legacy 规则，再读取整份 schema 里属于这些字段的错误。`bind` 不跑 schema。失焦会跑 schema，并把同一次结果里其它字段的 schema 错误写到对应项上，且不清除那些字段已有的规则错误。
 - 异步校验使用执行序号，过期结果不得覆盖新输入结果。
 - 高频 `v-model` 写入只复制路径上的对象/数组容器；校验返回和 reset 快照仍使用隔离副本。
 - 原版校验器按字段和规则源缓存，规则未变化时不重复创建实例；Standard Schema 按模型版本缓存，避免同一模型的字段 blur 重复执行。
 - Standard Schema 应通过替换对象更新，不要对同一对象内部规则就地改写后继续复用。
-- Valibot transform 的输出第一版不要自动写回表单模型，避免改变旧版 `validate()` 语义。
+- 整表 `validate()` 成功且 schema 返回 `value` 时，转换结果写回已注册字段。失焦和 `validateField` 不写回。
 - Standard Schema 的错误路径映射到对应的 `uni-forms-item name`。
 
 ### 7.3 DB Schema 与 Valibot 的边界
@@ -324,16 +322,17 @@ X 版样式原则：组件根节点直接接受调用处的 `class/style`，内�
 
 ### 10.2 `uni-forms-item`
 
-建议 externalClasses：
+当前 externalClasses：
 
 | 部位 | externalClass |
 | --- | --- |
-| label 容器 | `label-wrap-class` |
 | label 文本 | `label-class` |
+| 说明文字 | `description-class` |
 | 必填标记 | `required-class` |
-| 右侧内容容器 | `content-class` |
-| 错误布局容器 | `error-wrap-class` |
+| 左侧布局的控件列 | `content-class`。顶部布局没有这层节点 |
 | 错误文本 | `error-message-class` |
+
+`label-wrap-class` 和 `error-wrap-class` 已去掉。对应节点被合并后，没有单独的容器可以挂这两个类。
 
 以下内容继续使用属性或内部状态控制，不通过 externalClasses 暴露：
 
