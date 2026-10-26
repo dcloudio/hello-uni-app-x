@@ -1,14 +1,20 @@
 <template>
-  <view>
-    <page-head :title="title"></page-head>
-    <button @click="receiveMessage">接收服务端通知</button>
+  <!-- #ifdef APP -->
+  <scroll-view class="page-scroll-view">
+  <!-- #endif -->
     <view>
-      <view v-for="item in data.messages">{{item}}</view>
+      <page-head :title="title"></page-head>
+      <button @click="receiveMessage">接收服务端通知</button>
+      <view>
+        <view v-for="item in data.messages">{{item}}</view>
+      </view>
     </view>
-  </view>
+  <!-- #ifdef APP -->
+  </scroll-view>
+  <!-- #endif -->
 </template>
 
-<script setup lang="ts">
+<script setup lang="uts">
 
 type DataType = {
   messages: Array<string>,
@@ -42,7 +48,7 @@ async function receiveMessage() {
     console.log('sseChannel error: ' + error.message)
   })
   await sseChannel.open()
-  await uniCloud.callFunction({
+  const res = await uniCloud.callFunction({
     name: 'sse',
     data: {
       sseChannel

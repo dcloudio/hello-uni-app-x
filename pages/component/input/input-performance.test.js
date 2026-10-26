@@ -1,10 +1,10 @@
 const platformInfo = process.env.uniTestPlatformInfo.toLocaleLowerCase()
 const isMP = platformInfo.startsWith('mp')
 const isAppWebView = process.env.UNI_AUTOMATOR_APP_WEBVIEW == 'true'
-const isVapor = process.env.UNI_APP_X_DOM2 === "true"
+const isDom2 = process.env.UNI_APP_X_DOM2 === "true"
 
 describe('input-performance', () => {
-  if (isAppWebView || !isVapor || isMP) {
+  if (isAppWebView || !isDom2 || isMP) {
   	it('skip', () => {
       expect(1).toBe(1)
     })

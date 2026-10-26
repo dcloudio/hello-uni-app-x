@@ -256,10 +256,10 @@
 
 	function pageToSuccess(res : UTSJSONObject) {
 		let out_trade_no = res['out_trade_no'] as string
-		let pay_order = res['pay_order'] as UTSJSONObject
+		let pay_order = res.getJSON('pay_order') as UTSJSONObject
 		let order_no = pay_order['order_no'] as string
 		//let pay_date = pay_order['pay_date'];
-		let total_fee = pay_order['total_fee'] as number | null
+		let total_fee = pay_order.getNumber('total_fee')
 		if (total_fee == null) {
 			total_fee = 0
 		}
@@ -303,7 +303,7 @@
 			await_notify: true
 		})
 		if (res['errCode'] == 0) {
-			let has_paid = res['has_paid'] as boolean | null
+			let has_paid = res.getBoolean('has_paid')
 			if (has_paid != null && has_paid == true) {
 				closePopup("qrcodePopup")
 				paySuccess(res)
@@ -317,7 +317,7 @@
 			emit("qrcode", res)
 		}
 		// #ifdef WEB
-		let order = res['order'] as UTSJSONObject
+		let order = res.get('order') as UTSJSONObject
 		if (res['provider_pay_type'] == "jsapi") {
 			// 微信公众号支付
 			(window.WeixinJSBridge as any).invoke("getBrandWCPayRequest", order, (res : any) => {
@@ -344,7 +344,7 @@
 		}
 		// #endif
 		// #ifndef WEB
-		let _order = res['order']
+		let _order = res.get('order')
 		let orderStr = typeof _order == "string" ? _order as string : JSON.stringify(_order) as string
 		console.log('orderStr: ', orderStr)
 		uni.requestPayment({
@@ -419,15 +419,15 @@
 		// #endif
 		let createOrderData = {
 			provider: options['provider'],
-			total_fee: options['total_fee'],
+			total_fee: options.getNumber('total_fee'),
 			order_no: options['order_no'],
 			out_trade_no: options['out_trade_no'],
 			description: options['description'],
 			type: options['type'],
-			qr_code: options['qr_code'],
-			custom: options['custom'],
-			other: options['other'],
-			wxpay_virtual: options['wxpay_virtual'], // 微信小程序虚拟支付需要
+			qr_code: options.getBoolean('qr_code'),
+			custom: options.getJSON('custom'),
+			other: options.getJSON('other'),
+			wxpay_virtual: options.getJSON('wxpay_virtual'), // 微信小程序虚拟支付需要
 		} as UTSJSONObject
 		// #ifdef WEB
 		if (options['openid'] != "" && options['provider'] == "wxpay") {
@@ -445,7 +445,7 @@
 			let res = await uniPayCo.createOrder(createOrderData)
 			if (res['errCode'] == 0) {
 				emit("create", res)
-				if (res['qr_code'] != null && res['qr_code'] == true && options['cancel_popup'] != true) {
+				if (res['qr_code'] != null && res['qr_code'] == true && options.getBoolean('cancel_popup') != true) {
 					orderRes.value = res
 					// 展示组件内置的二维码弹窗
 					if (modeCom.value == "pc") {
@@ -686,9 +686,9 @@
 				if (debug) console.log("正在请求苹果服务器", res.out_trade_no)
 				uni.requestVirtualPayment({
 					apple: {
-						productId: (options['apple_virtual'] as UTSJSONObject)['product_id'] as string,
+						productId: options.getJSON('apple_virtual')!.getString('product_id')!,
 						appAccountToken: res.appleiap_account_token,
-						quantity: ((options['apple_virtual'] as UTSJSONObject)['buy_quantity'] as number) || 1,
+						quantity: options.getJSON('apple_virtual')!.getNumber('buy_quantity')! || 1,
 					},
 					success: async (requestPaymentRes) => {
 						uni.hideLoading()
@@ -843,7 +843,7 @@
 
 	// Computed properties
 	const totalFeeCom = computed(() : number => {
-		let totalFee = myOptions.value['total_fee'] as number | null
+		let totalFee = myOptions.value.getNumber('total_fee')
 		return totalFee != null ? totalFee : 0
 	})
 

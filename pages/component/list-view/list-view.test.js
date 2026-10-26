@@ -3,7 +3,7 @@ const isMP = platformInfo.startsWith('mp')
 const isWeb = platformInfo.startsWith('web')
 const isIOS = platformInfo.startsWith('ios')
 const isHarmony = platformInfo.startsWith('harmony')
-const isVapor = process.env.UNI_APP_X_DOM2 === "true"
+const isDom2 = process.env.UNI_APP_X_DOM2 === "true"
 
 describe('component-native-list-view', () => {
   if (isMP) {
@@ -34,7 +34,7 @@ describe('component-native-list-view', () => {
 
 
   //检测横向scrollLeft属性赋值 备注：iOS不支持list-view横向滚动、dom2不支持横向滚动
-  if (!isVapor) {
+  if (!isDom2) {
     it('check_scroll_left', async () => {
       if(await page.data('data.scroll_x_boolean') === false) {
           await page.callMethod('change_scroll_x_boolean', true)
@@ -119,7 +119,7 @@ describe('component-native-list-view', () => {
   })
 
   // 蒸汽模式不会对所有item排版并渲染，无法计算准确scrollHeight，屏蔽此测试
-  if(!isVapor) {
+  if(!isDom2) {
     //检测竖向可滚动区域
     it('check_scroll_height', async () => {
       await page.callMethod('change_scroll_y_boolean', true)
@@ -132,7 +132,7 @@ describe('component-native-list-view', () => {
 
 
   //检测横向可滚动区域 备注：iOS不支持list-view横向滚动、鸿蒙非蒸汽模式暂不支持一次计算出scrollWidth、蒸汽模式不支持横向滚动。
-  if(!isHarmony && !isIOS && !isVapor) {
+  if(!isHarmony && !isIOS && !isDom2) {
     it('check_scroll_width', async () => {
       if(await page.data('data.scroll_x_boolean') === false) {
           await page.callMethod('change_scroll_x_boolean', true)
@@ -166,7 +166,7 @@ describe('component-native-list-view', () => {
     await page.waitFor(2000)
   })
 
-  if(!isVapor) {
+  if(!isDom2) {
     // TODO attribute、property规范化
     //检测竖向scroll_into_view属性赋值 备注：iOS本地测试结果正确，但是自动化测试结果错误
     it('check_scroll_into_view_top', async () => {

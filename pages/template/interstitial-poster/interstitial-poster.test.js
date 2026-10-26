@@ -1,7 +1,5 @@
 const PAGE_PATH = '/pages/template/interstitial-poster/interstitial-poster'
 const WAIT_FOR_RENDER = 3000
-const platformInfo = process.env.uniTestPlatformInfo.toLocaleLowerCase()
-const isMpWeixin = platformInfo.startsWith('mp-weixin')
 
 describe('template-interstitial-poster', () => {
   let page
@@ -32,20 +30,14 @@ describe('template-interstitial-poster', () => {
     const button = await page.$('.hero-button')
     expect(button).not.toBeNull()
     await button.tap()
-    // 微信小程序端 page-container 生命周期事件在自动化测试中不稳定，改用 DOM 状态等待。
-    if (!isMpWeixin) {
-      await waitForPosterLifecycleCount('testData.testPosterEnterCount', enterCount)
-    }
+    await waitForPosterLifecycleCount('testData.testPosterEnterCount', enterCount)
     await waitForPosterRendered(true)
   }
 
   async function tapAndWaitForPosterClosed(tapHandler) {
     const leaveCount = await page.data('testData.testPosterLeaveCount')
     await tapHandler()
-    if (!isMpWeixin) {
-      await waitForPosterLifecycleCount('testData.testPosterLeaveCount', leaveCount)
-    }
-    await waitForPosterRendered(false)
+    await waitForPosterLifecycleCount('testData.testPosterLeaveCount', leaveCount)
   }
 
   beforeAll(async () => {

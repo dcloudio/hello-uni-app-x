@@ -161,7 +161,7 @@
     </scroll-view>
   </view>
 </template>
-<script setup lang="ts">
+<script setup lang="uts">
   // #ifdef APP-ANDROID || APP-IOS || APP-HARMONY
   import {
     testInovkeRequest,
@@ -169,12 +169,8 @@
   } from '@/uni_modules/test-invoke-network-api'
   // #endif
 
-  type PlainObject = {
-    [key: string]: any;
-  }
-
   class GETDataType {
-    data : PlainObject | null = null
+    data : UTSJSONObject | null = null
   }
 
   const duration = 2000
@@ -198,7 +194,7 @@
     url: string;
     method: RequestMethod | null;
     data: any | null;
-    header: PlainObject | null;
+    header: UTSJSONObject | null;
     errorCodeUrls: string[];
     headerUrls: string[];
     contentTypeUrls: string[];
@@ -379,15 +375,15 @@
     }
   }
 
-  function getResponseHeaderObject(header : any): PlainObject {
-    return JSON.parse(JSON.stringify(header)) as PlainObject
+  function getResponseHeaderObject(header : any): UTSJSONObject {
+    return JSON.parse(JSON.stringify(header)) as UTSJSONObject
   }
 
   const checkHeaderLowerCase = () => {
     uni.showLoading({
       title: "请求中..."
     })
-    uni.request<PlainObject>({
+    uni.request<UTSJSONObject>({
       url: data.host + "/api/http/contentType/json",
       method: "POST",
       header: {
@@ -400,10 +396,10 @@
       sslVerify: false,
       withCredentials: false,
       firstIpv4: false,
-      success: (res : RequestSuccess<PlainObject>) => {
+      success: (res : RequestSuccess<UTSJSONObject>) => {
         const responseHeader = getResponseHeaderObject(res.header)
-        const lowerCaseValue = responseHeader["content-type"] ?? ""
-        const upperCaseValue = responseHeader["Content-Type"]
+        const lowerCaseValue = responseHeader.getString("content-type") ?? ""
+        const upperCaseValue = responseHeader.getString("Content-Type")
         data.jest_result = lowerCaseValue == "application/json" && upperCaseValue == null
         data.res = '请求结果 : ' + JSON.stringify(res.data)
         uni.showToast({
@@ -627,15 +623,12 @@
       withCredentials: false,
       firstIpv4: false,
       success: (res) => {
-        const responseData = JSON.parse(JSON.stringify(res.data)) as PlainObject
-        const requestCookie = responseData["data"]?.["requestCookie"]
+        const requestCookie = (res.data as UTSJSONObject).getJSON("data")?.getAny("requestCookie")
         data.jest_result_data = JSON.stringify(requestCookie)
         if (requestCookie instanceof Array) {
           data.jest_result = needCookie ? requestCookie.length > 0 : requestCookie.length == 0
         } else {
-          const requestCookieObject = requestCookie as PlainObject
-          const requestCookieSize = Object.keys(requestCookieObject).length
-          data.jest_result = needCookie ? requestCookieSize > 0 : requestCookieSize == 0
+          data.jest_result = needCookie ? (requestCookie as UTSJSONObject).toMap().size > 0 : (requestCookie as UTSJSONObject).toMap().size == 0
         }
       },
       fail: () => {
@@ -752,10 +745,10 @@
   }
 
   const jest_get_array = () => {
-    uni.request<PlainObject[]>({
+    uni.request<UTSJSONObject[]>({
       url: 'https://unidemo.dcloud.net.cn/api/news?column=title,author_name,cover,published_at',
       method: "GET",
-      success: (res : RequestSuccess<PlainObject[]>) => {
+      success: (res : RequestSuccess<UTSJSONObject[]>) => {
         if (res.statusCode == 200 && Array.isArray(res.data)) {
           data.jest_result = true
         } else {
@@ -854,7 +847,7 @@
   }
 
   const jest_check_header_lowercase = () => {
-    uni.request<PlainObject>({
+    uni.request<UTSJSONObject>({
       url: data.host + "/api/http/contentType/json",
       method: "POST",
       header: {
@@ -867,10 +860,10 @@
       sslVerify: false,
       withCredentials: false,
       firstIpv4: false,
-      success: (res : RequestSuccess<PlainObject>) => {
+      success: (res : RequestSuccess<UTSJSONObject>) => {
         const responseHeader = getResponseHeaderObject(res.header)
-        const lowerCaseValue = responseHeader["content-type"] ?? ""
-        const upperCaseValue = responseHeader["Content-Type"]
+        const lowerCaseValue = responseHeader.getString("content-type") ?? ""
+        const upperCaseValue = responseHeader.getString("Content-Type")
         data.jest_result = lowerCaseValue == "application/json" && upperCaseValue == null
       },
       fail: () => {

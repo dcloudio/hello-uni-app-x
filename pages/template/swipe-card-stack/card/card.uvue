@@ -11,7 +11,7 @@
     </view>
   </view>
 </template>
-<script setup lang="ts">
+<script setup lang="uts">
 /**
  * @description: 作为卡片堆叠中的单张卡片，支持拖拽跟手、状态提示和划走动画。
  * @logic: 记录手势起点后实时更新卡片位移与旋转角度，松手时根据水平位移判断回弹或飞出，并通知父级更新堆叠顺序。
@@ -32,23 +32,14 @@ const props = defineProps({
   cardIndex: {
     type: Number,
     default: 0
-  },
-  stackIndex: {
-    type: Number,
-    default: 0
-  },
-  windowWidth: {
-    type: Number,
-    default: 0
-  },
-  windowHeight: {
-    type: Number,
-    default: 0
   }
 })
+
 // Module-level variables
 let sX : number = 0
 let sY : number = 0
+let screenWidth : number = 1
+let screenHeight : number = 1
 let floating : boolean = false
 let touchstartAfter : boolean = false
 
@@ -56,10 +47,11 @@ let touchstartAfter : boolean = false
 const $elementMap = new Map<string, UniElement>()
 const x = ref(0 as number)
 const y = ref(0 as number)
+let floatCount = 0
 
 // Computed
 const movePercent = computed(() : number => {
-  return Math.abs(x.value) / (Math.max(1, props.windowWidth) / 2 * 3)
+  return Math.abs(x.value) / (screenWidth / 2 * 3)
 })
 
 const likeOpacity = computed(() : number => {
@@ -72,23 +64,23 @@ const dislikeOpacity = computed(() : number => {
 
 // Methods
 function getTouchX(touch : Touch) : number {
-  if (touch.pageX >= 0) {
-    return touch.pageX
+  if (touch.screenX > 0) {
+    return touch.screenX
   }
-  if (touch.clientX >= 0) {
+  if (touch.clientX > 0) {
     return touch.clientX
   }
-  return touch.screenX >= 0 ? touch.screenX : 0
+  return touch.pageX
 }
 
 function getTouchY(touch : Touch) : number {
-  if (touch.pageY >= 0) {
-    return touch.pageY
+  if (touch.screenY > 0) {
+    return touch.screenY
   }
-  if (touch.clientY >= 0) {
+  if (touch.clientY > 0) {
     return touch.clientY
   }
-  return touch.screenY >= 0 ? touch.screenY : 0
+  return touch.pageY
 }
 
 function setElementStyle(refName : string, propertyName : string, propertyStyle : any) : void {
@@ -117,12 +109,10 @@ function setElementStyle(refName : string, propertyName : string, propertyStyle 
 
 let _index = 0
 function initCardStyle() {
-  _index = props.stackIndex
-  const stackOffset = Math.max(30, props.windowHeight * 0.03)
+  _index = (props.cardIndex + floatCount) % 3
   // TODO 临时处理 setProperty设置z-index无效的问题
   setElementStyle('card', 'z-index', _index.toString())
-  // 将整个卡片堆按层间距补偿回可视区域中心。
-  setElementStyle('card', 'margin-top', props.windowHeight * 0.15 + stackOffset - stackOffset * _index + 'px')
+  setElementStyle('card', 'margin-top', screenHeight * 0.15 - 30 * _index + 'px')
   setElementStyle('card', 'transform', 'scale(' + (0.9 + 0.05 * _index) + ')')
 }
 
@@ -141,7 +131,7 @@ function moveCard() {
 
 function touchstart(e : TouchEvent) {
   e.preventDefault()
-  if (props.stackIndex != 2 || floating) {
+  if (floating) {
     return
   }
   const touch = e.touches[0]
@@ -174,26 +164,23 @@ function touchmove(e : TouchEvent) {
 }
 
 function touchend() {
-  if (!touchstartAfter || floating) {
+  touchstartAfter = false
+  if (floating) {
     return
   }
-  touchstartAfter = false
   floating = true
 
   let k : number = 0
-  if (x.value > props.windowWidth / 10) {
+  if (x.value > screenWidth / 10) {
     k = 1
-  } else if (x.value < props.windowWidth * -1 / 10) {
+  } else if (x.value < screenWidth * -1 / 10) {
     k = -1
   }
 
   function cardTo(targetX : number, targetY : number, callback : () => void, speed : number = 10) {
     let interval : number = 0
     let acceleration : number = 1
-    let frameCount : number = 0
-    let completed : boolean = false
     interval = setInterval(() => {
-      frameCount++
       acceleration += 0.2
 
       const dx = targetX - x.value
@@ -211,13 +198,7 @@ function touchend() {
       }
 
       moveCard()
-      if ((Math.abs(targetX - x.value) < 1 && Math.abs(targetY - y.value) < 1) || frameCount >= 120) {
-        x.value = targetX
-        y.value = targetY
-        if (completed) {
-          return
-        }
-        completed = true
+      if (x.value == targetX && y.value == targetY) {
         clearInterval(interval)
         callback()
       }
@@ -225,16 +206,14 @@ function touchend() {
   }
 
   if (Math.floor(k) != 0) {
-    cardTo(k * props.windowWidth * 1.3, y.value * 3, () => {
+    cardTo(k * screenWidth * 1.3, y.value * 3, () => {
       setElementStyle("state-icon-like", 'opacity', 0)
       setElementStyle("state-icon-dislike", 'opacity', 0)
       setElementStyle("card", 'opacity', 0)
       setTimeout(() => {
         setElementStyle("card", 'opacity', 1)
       }, 300)
-      x.value = 0
-      y.value = 0
-      uni.$emit('swipe-card-stack-swiped', props.cardIndex)
+      uni.$emit('uni-drop-card-float', null)
       floating = false
     }, 8)
   } else {
@@ -250,43 +229,24 @@ function touchend() {
 }
 
 // Lifecycle
-function applyCardLayout() : void {
-  if (props.windowWidth <= 0 || props.windowHeight <= 0) {
-    return
-  }
-
-  const cardHeight = props.windowHeight * 0.7
-  const horizontalPadding = 24
-  const availableWidth = Math.max(0, props.windowWidth - horizontalPadding)
-  // 窄屏尽量利用可用宽度，宽屏收窄卡片，避免卡片过度横向拉伸。
-  const cardWidth = props.windowWidth < 700
-    ? availableWidth
-    : Math.min(availableWidth, props.windowWidth * 0.6)
-  const sideMargin = Math.max(12, (props.windowWidth - cardWidth) / 2)
-  setElementStyle('card', 'height', cardHeight + 'px')
-  setElementStyle('card-content', 'height', cardHeight + 'px')
-  setElementStyle('card', 'width', cardWidth + 'px')
-  setElementStyle('card', 'margin-left', sideMargin + 'px')
-  setElementStyle('card', 'margin-right', sideMargin + 'px')
-  initCardStyle()
-}
-
 onMounted(() => {
+  screenWidth = uni.getWindowInfo().screenWidth
+  screenHeight = uni.getWindowInfo().screenHeight
+
   setTimeout(() => {
-    applyCardLayout()
+    setElementStyle('card', 'height', screenHeight * 0.7 + 'px')
+    setElementStyle('card-content', 'height', screenHeight * 0.7 + 'px')
+    initCardStyle()
   }, 200)
+
+  uni.$on('uni-drop-card-float', () => {
+    floatCount++
+    initCardStyle()
+  })
 })
 
-watch(() => props.stackIndex, () => {
-  applyCardLayout()
-})
-
-watch(() => props.windowWidth, () => {
-  applyCardLayout()
-})
-
-watch(() => props.windowHeight, () => {
-  applyCardLayout()
+onUnmounted(() => {
+  uni.$off('uni-drop-card-float')
 })
 
 defineOptions({
@@ -298,9 +258,8 @@ defineOptions({
 
 <style>
   .card {
-    width: calc(100% - 24px);
-    height: 70%;
-    box-sizing: border-box;
+    width:95%;
+    height: 0px;
     position: absolute;
     top: 0px;
     /* left: 0px; */
@@ -315,7 +274,7 @@ defineOptions({
 
   .card-content {
     width: 100%;
-    height: 100%;
+    height: 0px;
     border-radius: 10px;
   }
 

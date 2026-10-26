@@ -1,9 +1,9 @@
 const PAGE_PATH = '/pages/component/unicloud-db/unicloud-db'
-const isVapor = process.env.UNI_APP_X_DOM2 === "true"
+const isDom2 = process.env.UNI_APP_X_DOM2 === "true"
 
 // 仅测试dom2
 describe('unicloud-db', () => {
-  if (!isVapor) {
+  if (!isDom2) {
     it('not support', () => {
       expect(1).toBe(1)
     })

@@ -8,7 +8,7 @@ describe('test element-get-attribute', () => {
   const isMP = platformInfo.startsWith('mp')
   const isMpAlipay = platformInfo === 'mp-alipay'
   const isHarmony = platformInfo.startsWith('harmony')
-  const isVapor = process.env.UNI_APP_X_DOM2 === "true"
+  const isDom2 = process.env.UNI_APP_X_DOM2 === "true"
 
   beforeAll(async () => {
     page = await program.reLaunch('/pages/API/element-get-attribute/element-get-attribute')
@@ -31,7 +31,7 @@ describe('test element-get-attribute', () => {
     await page.callMethod('getPropertyValue')
     await page.waitFor(1000)
     const propertyValueData = await page.data('data.propertyValue')
-    const value = isVapor || isWeb ? 'rgb(255, 240, 0)' : '#FFF000'
+    const value = isDom2 || isWeb ? 'rgb(255, 240, 0)' : '#FFF000'
     expect(propertyValueData).toBe(value)
   });
 
@@ -40,7 +40,7 @@ describe('test element-get-attribute', () => {
 		it('check getScrollViewStyleMarginTop', async () => {
 			await page.waitFor(1000)
 		  const marginTop = await page.callMethod('getScrollViewStyleMarginTop')
-		  expect(marginTop).toEqual(isVapor ? "15px" : "15");
+		  expect(marginTop).toEqual(isDom2 ? "15px" : "15");
 		})
 	}
 

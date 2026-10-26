@@ -1,6 +1,7 @@
 const platformInfo = process.env.uniTestPlatformInfo.toLocaleLowerCase()
 const isMP = platformInfo.startsWith('mp')
 const isWeb = platformInfo.startsWith('web')
+const isDom2 = process.env.UNI_APP_X_DOM2 === "true"
 
 describe('nodes-info', () => {
   if (isMP) {
@@ -41,7 +42,7 @@ describe('nodes-info', () => {
     const btnGetNodeInfo = await page.$('.btn-get-node-info')
 
     await btnGetNodeInfo.tap()
-    await page.waitFor(100)
+    await page.waitFor(50)
 
     const data = await page.data('data')
 
@@ -55,7 +56,7 @@ describe('nodes-info', () => {
     const btnGetAllNodeInfo = await page.$('.btn-get-all-node-info')
 
     await btnGetAllNodeInfo.tap()
-    await page.waitFor(100)
+    await page.waitFor(50)
 
     const data = await page.data('data')
 

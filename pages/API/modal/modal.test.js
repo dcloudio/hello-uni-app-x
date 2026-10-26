@@ -5,6 +5,7 @@ const isMP = platformInfo.startsWith('mp')
 const isHarmony = platformInfo.startsWith('harmony')
 const isIos = platformInfo.startsWith('ios')
 const isAndroid = platformInfo.startsWith('android')
+const isApp = isIos || isAndroid || isHarmony
 const isAppWebView = process.env.UNI_AUTOMATOR_APP_WEBVIEW == 'true'
 
 const PAGE_PATH = '/pages/API/modal/modal'
@@ -133,7 +134,7 @@ describe('modal', () => {
 
     const btnModalButton = await page.$('#btn-modal-show')
     await btnModalButton.tap()
-    await page.waitFor(800);
+    await page.waitFor(600);
 
     await screenshot()
 
@@ -163,7 +164,7 @@ describe('modal', () => {
 
     const btnModalButton = await page.$('#btn-modal-show')
     await btnModalButton.tap()
-    await page.waitFor(800);
+    await page.waitFor(600);
 
     await screenshot()
     await page.waitFor(2000);
@@ -191,7 +192,7 @@ describe('modal', () => {
 
     const btnModalButton = await page.$('#btn-modal-show')
     await btnModalButton.tap()
-    await page.waitFor(800);
+    await page.waitFor(600);
 
     await screenshot()
 
@@ -220,7 +221,7 @@ describe('modal', () => {
 
     const btnModalButton = await page.$('#btn-modal-show')
     await btnModalButton.tap()
-    await page.waitFor(800);
+    await page.waitFor(600);
 
     await screenshot()
 
@@ -249,7 +250,7 @@ describe('modal', () => {
 
     const btnModalButton = await page.$('#btn-modal-show')
     await btnModalButton.tap()
-    await page.waitFor(800);
+    await page.waitFor(600);
 
     await screenshot()
 
@@ -278,7 +279,7 @@ describe('modal', () => {
 
     const btnModalButton = await page.$('#btn-modal-show')
     await btnModalButton.tap()
-    await page.waitFor(800);
+    await page.waitFor(600);
 
     await screenshot()
 
@@ -307,7 +308,7 @@ describe('modal', () => {
 
     const btnModalButton = await page.$('#btn-modal-show')
     await btnModalButton.tap()
-    await page.waitFor(800);
+    await page.waitFor(600);
 
     await screenshot(true)
 
@@ -337,7 +338,7 @@ describe('modal', () => {
 
     const btnModalButton = await page.$('#btn-modal-show')
     await btnModalButton.tap()
-    await page.waitFor(800);
+    await page.waitFor(600);
 
     await screenshot(true)
 
@@ -366,7 +367,7 @@ describe('modal', () => {
 
     const btnModalButton = await page.$('#btn-modal-show')
     await btnModalButton.tap()
-    await page.waitFor(800);
+    await page.waitFor(600);
 
     await screenshot(true)
 
@@ -395,7 +396,36 @@ describe('modal', () => {
 
     const btnModalButton = await page.$('#btn-modal-show')
     await btnModalButton.tap()
-    await page.waitFor(800);
+    await page.waitFor(600);
+
+    await screenshot()
+
+    await page.waitFor(2000);
+  })
+
+  it("modal-test-current-2-showCancel", async () => {
+    page = await program.reLaunch(PAGE_PATH+ '?onLoadShowModal=false')
+    await page.waitFor('view');
+
+    /**
+     * 延迟3s 关闭
+     */
+    const btnModalButtonHideLast = await page.$('#btn-modal-hide-last')
+    await btnModalButtonHideLast.tap()
+    await page.waitFor(500);
+
+    await setPageData({
+      current: 2,
+      showCancelSelect: true,
+      cancelTextSelect: false,
+      confirmTextSelect: false,
+      editableSelect: false,
+      placeholderTextSelect: false,
+    })
+
+    const btnModalButton = await page.$('#btn-modal-show')
+    await btnModalButton.tap()
+    await page.waitFor(600);
 
     await screenshot()
 
@@ -424,7 +454,7 @@ describe('modal', () => {
 
     const btnModalButton = await page.$('#btn-modal-show')
     await btnModalButton.tap()
-    await page.waitFor(800);
+    await page.waitFor(600);
 
     await screenshot(true)
 
@@ -453,12 +483,41 @@ describe('modal', () => {
 
     const btnModalButton = await page.$('#btn-modal-show')
     await btnModalButton.tap()
-    await page.waitFor(800);
+    await page.waitFor(500);
 
     await screenshot()
 
     await page.waitFor(2000);
 
+  })
+
+  it("modal-test-current-2-showCancel-cancelText", async () => {
+    page = await program.reLaunch(PAGE_PATH+ '?onLoadShowModal=false')
+    await page.waitFor('view');
+
+    /**
+     * 延迟3s 关闭
+     */
+    const btnModalButtonHideLast = await page.$('#btn-modal-hide-last')
+    await btnModalButtonHideLast.tap()
+    await page.waitFor(500);
+
+    await setPageData({
+      current: 2,
+      showCancelSelect: true,
+      cancelTextSelect: true,
+      confirmTextSelect: false,
+      editableSelect: false,
+      placeholderTextSelect: false,
+    })
+
+    const btnModalButton = await page.$('#btn-modal-show')
+    await btnModalButton.tap()
+    await page.waitFor(600);
+
+    await screenshot()
+
+    await page.waitFor(2000);
   })
 
   it("modal-test-current-2-showCancel-cancelText-confirmText-placeholder", async () => {
@@ -483,7 +542,36 @@ describe('modal', () => {
 
     const btnModalButton = await page.$('#btn-modal-show')
     await btnModalButton.tap()
-    await page.waitFor(800);
+    await page.waitFor(600);
+
+    await screenshot()
+
+    await page.waitFor(2000);
+  })
+
+  it("modal-test-current-2-showCancel-cancelText-confirmText", async () => {
+    page = await program.reLaunch(PAGE_PATH+ '?onLoadShowModal=false')
+    await page.waitFor('view');
+
+    /**
+     * 延迟3s 关闭
+     */
+    const btnModalButtonHideLast = await page.$('#btn-modal-hide-last')
+    await btnModalButtonHideLast.tap()
+    await page.waitFor(500);
+
+    await setPageData({
+      current: 2,
+      showCancelSelect: true,
+      cancelTextSelect: true,
+      confirmTextSelect: true,
+      editableSelect: false,
+      placeholderTextSelect: false,
+    })
+
+    const btnModalButton = await page.$('#btn-modal-show')
+    await btnModalButton.tap()
+    await page.waitFor(600);
 
     await screenshot()
 
@@ -512,7 +600,7 @@ describe('modal', () => {
 
     const btnModalButton = await page.$('#btn-modal-show')
     await btnModalButton.tap()
-    await page.waitFor(800);
+    await page.waitFor(600);
 
     await screenshot(true);
 
@@ -586,7 +674,7 @@ describe('modal', () => {
     await page.waitFor(1000);
 
     await page.callMethod('modalTap')
-    await page.waitFor(800);
+    await page.waitFor(600);
     await screenshot(true);
 
     await page.callMethod('closeAllModal')
@@ -600,7 +688,7 @@ describe('modal', () => {
     await page.waitFor(1000);
 
     await page.callMethod('modalTap')
-    await page.waitFor(800);
+    await page.waitFor(600);
     await screenshot(true);
 
     await page.callMethod('closeAllModal')

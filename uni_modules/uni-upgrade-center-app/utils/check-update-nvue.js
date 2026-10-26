@@ -33,12 +33,7 @@ export default function() {
 	// #ifdef APP-PLUS
 	return new Promise((resolve, reject) => {
 		callCheckVersion().then(async (e) => {
-			if (!e.result) {
-				return reject({
-					code: -1,
-					message: '检查更新失败：云函数返回数据为空'
-				})
-			}
+			if (!e.result) return;
 			const {
 				code,
 				message,
@@ -149,11 +144,11 @@ function updateUseModal(packageInfo) {
 			});
 
 			// wgt 和 安卓下载更新
-			uni.downloadFile({
+			downloadTask = uni.downloadFile({
 				url,
 				success: res => {
 					if (res.statusCode !== 200) {
-						console.error('下载安装包失败');
+						console.error('下载安装包失败', err);
 						return;
 					}
 					// 下载好直接安装，下次启动生效

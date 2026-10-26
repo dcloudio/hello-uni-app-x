@@ -4,7 +4,7 @@ const isMpAlipay = platformInfo === 'mp-alipay'
 const isHarmony = platformInfo.startsWith('harmony')
 const isIOS = platformInfo.startsWith('ios')
 const isAndroid = platformInfo.startsWith('android')
-const isVapor = process.env.UNI_APP_X_DOM2 == 'true'
+const isDom2 = process.env.UNI_APP_X_DOM2 == 'true'
 
 describe('Radio.uvue', () => {
   let page
@@ -64,7 +64,7 @@ describe('Radio.uvue', () => {
     })
   }
   it('color', async () => {
-    if ((isHarmony || isIOS || isAndroid) && isVapor) {
+    if ((isHarmony || isIOS || isAndroid) && isDom2) {
       console.log('Radio Harmony or iOS or Android Dom2 not support props color')
       expect(1).toBe(1)
       return
@@ -107,7 +107,7 @@ describe('Radio.uvue', () => {
     })
   }
 
-  if (isVapor && !isMP) {
+  if (isDom2 && !isMP) {
     it('externalClasses', async () => {
       const radio = await page.$('#radio-vapor')
       expect(await radio.attribute('radio-active-class')).toContain('radio-active')

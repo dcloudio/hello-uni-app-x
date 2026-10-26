@@ -4,10 +4,10 @@ const isAndroid = platformInfo.startsWith('android')
 const isIOS = platformInfo.startsWith('ios')
 const isHarmony = platformInfo.startsWith('harmony')
 const isAppWebView = process.env.UNI_AUTOMATOR_APP_WEBVIEW === 'true'
-const isVapor = process.env.UNI_APP_X_DOM2 === 'true'
+const isDom2 = process.env.UNI_APP_X_DOM2 === 'true'
 
 describe(PAGE_PATH, () => {
-  if ((!isAndroid && !isIOS && !isHarmony) || isAppWebView || !isVapor) {
+  if ((!isAndroid && !isIOS && !isHarmony) || isAppWebView || !isDom2) {
     it('仅测试 app 平台蒸汽模式', () => {
       expect(1).toBe(1)
     })

@@ -1,3 +1,5 @@
+const platformInfo = process.env.uniTestPlatformInfo.toLocaleLowerCase()
+const isAndroid = platformInfo.startsWith('android')
 
 const PAGE_PATH = '/pages/API/unicloud/unicloud/cloud-function'
 
@@ -17,6 +19,7 @@ describe('unicloud-call-function', () => {
   it('callFunction', async () => {
     await page.callMethod('callFunction')
     const callFunctionResult = await page.data('data.callFunctionResult')
+    const callFunctionError = await page.data('data.callFunctionError')
     const callFunctionResult_Detail_functionName = await page.data('data.callFunctionResult_Detail_functionName')
     expect(callFunctionResult['showMessage']).toBe("Hello uniCloud function")
     expect(callFunctionResult['event']['num']).toBe(1)

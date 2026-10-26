@@ -12,6 +12,7 @@ describe('ExtApi-RequestTask', () => {
 
   const PAGE_PATH = '/pages/API/request/requestTask'
   let page;
+  let res;
 
   beforeAll(async () => {
     page = await program.reLaunch(PAGE_PATH)

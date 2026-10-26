@@ -1,7 +1,8 @@
 const platformInfo = process.env.uniTestPlatformInfo.toLocaleLowerCase()
 const isMP = platformInfo.startsWith('mp')
 const isIos = platformInfo.startsWith('ios')
-const isVapor = process.env.UNI_APP_X_DOM2 === 'true'
+const isDom2 = process.env.UNI_APP_X_DOM2 === 'true'
+const isHarmony = platformInfo.startsWith('harmony')
 const isWeb = platformInfo.startsWith('web')
 const isAndroid = platformInfo.startsWith('android')
 
@@ -13,7 +14,7 @@ describe('editor-edit.uvue', () => {
    *
    * 暂时跳过相关平台的测试，后续根据平台能力完善测试用例
    */
-  if (isMP || (isVapor && isIos) || (isAndroid && !isNaN(version) && version < 8)) {
+  if (isMP || (isDom2 && isIos) || (isAndroid && !isNaN(version) && version < 8)) {
     it('skip', () => {
       expect(1).toBe(1)
     })

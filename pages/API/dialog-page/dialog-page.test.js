@@ -8,7 +8,7 @@ const isMP = platformInfo.startsWith('mp')
 const isHarmony = platformInfo.startsWith('harmony')
 const isApp = isAndroid || isIos || isHarmony
 const isAppWebView = process.env.UNI_AUTOMATOR_APP_WEBVIEW == 'true'
-const isVapor = process.env.UNI_APP_X_DOM2 === "true"
+const isDom2 = process.env.UNI_APP_X_DOM2 === "true"
 const isPad = process.env.UNI_AUTOMATOR_IS_PAD == 'true'
 
 const FIRST_PAGE_PATH = '/pages/API/dialog-page/dialog-page'
@@ -195,7 +195,7 @@ describe('dialog page', () => {
     dialogPageStyle = await page.callMethod('dialogPageGetPageStyle')
     expect(dialogPageStyle.backgroundColorContent).toBe('red')
     expect(await page.callMethod('dialogPageCheckGetElementById')).toBe(true)
-    if (!isVapor) {
+    if (!isDom2) {
       expect(await page.callMethod('dialogCheckGetAndroidView')).toBe(isAndroid)
     }
     expect(await page.callMethod('dialogCheckGetIOSView')).toBe(false)
@@ -595,7 +595,7 @@ describe('dialog page', () => {
     })
   }
 
-  if (isAndroid && !isVapor) {
+  if (isAndroid && !isDom2) {
     it ('open dialogPage in tabBar', async () => {
       const tabPage = await program.reLaunch('/pages/tabBar/API');
       await tabPage.callMethod('testOpenDialogPage');

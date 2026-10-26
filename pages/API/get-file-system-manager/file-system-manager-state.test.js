@@ -34,6 +34,7 @@ describe('FileSystemManager state', () => {
     expect(await readData(page, 'done')).toBe(false)
     expect(await readData(page, 'fileListSuccess')).toEqual([])
     expect(await readData(page, 'readFileRet')).toEqual('')
+    expect(await readData(page, 'getFileInfoSize')).toEqual(-1)
     expect(await readData(page, 'fd')).toEqual('')
     expect(await readData(page, 'bytesWritten')).toEqual(0)
     expect(await readData(page, 'compressedFileRet')).toEqual('')

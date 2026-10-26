@@ -4,10 +4,10 @@ const isIOS = platformInfo.startsWith('ios')
 const isHarmony = platformInfo.startsWith('harmony')
 const isApp = isAndroid || isIOS || isHarmony
 const isAppWebView = process.env.UNI_AUTOMATOR_APP_WEBVIEW == 'true'
-const isVapor = process.env.UNI_APP_X_DOM2 === "true"
+const isDom2 = process.env.UNI_APP_X_DOM2 === "true"
 
 describe('waterflow-fit-height', () => {
-  if (!isApp || isAppWebView || isVapor) {
+  if (!isApp || isAppWebView || isDom2) {
   	it('not support', () => {
   		expect(1).toBe(1)
   	})

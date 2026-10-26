@@ -48,5 +48,9 @@ describe('FileSystemManager content actions', () => {
       expect(labels).toContain('copyFile(content://)')
       expect(labels).toContain('copyFileSync(content://)')
     })
+
+    it('exposes the chooseFile content control without opening the picker', async () => {
+      expect(await buttonLabels(context.page)).toContain('getFileInfo(content://)')
+    })
   }
 })

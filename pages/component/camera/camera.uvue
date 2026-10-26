@@ -38,8 +38,8 @@
 						</radio-group>
 					</view>
 					<view class="uni-camera-wrapper">
-						<image id="take-photo-image" class="uni-camera-test-host-without-flex" style="width: 150px;height: 150px;"
-							v-if="imageSrc != ''" :src="imageSrc" @load="onPhotoImageLoad" @error="onPhotoImageError"></image>
+						<image class="uni-camera-test-host-without-flex" style="width: 150px;height: 150px;"
+							v-if="imageSrc != ''" :src="imageSrc"></image>
 					</view>
 				</view>
 
@@ -72,19 +72,13 @@
 	</view>
 </template>
 
-<script setup lang="ts">
+<script setup lang="uts">
 	const devicePosition = ref("back")
 	const flash = ref("off")
 	const frameSize = ref("medium")
 	let listener: CameraContextCameraFrameListener | null = null
 	const maxZoom = ref(0)
 	const imageSrc = ref("")
-	// 自动化测试：记录拍照结果路径及预览图的加载状态
-	const photoState = reactive({
-		path: '',
-		loaded: false,
-		error: ''
-	})
 	let quality = "normal"
 	const timeout = ref(30)
 	let compressed = false
@@ -145,26 +139,11 @@
 			success: (res : CameraContextTakePhotoResult) => {
 				console.log("res.tempImagePath", res.tempImagePath);
 				imageSrc.value = res.tempImagePath ?? ''
-				photoState.path = res.tempImagePath ?? ''
-				photoState.loaded = false
-				photoState.error = ''
 			},
 			fail: (e : any) => {
 				console.log("take photo", e);
-				photoState.error = `${e}`
 			}
 		} as CameraContextTakePhotoOptions)
-	}
-
-	const onPhotoImageLoad = (_event : ImageLoadEvent) => {
-		photoState.loaded = true
-		photoState.error = ''
-	}
-
-	const onPhotoImageError = (event : ImageErrorEvent) => {
-		photoState.loaded = false
-		photoState.error = event.detail.errMsg
-		console.log("拍照图片加载失败", photoState.error)
 	}
 
 	const takePhotoQualityChange = (event : UniRadioGroupChangeEvent) => {
@@ -284,13 +263,6 @@
 		handleInitDone(e)
 	}
 	// #endif
-
-	// 自动化测试
-	defineExpose({
-		imageSrc,
-		photoState,
-		handleTakePhoto
-	})
 </script>
 
 <style>

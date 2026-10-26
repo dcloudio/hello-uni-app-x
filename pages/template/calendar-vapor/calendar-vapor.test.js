@@ -1,10 +1,9 @@
 const platformInfo = process.env.uniTestPlatformInfo.toLocaleLowerCase()
 const isVapor = process.env.UNI_APP_X_DOM2 === 'true'
-const isWeb = platformInfo.startsWith('web')
 const PAGE_PATH = '/pages/template/calendar-vapor/calendar-vapor'
 
 describe('calendar-vapor', () => {
-  if (isWeb || !isVapor) {
+  if (!isVapor) {
     it('only support mini program or vapor', () => {
       expect(1).toBe(1)
     })

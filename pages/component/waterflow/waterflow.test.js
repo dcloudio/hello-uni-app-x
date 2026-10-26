@@ -3,7 +3,8 @@ const isMP = platformInfo.startsWith('mp')
 const isWeb = platformInfo.startsWith('web')
 const isHarmony = platformInfo.startsWith('harmony')
 const isAppWebView = process.env.UNI_AUTOMATOR_APP_WEBVIEW == 'true'
-const isVapor = process.env.UNI_APP_X_DOM2 === "true"
+const isDom2 = process.env.UNI_APP_X_DOM2 === "true"
+const isIOS = platformInfo.startsWith('ios')
 
 describe('component-native-waterflow', () => {
   if (isMP || isWeb || isAppWebView) {
@@ -113,7 +114,7 @@ describe('component-native-waterflow', () => {
   })
 
   // 蒸汽模式不会对所有item排版并渲染，无法计算准确scrollHeight，屏蔽此测试
-  if(!isVapor) {
+  if(!isDom2) {
     //检测竖向可滚动区域
     it('check_scroll_height', async () => {
       if (await isHarmonyOSLowerThanApi20()) {
@@ -145,7 +146,7 @@ describe('component-native-waterflow', () => {
     await page.waitFor(2000)
   })
 
-  if(!isHarmony && !isVapor) {
+  if(!isHarmony && !isDom2) {
     // 鸿蒙平台或蒸汽模式waterflow不支持scroll-into-view
     //检测竖向scroll_into_view属性赋值
     it('check_scroll_into_view_top', async () => {

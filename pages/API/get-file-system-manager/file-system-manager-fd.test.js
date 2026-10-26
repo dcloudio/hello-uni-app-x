@@ -81,7 +81,7 @@ describe('FileSystemManager file descriptor actions', () => {
   it('ftruncates through the async API', async () => {
     const { page } = context
     const file = 'fsm-fd-truncate-async/1.txt'
-    await arrangeFile(context, 'fsm-fd-truncate-async', 'wsyzxxnws')
+    await arrangeFile(context, 'fsm-fd-truncate-async', '我是一只小小鸟我是')
     await tapAndWait(page, '#btn-ftruncate-file')
     expect(await readData(page, 'ftruncateRet')).toEqual('ftruncate:ok')
     await setPageData(page, { statFile: file, recursiveVal: false })
@@ -94,7 +94,7 @@ describe('FileSystemManager file descriptor actions', () => {
   it('ftruncates through the sync API', async () => {
     const { page } = context
     const file = 'fsm-fd-truncate-sync/1.txt'
-    await arrangeFile(context, 'fsm-fd-truncate-sync', 'wsyzxxnws')
+    await arrangeFile(context, 'fsm-fd-truncate-sync', '我是一只小小鸟我是')
     await tapAndWait(page, '#btn-ftruncate-file-sync')
     expect(await readData(page, 'ftruncateRet')).toEqual('ftruncate:ok')
     await setPageData(page, { statFile: file, recursiveVal: false })

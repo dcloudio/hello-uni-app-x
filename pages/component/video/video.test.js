@@ -6,7 +6,9 @@ const isHarmony = platformInfo.startsWith('harmony')
 const isIOS = platformInfo.startsWith('ios')
 const isMP = platformInfo.startsWith('mp')
 const isWeb = platformInfo.startsWith('web')
+const isDev = process.env.HX_Version.endsWith('-dev')
 const isAppWebView = process.env.UNI_AUTOMATOR_APP_WEBVIEW == 'true'
+const isDom2 = process.env.UNI_APP_X_DOM2 === "true"
 const platformInfos = platformInfo.split(' ');
 const version = parseInt(platformInfos[platformInfos.length - 1]);
 const isApp = isAndroid || isIOS || isHarmony

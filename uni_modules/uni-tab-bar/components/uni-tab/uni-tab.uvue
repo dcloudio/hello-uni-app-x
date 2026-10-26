@@ -4,7 +4,7 @@
 	</view>
 </template>
 
-<script setup lang="ts">
+<script setup lang="uts">
   /**
    * 选项卡
    * @description 选项卡容器组件
@@ -30,10 +30,6 @@
    *     "weixin": {
    *       "uniVer": "x",
    *       "unixVer": "5.07"
-   *     },
-   *     "alipay": {
-   *       "uniVer": "x",
-   *       "unixVer": "5.31"
    *     }
    *   },
    *   "web": {
@@ -42,6 +38,8 @@
    *   }
    * }
    */
+import { UniTabBarLayout } from '../types.uts'
+
 type Props = {
 	/**
 	 * @description 当前激活的选项卡索引
@@ -67,10 +65,6 @@ type Props = {
 	 *     "weixin": {
 	 *       "uniVer": "x",
 	 *       "unixVer": "5.07"
-	 *     },
-	 *     "alipay": {
-	 *       "uniVer": "x",
-	 *       "unixVer": "5.31"
 	 *     }
 	 *   },
 	 *   "web": {
@@ -80,6 +74,39 @@ type Props = {
 	 * }
 	 */
 	activeIndex: number,
+	/**
+	 * @description tab-bar 的高度
+	 * @uniPlatform {
+	 *   "app": {
+	 *     "android": {
+	 *       "uniVer": "x",
+	 *       "unixVer": "5.07",
+	 *       "unixVaporVer": "5.21"
+	 *     },
+	 *     "ios": {
+	 *       "uniVer": "x",
+	 *       "unixVer": "5.07",
+	 *       "unixVaporVer": "5.11"
+	 *     },
+	 *     "harmony": {
+	 *       "uniVer": "x",
+	 *       "unixVer": "5.07",
+	 *       "unixVaporVer": "5.07"
+	 *     }
+	 *   },
+	 *   "mp": {
+	 *     "weixin": {
+	 *       "uniVer": "x",
+	 *       "unixVer": "5.07"
+	 *     }
+	 *   },
+	 *   "web": {
+	 *     "uniVer": "x",
+	 *     "unixVer": "5.07"
+	 *   }
+	 * }
+	 */
+	tabBarHeight?: number
 	/**
 	 * @description tab-content 的高度是否通到tab-bar下面
 	 * @uniPlatform {
@@ -104,10 +131,6 @@ type Props = {
 	 *     "weixin": {
 	 *       "uniVer": "x",
 	 *       "unixVer": "5.07"
-	 *     },
-	 *     "alipay": {
-	 *       "uniVer": "x",
-	 *       "unixVer": "5.31"
 	 *     }
 	 *   },
 	 *   "web": {
@@ -121,6 +144,7 @@ type Props = {
 
 // 定义组件属性
 const props = withDefaults(defineProps<Props>(), {
+	tabBarHeight: 50,
 	tabContentHeightFull: false
 })
 
@@ -150,10 +174,6 @@ const emit = defineEmits<{
 	 *     "weixin": {
 	 *       "uniVer": "x",
 	 *       "unixVer": "5.07"
-	 *     },
-	 *     "alipay": {
-	 *       "uniVer": "x",
-	 *       "unixVer": "5.31"
 	 *     }
 	 *   },
 	 *   "web": {
@@ -168,7 +188,10 @@ const emit = defineEmits<{
 // 当前激活的索引
 const currentIndex = ref<number>(props.activeIndex)
 
-const tabContentHeightFull = ref<boolean>(props.tabContentHeightFull)
+const tabBarLayout = ref<UniTabBarLayout>({
+	tabListBaseHeight: props.tabBarHeight,
+	tabContentHeightFull: props.tabContentHeightFull
+})
 
 // tab-content 的数量计数器
 const contentCount = ref<number>(0)
@@ -180,10 +203,16 @@ watch((): number => {
 	currentIndex.value = newIndex
 })
 
+watch(() : number => {
+	return props.tabBarHeight
+}, () => {
+	tabBarLayout.value.tabListBaseHeight = props.tabBarHeight
+})
+
 watch(() : boolean => {
 	return props.tabContentHeightFull
 }, () => {
-	tabContentHeightFull.value = props.tabContentHeightFull
+	tabBarLayout.value.tabContentHeightFull = props.tabContentHeightFull
 })
 
 // 切换选项卡
@@ -205,7 +234,7 @@ function registerContent() : number {
 provide('uniTabBarCurrentIndex', currentIndex)
 provide('uniTabBarChangeTab', changeTab)
 provide('uniTabBarRegisterContent', registerContent)
-provide('uniTabContentHeightFull', tabContentHeightFull)
+provide('uniTabBarLayout', tabBarLayout)
 </script>
 
 <style>

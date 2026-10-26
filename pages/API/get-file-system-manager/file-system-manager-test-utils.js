@@ -142,6 +142,7 @@ async function writeFile(page, options = {}) {
     writeFile: options.file,
     readFile: options.file,
     unlinkFile: options.file,
+    getFileInfoFile: options.file,
     writeFileContent: options.content,
     writeFileEncoding: options.writeEncoding || 'utf-8',
     readFileEncoding: options.readEncoding || 'utf-8'

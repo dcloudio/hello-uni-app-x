@@ -14,9 +14,7 @@ const {
   unsupportedTest
 } = require('./file-system-manager-test-utils')
 
-const platformInfo = process.env.uniTestPlatformInfo.toLocaleLowerCase()
 const isVapor = process.env.UNI_APP_X_DOM2 === 'true'
-const isHarmony = platformInfo.startsWith('harmony')
 
 async function arrangeSavedFile(context, dir) {
   const { page } = context
@@ -136,20 +134,17 @@ describe('FileSystemManager storage actions', () => {
     }
   })
 
-  if (!isHarmony) {
-    // 鸿蒙暂不支持这两个 API
-    it('reads a Brotli-compressed file asynchronously', async () => {
-      const { page } = context
-      await tapAndWait(page, '#btn-compressed-file')
-      expect(await readData(page, 'compressedFileRet')).toEqual('fdsafds')
-    })
+  it('reads a Brotli-compressed file asynchronously', async () => {
+    const { page } = context
+    await tapAndWait(page, '#btn-compressed-file')
+    expect(await readData(page, 'compressedFileRet')).toEqual('fdsafds')
+  })
 
-    it('reads a Brotli-compressed file synchronously', async () => {
-      const { page } = context
-      await tapAndWait(page, '#btn-compressed-file-sync')
-      expect(await readData(page, 'compressedFileRet')).toEqual('fdsafds')
-    })
-  }
+  it('reads a Brotli-compressed file synchronously', async () => {
+    const { page } = context
+    await tapAndWait(page, '#btn-compressed-file-sync')
+    expect(await readData(page, 'compressedFileRet')).toEqual('fdsafds')
+  })
 
   it('unzips a bundled archive asynchronously', async () => {
     const { page, paths } = context
@@ -164,28 +159,16 @@ describe('FileSystemManager storage actions', () => {
   })
 
   if (isVapor) {
-    it('unzips a bundled archive synchronously and cleans up the target', async () => {
-      if (isHarmony) {
-        const systemInfo = await program.systemInfo();
-        const osHarmonySDKAPIVersion = systemInfo.osHarmonySDKAPIVersion;
-        if (osHarmonySDKAPIVersion < 26) {
-          return
-        }
-      }
+    it('unzips a bundled archive synchronously', async () => {
       const { page, paths } = context
       const target = 'fsm-storage-unzip-sync'
-      try {
-        await setPageData(page, { targetZip: target })
-        await tapAndWait(page, '#btn-unzip-file-sync')
-        expect(await readData(page, 'readFileRet')).toEqual('unzipFileSyncTest:ok')
-      } finally {
-        await setPageData(page, {
-          basePath: paths.basePath,
-          rmDirFile: `${target}-sync`,
-          recursiveVal: true
-        })
-        await tapAndWait(page, '#btn-remove-dir')
-      }
+      await arrangeDir(context, paths.basePath, `${target}-sync`, true)
+      await setPageData(page, { targetZip: target })
+      await tapAndWait(page, '#btn-unzip-file-sync')
+      await setPageData(page, { readDir: `${target}-sync` })
+      const entries = await readDir(page)
+      expect(entries).toContain('1.txt')
+      expect(entries).toContain('2.txt')
     })
   }
 })

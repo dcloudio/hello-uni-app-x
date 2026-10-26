@@ -1,4 +1,7 @@
 <template>
+  <!-- #ifdef APP && !VUE3-VAPOR -->
+  <scroll-view style="flex: 1;">
+  <!-- #endif -->
     <view class="uni-padding-wrap">
       <page-head title="audio"></page-head>
       <view class="uni-common-mt">
@@ -19,10 +22,10 @@
       <text class="uni-subtitle-text uni-title">开始播放的位置（单位：s）</text>
       <input :value="data.startTime" type="number" placeholder="开始播放的位置（单位：s）" class="uni-input"
         @input="startTimeInput"></input>
-      <boolean-data :value="false" title="是否自动开始播放" @change="setAutoplay"></boolean-data>
-      <boolean-data :value="false" title="是否循环播放" @change="setLoop"></boolean-data>
+      <boolean-data :defaultValue="false" title="是否自动开始播放" @change="setAutoplay"></boolean-data>
+      <boolean-data :defaultValue="false" title="是否循环播放" @change="setLoop"></boolean-data>
 			<!-- #ifdef APP-IOS -->
-			<boolean-data :value="true" title="是否遵循系统静音开关" @change="setObeyMuteSwitch"></boolean-data>
+			<boolean-data :defaultValue="true" title="是否遵循系统静音开关" @change="setObeyMuteSwitch"></boolean-data>
 			<!-- #endif -->
 
       <text class="uni-subtitle-text uni-title"
@@ -67,9 +70,12 @@
       </navigator>
     </view>
 
-    <view class="scroll-view_bottom-fixed"></view>
+    <bottom-safe-area />
+  <!-- #ifdef APP && !VUE3-VAPOR -->
+  </scroll-view>
+  <!-- #endif -->
 </template>
-<script setup lang="ts">
+<script setup lang="uts">
   const audioUrl = 'https://web-ext-storage.dcloud.net.cn/uni-app/ForElise.mp3'
 
   type DataType = {
@@ -128,6 +134,11 @@
 
   const stop = () => {
     console.log('stop');
+    data._audioContext!.onStop(() => {
+      // 第一次点停止时，不触发
+      data.isPaused = true;
+      console.log('音频停止事件');
+    });
     data._audioContext!.stop();
     data.isPlaying = false;
     console.log('stop', data.isPaused);
@@ -184,11 +195,15 @@
   const onchange = (e : UniSliderChangeEvent) => {
     let pos = e.detail.value;
     console.log('pos', pos);
+    onSeeking()
+    onSeeked()
     data._audioContext!.seek(pos);
     data._isChanging = false;
   }
 
   const onchangeValue = (pos : number) => {
+    onSeeking()
+    onSeeked()
     data._audioContext!.seek(pos);
     data._isChanging = false;
   }
@@ -300,18 +315,10 @@
     data._audioContext!.src = audioUrl;
     updateVolumeFromAudioContext()
     onCanplay()
-    onSeeking()
-    onSeeked()
     data._audioContext!.onPlay(() => {
       data.isPaused = false;
       data.isPlaying = true;
       console.log('开始播放', data.isPaused);
-    });
-
-    data._audioContext!.onStop(() => {
-      // 第一次点停止时，不触发
-      data.isPaused = true;
-      console.log('音频停止事件');
     });
 
     onTimeUpdateCb.value = (res : any) => {
@@ -327,11 +334,9 @@
         data.duration = data._audioContext!.duration
       }
       // #endif
-      // #ifndef APP-HARMONY
       if (data.currentTime > data.buffered) {
         console.log('缓冲不足');
       }
-      // #endif
     };
 
     onWaitingCb.value = (res : any) => {

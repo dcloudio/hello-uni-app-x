@@ -1,5 +1,5 @@
 <template>
-  <view class="uni-padding-wrap">
+  <view class="uni-padding-wrap uni-theme-root">
     <view class="container">
       <page-head :title="title"></page-head>
       <button class="button" @click="setTabBarBadge">{{ !hasSetTabBarBadge ? '设置tab徽标' : '移除tab徽标' }}</button>
@@ -18,7 +18,7 @@
   </view>
 </template>
 
-<script lang="ts" setup>
+<script lang="uts" setup>
   const title = ref('tababr')
   const hasSetTabBarBadge = ref(false)
   const hasShownTabBarRedDot = ref(false)
