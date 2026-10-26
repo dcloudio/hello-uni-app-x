@@ -59,8 +59,8 @@
 				</view>
 				<text class="case-status case-summary-status"
 					:class="statusClass(props.resultStatus(caseItem))">{{ statusText(props.resultStatus(caseItem)) }}</text>
-				<button class="case-action" size="mini" :disabled="!props.canRunCase(caseItem)"
-					@click.stop="emit('runCase', caseItem)">{{ props.resultStatus(caseItem) == 'RUNNING' ? '执行中' : '执行' }}</button>
+				<button class="case-action" :class="!props.canRunCase(caseItem) ? 'case-action-disabled' : ''" size="mini"
+					@click.stop="props.canRunCase(caseItem) && emit('runCase', caseItem)">{{ props.resultStatus(caseItem) == 'RUNNING' ? '执行中' : '执行' }}</button>
 				<text class="disclosure-arrow" :class="isCaseExpanded(caseItem) ? 'disclosure-arrow-expanded' : ''">›</text>
 			</view>
 			<view class="detail-toggle" @click="toggleCaseDetails(caseItem)">
@@ -732,6 +732,13 @@
 		color: #2875d6;
 		font-size: 10px;
 		line-height: 30px;
+	}
+
+	.case-action-disabled {
+		pointer-events: none;
+		border-color: #dbe4ea;
+		background-color: #f4f7f9;
+		color: #7f8d98;
 	}
 
 	.preconditions {
