@@ -1,5 +1,8 @@
 <template>
-    <view class="uni-container">
+  <!-- #ifdef APP && !VUE3-VAPOR -->
+  <scroll-view :class="themeRootClass" style="flex: 1;" enable-back-to-top="true">
+  <!-- #endif -->
+    <view class="uni-container" :class="themeRootClass">
       <view v-if="!hasLeftWin" class="uni-header-logo">
         <image class="uni-header-image" src="/static/templateIndex.png"></image>
       </view>
@@ -35,9 +38,13 @@
         </template>
       </uni-collapse>
     </view>
+  <!-- #ifdef APP && !VUE3-VAPOR -->
+  </scroll-view>
+  <!-- #endif -->
 </template>
 
-<script setup lang="ts">
+<script setup lang="uts">
+  import { themeRootClass } from '@/composables/useDark.uts'
   // #ifdef VUE3-VAPOR && APP || WEB
   import { generateMockList as generateListViewMockList } from '../template/long-list-perf/mock-data'
   import { generateMockList as generateWaterflowMockList } from '../template/waterflow-perf/mock-data'
@@ -64,7 +71,7 @@
     url ?: string
     enable ?: boolean
   }
-  import { state } from '@/store/index.ts'
+  import { state } from '@/store/index.uts'
 
   const list = ref<ListItem[]>([
     // #ifdef APP && VUE3-VAPOR
@@ -156,57 +163,9 @@
     {
       id: 'news-feed-list',
       url: 'news-feed-list',
-      name: '新闻资讯列表（宽屏左右分栏）',
+      name: '新闻资讯列表',
       open: false,
       pages: [] as Page[],
-    },
-    {
-      id: 'list-view-special-tests',
-      url: 'list-view-special-tests',
-      name: 'list-view 专项测试',
-      open: false,
-      pages: [
-        {
-          name: '作用域插槽列表',
-          url: 'list-view-special-tests/scoped-list-view'
-        },
-        {
-          name: '多列表并存',
-          url: 'list-view-special-tests/multi-list-view'
-        },
-        {
-          name: 'view+text 撑高 item',
-          url: 'list-view-special-tests/item-view-text'
-        },
-        {
-          name: '随机 text 撑高 item',
-          url: 'list-view-special-tests/item-text-random'
-        },
-        {
-          name: 'rich-text 撑高 item',
-          url: 'list-view-special-tests/item-rich-text'
-        },
-        {
-          name: 'item 高度变化',
-          url: 'list-view-special-tests/item-size-changes'
-        },
-        {
-          name: 'SVG 图片撑高 item',
-          url: 'list-view-special-tests/item-image-svg'
-        },
-        {
-          name: 'SVG 单图撑高 item',
-          url: 'list-view-special-tests/item-image-single'
-        },
-        {
-          name: 'PNG 图片撑高 item',
-          url: 'list-view-special-tests/item-image-png'
-        },
-        {
-          name: 'PNG 单图撑高 item',
-          url: 'list-view-special-tests/item-image-png-single'
-        }
-      ] as Page[],
     },
     // #ifdef APP && VUE3-VAPOR || WEB
     {
@@ -325,6 +284,7 @@
       open: false,
       pages: [] as Page[],
     },
+    // #ifndef MP-ALIPAY
     {
       id: 'shopping-cart-animation',
       url: 'shopping-cart-animation',
@@ -332,6 +292,7 @@
       open: false,
       pages: [] as Page[],
     },
+    // #endif
     // #ifdef APP && !VUE3-VAPOR
     {
       id: 'calendar',
@@ -354,7 +315,7 @@
     {
       id: 'echarts-miniprogram',
       url: 'echarts-miniprogram',
-      name: 'eCharts图表',
+      name: 'eCharts 小程序版',
       open: false,
       pages: [] as Page[],
     },
@@ -379,34 +340,16 @@
     // #endif
     // #ifdef MP-WEIXIN
     {
-      id: 'mp-custom-components-weixin',
-      url: 'mp-custom-components-weixin',
-      name: '微信原生组件父子通信示例',
-      open: false,
-      pages: [] as Page[],
-    },
-    {
       id: 'mp-custom-components-vant',
       url: 'mp-custom-components-vant',
       name: '微信小程序自定义组件接入（Vant）',
       open: false,
       pages: [] as Page[],
     },
-    // #endif
-    // #ifdef MP-ALIPAY
-    {
-      id: 'mp-custom-components-alipay',
-      url: 'mp-custom-components-alipay',
-      name: '支付宝原生组件父子通信示例',
-      open: false,
-      pages: [] as Page[],
-    },
-    // #endif
-    // #ifdef MP
     {
       id: 'wxs-drag-interaction',
       url: 'wxs-drag-interaction',
-      name: 'WXS/SJS 交互与拖拽示例',
+      name: 'WXS 交互与拖拽示例',
       open: false,
       pages: [] as Page[],
     },
@@ -542,13 +485,11 @@
 </script>
 
 <style>
+  /* #ifdef MP */
   page {
-    background-color: var(--tabbar-background-color) !important;
-    /* #ifdef APP && VUE3-VAPOR */
-    padding-bottom: var(--uni-safe-area-inset-bottom);
-    /* #endif */
+    background-color: var(--tabbar-page-background-color) !important;
   }
-
+  /* #endif */
   .uni-panel-h {
     flex-direction: row;
     align-items: center;

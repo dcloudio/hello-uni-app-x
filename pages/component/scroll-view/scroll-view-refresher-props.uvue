@@ -1,9 +1,9 @@
 <template>
   <!-- #ifdef APP -->
-  <view class="page-scroll-view">
+  <view class="page-scroll-view" :class="themeRootClass">
   <!-- #endif -->
     <page-head title="下拉刷新的scroll-view属性示例"></page-head>
-    <view class="uni-margin-wrap">
+    <view class="uni-margin-wrap" :class="themeRootClass">
       <scroll-view id="refresher-scroll-view" direction="vertical" :bounces="bounces" :refresher-enabled="refresherEnabled" :refresher-threshold="refresherThreshold"
         :refresher-default-style="refresherDefaultStyle" :refresher-background="refresherBackground"
         <!-- #ifdef APP-ANDROID && VUE3-VAPOR -->
@@ -18,20 +18,20 @@
       </scroll-view>
     </view>
 
-    <scroll-view class="uni-list" style="padding-top: 16px;">
+    <scroll-view class="uni-list" :class="themeRootClass" style="padding-top: 16px;">
       <view class="uni-list-cell-padding">
         <text class="refresher-tips">**下拉刷新的属性设置需要先打开下拉刷新开关**</text>
       </view>
-      <boolean-data :value="refresherEnabled" title="是否开启下拉刷新"
+      <boolean-data :defaultValue="refresherEnabled" title="是否开启下拉刷新"
         @change="handleTrunOnRefresher"></boolean-data>
-      <boolean-data :value="refresherTriggered" :disabled="!refresherEnabled" title="设置下拉刷新状态"
+      <boolean-data :defaultValue="refresherTriggered" :disabled="!refresherEnabled" title="设置下拉刷新状态"
         @change="handleRefresherTriggeredChange"></boolean-data>
 
-      <boolean-data :value="bounces" title="是否开启回弹效果"
+      <boolean-data :defaultValue="bounces" title="是否开启回弹效果"
         @change="handleBouncesChange"></boolean-data>
 
       <!-- #ifdef APP-ANDROID && VUE3-VAPOR -->
-      <boolean-data :value="androidOverscroll" title="是否开启弹簧回弹效果"
+      <boolean-data :defaultValue="androidOverscroll" title="是否开启弹簧回弹效果"
         @change="setAndroidOverscroll"></boolean-data>
 
       <view class="uni-list-cell-padding">
@@ -61,7 +61,8 @@
   <!-- #endif -->
 </template>
 
-<script setup lang="ts">
+<script setup lang="uts"> 
+import { themeRootClass } from '@/composables/useDark.uts'
   import { ItemType } from '@/components/enum-data/enum-data-types'
 
   type Item = {
@@ -391,11 +392,9 @@
     flex: 1;
   }
 
-  @media (prefers-color-scheme: dark) {
-    .refresher-background-value {
-      color: #a0a0a0;
-    }
-
+  .refresher-background-value.uni-theme-root-dark,
+  .uni-theme-root-dark .refresher-background-value {
+    color: #a0a0a0;
   }
 
 </style>

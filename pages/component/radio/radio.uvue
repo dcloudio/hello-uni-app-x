@@ -1,4 +1,5 @@
-<script setup lang="ts">
+<script setup lang="uts">
+  import { themeRootClass } from '@/composables/useDark.uts'
   type ItemType = {
     value: string
     name: string
@@ -157,7 +158,7 @@
 </script>
 
 <template>
-  <view class="main">
+  <view class="main" :class="themeRootClass">
     <view class="control-row">
       <radio :disabled="data.disabled_boolean" :checked="data.checked_boolean" :color="data.color_input"
         :backgroundColor="data.backgroundColor_input" :borderColor="data.borderColor_input"
@@ -168,11 +169,11 @@
     </view>
   </view>
 
-  <scroll-view style="flex: 1">
+  <scroll-view :class="themeRootClass" style="flex: 1">
     <view class="content">
       <page-head title="组件属性"></page-head>
-      <boolean-data :value="false" title="<radio/> 当前是否选中" @change="change_checked_boolean"></boolean-data>
-      <boolean-data :value="false" title="是否禁用" @change="change_disabled_boolean"></boolean-data>
+      <boolean-data :defaultValue="false" title="<radio/> 当前是否选中" @change="change_checked_boolean"></boolean-data>
+      <boolean-data :defaultValue="false" title="是否禁用" @change="change_disabled_boolean"></boolean-data>
     </view>
 
     <view>
@@ -184,22 +185,11 @@
         <radio-group class="uni-row radio-group" @change="testChange" style="flex-wrap: wrap">
           <view style="margin-right: 15px" class="radio">
             <radio class="r" id="trigger-change" value="r" :checked="data.checked" :color="data.color">选中</radio>
-            <!-- #ifdef MP-ALIPAY -->
-            <text>选中</text>
-            <!-- #endif -->
           </view>
           <view style="margin-right: 15px" class="radio">
             <radio class="r1" value="r1">{{ data.text }}</radio>
-            <!-- #ifdef MP-ALIPAY -->
-            <text>{{ data.text }}</text>
-            <!-- #endif -->
           </view>
-          <view class="radio">
-            <radio class="r2" value="r2" :disabled="data.disabled">禁用</radio>
-            <!-- #ifdef MP-ALIPAY -->
-            <text>禁用</text>
-            <!-- #endif -->
-          </view>
+          <view class="radio"><radio class="r2" value="r2" :disabled="data.disabled">禁用</radio></view>
           <view class="radio r3" style="margin-top: 10px">
             <radio value="r3" />
             <text>{{ data.wrapText }}</text>
@@ -248,14 +238,13 @@
         <radio-group @change="radioChange" class="radio-group">
           <view class="uni-list-cell uni-list-cell-pd radio" v-for="(item, index) in data.items" :key="item.value"
             :class="index < data.items.length - 1 ? 'uni-list-cell-line' : ''">
-            <radio class="recommend" :value="item.value" :checked="index === data.current" />
+            <radio class="recommand" :value="item.value" :checked="index === data.current" />
             <text>{{ item.name }}</text>
           </view>
         </radio-group>
       </view>
     </view>
 
-    <!-- #ifndef MP-ALIPAY -->
     <!-- #ifdef !VUE3-VAPOR || (VUE3-VAPOR && MP) -->
     <view>
       <input-data defaultValue="#007AFF" title="radio的颜色" type="text" @confirm="confirm_color_input"></input-data>
@@ -270,9 +259,8 @@
       <input-data defaultValue="#ffffff" title="radio的图标颜色" type="text" @confirm="confirm_iconColor_input"></input-data>
     </view>
     <!-- #endif -->
-    <!-- #endif -->
 
-    <!-- #ifdef APP && VUE3-VAPOR -->
+    <!-- #ifndef MP-ALIPAY -->
       <navigator class="uni-common-mb" url="/pages/template/radio-200/radio-200">
         <button class="uni-common-mt">组件性能测试</button>
       </navigator>
@@ -312,7 +300,8 @@
     justify-content: space-between;
   }
 
-  .radio {
+  .radio,
+  .recommand {
     color: var(--text-color, #333333);
   }
 

@@ -1,5 +1,5 @@
 <template>
-  <scroll-view class="page">
+  <scroll-view class="page" :class="themeRootClass">
     <unicloud-db ref="udbRef" v-slot:default="{data, loading, error}" :collection="collection" :where="where"
       page-data="replace">
       <view v-if="error!=null" class="error">{{error.errMsg}}</view>
@@ -23,17 +23,18 @@
         </view>
         <view class="form-item">
           <text class="form-item-label">性别</text>
-          <text class="form-item-input">{{displayGender((data[0].gender as number))}}</text>
+          <text class="form-item-input">{{displayGender(data[0].getNumber('gender'))}}</text>
         </view>
-        <button type="default" @click="gotoUpdatePage((data[0]._id as string))">编辑</button>
+        <button type="default" @click="gotoUpdatePage(data[0].getString('_id'))">编辑</button>
       </view>
     </unicloud-db>
   </scroll-view>
 </template>
 
-<script setup lang="ts">
+<script setup lang="uts">
+import { themeRootClass } from '@/composables/useDark.uts'
 
-  import { COLLECTION_NAME, GenderType, GenderList, UNICLOUD_DB_CONTACTS_UPDATE } from './types.ts'
+  import { COLLECTION_NAME, GenderType, GenderList, UNICLOUD_DB_CONTACTS_UPDATE } from './types.uts'
 
   const collection = ref('')
   const where = ref('')
@@ -105,10 +106,9 @@
     color: var(--contact-secondary-color, #666);
   }
 
-  @media (prefers-color-scheme: dark) {
-    .page {
-      --contact-text-color: #ffffff;
-      --contact-secondary-color: #a0a0a0;
-    }
+  .page.uni-theme-root-dark,
+  .uni-theme-root-dark .page {
+    --contact-text-color: #ffffff;
+    --contact-secondary-color: #a0a0a0;
   }
 </style>

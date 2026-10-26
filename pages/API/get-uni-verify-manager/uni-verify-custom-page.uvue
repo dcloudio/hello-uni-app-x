@@ -1,5 +1,5 @@
 <template>
-  <view class="container">
+  <view class="container" :class="themeRootClass">
     <view class="safe_content">
       <text class="close_icon" @click="closePage">{{closeIcon}}</text>
       <text class="title">这是一键登录自定义 uvue 页面</text>
@@ -18,7 +18,8 @@
   </view>
 </template>
 
-<script setup lang="ts">
+<script setup lang="uts">
+  import { themeRootClass } from '@/composables/useDark.uts'
   const instance = getCurrentInstance()!.proxy!
 
   const uniVerifyManager = ref(null as UniVerifyManager | null)
@@ -73,7 +74,7 @@
       setTimeout(() => {
         uni.showModal({
           title: '取号成功',
-          content: ((res.result.res as UTSJSONObject)?.phoneNumber as string),
+          content: res.result.getJSON("res")?.getString("phoneNumber"),
           showCancel: false
         });
       }, 100);
@@ -138,7 +139,7 @@
               duration: 2000
             })
           } else {
-            const errorMsg = (JSON.parse(error.cause?.cause?.message ?? "")?.errorDesc as string) ?? error.errMsg;
+            const errorMsg = JSON.parseObject(error.cause?.cause?.message ?? "")?.getString("errorDesc") ?? error.errMsg;
             uni.showToast({
               title: errorMsg,
               position: "bottom",

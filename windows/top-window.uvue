@@ -1,5 +1,5 @@
 <template>
-  <view class="top-window-header">
+  <view class="top-window-header" :class="themeRootClass">
     <view class="left-header">
       <navigator class="left-header" open-type="reLaunch" url="/pages/component/view/view">
         <image src="/static/test-image/logo.png" class="logo" mode="heightFix"></image>
@@ -11,79 +11,93 @@
   </view>
 </template>
 
-<script setup lang="ts">
+<script lang="uts">
+  import { isDarkMode } from '@/composables/useDark.uts'
+
   type IndexPageItem = {
     tabBar : string.PageURIString;
     indexPageUrl : string.PageURIString;
   }
-  const instance = getCurrentInstance()!.proxy!
-  const selected = {
-    component: 0,
-    API: 1,
-    CSS: 2,
-    'uni-ui': 3,
-    template: 4
-  }
-  const current = ref(0)
-  const indexPage = [{
-    tabBar: '/pages/tabBar/component',
-    indexPageUrl: '/pages/component/view/view'
-  }, {
-    tabBar: '/pages/tabBar/API',
-    indexPageUrl: '/pages/API/get-app/get-app'
-  }, {
-    tabBar: '/pages/tabBar/CSS',
-    indexPageUrl: '/pages/CSS/layout/width'
-  }, {
-    tabBar: '/pages/tabBar/uni-ui',
-    indexPageUrl: '/pages/uni-ui/badge-view/badge-view'
-  }, {
-    tabBar: '/pages/tabBar/template',
-    indexPageUrl: '/pages/template/banner-tabs-feed-nested-scroll/banner-tabs-feed-nested-scroll'
-  }] as IndexPageItem[]
-
-  function toSecondMenu(e : OnTabItemTapOption) {
-    const activeTabBar = '/' + e.pagePath
-    for (const item of indexPage) {
-      if (activeTabBar === item.tabBar) {
-        uni.redirectTo({
-          url: item.indexPageUrl
-        })
+  export default {
+    data() {
+      return {
+        selected: {
+          component: 0,
+          API: 1,
+          CSS: 2,
+          'uni-ui': 3,
+          template: 4
+        },
+        current: 0,
+        indexPage: [{
+          tabBar: '/pages/tabBar/component',
+          indexPageUrl: '/pages/component/view/view'
+        }, {
+          tabBar: '/pages/tabBar/API',
+          indexPageUrl: '/pages/API/get-app/get-app'
+        }, {
+          tabBar: '/pages/tabBar/CSS',
+          indexPageUrl: '/pages/CSS/layout/width'
+        }, {
+          tabBar: '/pages/tabBar/uni-ui',
+          indexPageUrl: '/pages/uni-ui/time-format/time-format'
+        }, {
+          tabBar: '/pages/tabBar/template',
+          indexPageUrl: '/pages/template/banner-tabs-feed-nested-scroll/banner-tabs-feed-nested-scroll'
+        }] as IndexPageItem[]
+      }
+    },
+    watch: {
+      $route: {
+        // immediate: true,
+        handler(newRoute) {
+          const width = uni.getSystemInfoSync().windowWidth
+          if (width <= 768) {
+            return
+          }
+          let path = newRoute.path
+          let category
+          if (path === '/') {
+            category = 'component'
+            uni.redirectTo({
+              url: '/pages/component/view/view'
+            })
+            return
+          } else if (path.indexOf('/pages/tabBar') === 0) {
+            const indexPageItem = this.indexPage.find(item => item.tabBar === path)
+            if (!indexPageItem) {
+              console.error('Invalid page path: ', path)
+              return
+            }
+            uni.redirectTo({
+              url: indexPageItem.indexPageUrl
+            })
+            return
+          } else {
+            category = path.split('/')[2]
+          }
+          this.current = this.selected[category]
+        }
+      }
+    },
+    computed: {
+      themeRootClass() : string {
+        return isDarkMode.value ? 'uni-theme-root uni-theme-root-dark' : 'uni-theme-root'
+      }
+    },
+    methods: {
+      toSecondMenu(e : OnTabItemTapOption) {
+        const activeTabBar = '/' + e.pagePath
+        for (const item of this.indexPage) {
+          if (activeTabBar === item.tabBar) {
+            uni.redirectTo({
+              url: item.indexPageUrl
+            })
+          }
+        }
       }
     }
   }
-
-  watch(() => instance.$route, newRoute => {
-    // immediate: true,
-    const width = uni.getSystemInfoSync().windowWidth
-    if (width <= 768) {
-      return
-    }
-    let path = newRoute.path
-    let category
-    if (path === '/') {
-      category = 'component'
-      uni.redirectTo({
-        url: '/pages/component/view/view'
-      })
-      return
-    } else if (path.indexOf('/pages/tabBar') === 0) {
-      const indexPageItem = indexPage.find(item => item.tabBar === path)
-      if (!indexPageItem) {
-        console.error('Invalid page path: ', path)
-        return
-      }
-      uni.redirectTo({
-        url: indexPageItem.indexPageUrl
-      })
-      return
-    } else {
-      category = path.split('/')[2]
-    }
-    if (category != null) {
-      current.value = selected[category as keyof typeof selected]
-    }
-  })
 </script>
 
 <style>
@@ -116,19 +130,16 @@
   }
 
   /* #ifdef WEB */
-  @media (prefers-color-scheme: light) {
-    .tab-bar-flex .uni-tabbar {
-      background-color: #fff !important;
-    }
+  .tab-bar-flex .uni-tabbar {
+    background-color: #fff !important;
   }
   /* #endif */
 
-  @media (prefers-color-scheme: dark) {
-    .top-window-header {
-      color: #ffffff;
-      background-color: #2d2d2d;
-      border-bottom-color: rgba(255, 255, 255, 0.1);
-    }
+  .top-window-header.uni-theme-root-dark,
+  .uni-theme-root-dark .top-window-header {
+    color: #ffffff;
+    background-color: #2d2d2d;
+    border-bottom-color: rgba(255, 255, 255, 0.1);
   }
 
 </style>

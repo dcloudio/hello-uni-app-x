@@ -1,4 +1,5 @@
-<script setup lang="ts">
+<script setup lang="uts">
+import { themeRootClass } from '@/composables/useDark.uts'
 // 样式隔离配置: 受全局样式影响
 defineOptions({
   styleIsolation: 'app'
@@ -13,15 +14,19 @@ const props = defineProps({
     type: Boolean,
     default: false
   },
-  value: {
+  defaultValue: {
     type: Boolean,
     default: false
   }
 })
 
-const _checked = ref(props.value)
+const _checked = ref(false)
 
-watch((): boolean => props.value, (value : boolean) => {
+onMounted(() => {
+  _checked.value = props.defaultValue
+})
+
+watch((): boolean => props.defaultValue, (value : boolean) => {
   _checked.value = value
 })
 
@@ -33,7 +38,7 @@ function _change(e : UniSwitchChangeEvent) {
 </script>
 
 <template>
-  <view class="button-data-main uni-row">
+  <view class="button-data-main uni-row" :class="themeRootClass">
     <text class="uni-title" style="width:80%">{{ title }}</text>
     <switch :checked="_checked" :disabled="disabled" @change="_change" />
   </view>

@@ -1,7 +1,9 @@
 <template>
-  <scroll-view class="container">
+<!-- #ifdef APP -->
+  <scroll-view class="container" :class="themeRootClass">
+  <!-- #endif -->
    <page-head title="loading组件"></page-head>
-   <view class="section">
+   <view class="section" :class="themeRootClass">
       <view class="row">
         <view class="item">
           <text class="label">默认样式</text>
@@ -34,7 +36,7 @@
     </view>
 
     <!-- 动态 style 控制 -->
-    <view class="section">
+    <view class="section" :class="themeRootClass">
       <text class="section-title">动态 style</text>
       <view class="controls">
         <button size="mini" @click="decreaseSize">-10px</button>
@@ -59,7 +61,7 @@
     </view>
 
     <!-- 一、Class 实现 -->
-   <view class="section">
+   <view class="section" :class="themeRootClass">
       <text class="section-title">Class 自定义样式</text>
       <view class="row">
         <view class="item">
@@ -96,7 +98,7 @@
     </view>
 
     <!-- 二、Style 实现 -->
-   <view class="section">
+   <view class="section" :class="themeRootClass">
       <text class="section-title">Style 自定义样式</text>
       <view class="row">
         <view class="item">
@@ -115,13 +117,18 @@
       </view>
     </view>
 
-    <!-- #ifdef APP && VUE3-VAPOR -->
-    <button class="uni-common-mb" @click="navigateTo('/pages/template/loading-100/loading-100')">组件性能测试</button>
+    <!-- #ifndef MP-ALIPAY && !VUE3-VAPOR -->
+      <navigator class="uni-common-mb" url="/pages/template/loading-100/loading-100">
+        <button>组件性能测试</button>
+      </navigator>
     <!-- #endif -->
+  <!-- #ifdef APP -->
   </scroll-view>
+  <!-- #endif -->
 </template>
 
-<script setup lang="ts">
+<script setup lang="uts">
+  import { themeRootClass } from '@/composables/useDark.uts'
 const widthPx = ref(100)
 const heightPx = ref(100)
 const borderColor = ref('blue')
@@ -175,12 +182,6 @@ const setPaused = () => {
 
 const setIOSSpinner = () => {
   iosSpinner.value = !iosSpinner.value
-}
-
-const navigateTo = (url: string) => {
-  uni.navigateTo({
-    url
-  })
 }
 </script>
 
@@ -252,7 +253,7 @@ const navigateTo = (url: string) => {
 
 /* NOTE mp-weixin 类名需要加上父级以提高优先级，否则 class 样式无法生效 */
 
-/* #ifdef MP */
+/* #ifdef MP-WEIXIN */
 .item .size-80 { width: 80px; height: 80px; }
 .item .size-100 { width: 100px; height: 100px; }
 .item .size-140 { width: 140px; height: 140px; }
@@ -261,12 +262,9 @@ const navigateTo = (url: string) => {
 .item .bc-red { border-color: red; }
 .item .bc-green { border-color: green; }
 .item .bc-yellow { border-color: yellow; }
-.loading-inner .__uni-loading__ {
-  border-width: 3px;
-}
 /* #endif */
 
-/* #ifndef MP */
+/* #ifndef MP-WEIXIN */
 .size-80 { width: 80px; height: 80px; }
 .size-100 { width: 100px; height: 100px; }
 .size-140 { width: 140px; height: 140px; }
@@ -294,19 +292,20 @@ const navigateTo = (url: string) => {
   border-color: white;
 }
 
-@media (prefers-color-scheme: dark) {
-  /* #ifdef APP-HARMONY */
-  .loading-background {
-    background-color: white;
-  }
-  /* #endif */
-  /* #ifndef APP-HARMONY */
-  .loading-background {
-    border-color: white;
-  }
-  /* #endif */
-  .loading-inner {
-    border-color: var(--list-background-color);
-  }
+
+
+/* classic App dark mode */
+/* #ifdef APP-HARMONY */
+.uni-theme-root-dark .loading-background {
+  background-color: white;
+}
+/* #endif */
+/* #ifndef APP-HARMONY */
+.uni-theme-root-dark .loading-background {
+  border-color: white;
+}
+/* #endif */
+.uni-theme-root-dark .loading-inner {
+  border-color: var(--list-background-color);
 }
 </style>

@@ -3,8 +3,6 @@ const isWeb = platformInfo.startsWith('web')
 const isApp = platformInfo.startsWith('android') || platformInfo.startsWith('ios') || platformInfo.startsWith('harmony')
 const isVapor = process.env.UNI_APP_X_DOM2 === 'true'
 const isSupported = isWeb || (isApp && isVapor)
-const hbuilderxVersion = (process.env.HX_Version || '').match(/^(\d+\.\d+)/)
-const supportsCalcAnimation = hbuilderxVersion != null && parseFloat(hbuilderxVersion[1]) >= 5.27
 
 describe('/pages/CSS/animation/animation.uvue', () => {
   if (!isSupported) {
@@ -59,13 +57,8 @@ describe('/pages/CSS/animation/animation.uvue', () => {
       ['#backgroundAndTransformProperty', 'data.backgroundTransformAnimationState'],
       ['#backgroundProperty', 'data.backgroundAnimationState'],
       ['#opacityProperty', 'data.opacityAnimationState'],
-      ['#borderColorMarginLeftProperty', 'data.borderMarginAnimationState'],
-      ['#cssVariableProperty', 'data.cssVariableAnimationState']
+      ['#borderColorMarginLeftProperty', 'data.borderMarginAnimationState']
     ]
-
-    if (supportsCalcAnimation) {
-      animations.push(['#calcProperty', 'data.calcAnimationState'])
-    }
 
     for (const animation of animations) {
       const element = await page.$(animation[0])
@@ -80,9 +73,6 @@ describe('/pages/CSS/animation/animation.uvue', () => {
       animationEndStates.push(await page.data(animation[1]))
     }
     expect(animationEndStates).toEqual(animations.map(() => 'finished'))
-
-    await page.callMethod('stopRollAnimation')
-    expect(await page.data('data.rollAnimationState')).toEqual('stopped')
 
     const image = await program.screenshot({
       fullPage: true

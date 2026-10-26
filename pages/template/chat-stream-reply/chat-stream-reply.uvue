@@ -1,5 +1,5 @@
 <template>
-  <view class="page">
+  <view class="page" :class="themeRootClass">
     <scroll-view @click="hideKeyboard" @touchmove="onUserScroll" @touchend="onUserScrollEnd" :show-scrollbar="false" :scroll-with-animation="true" style="flex: 1;padding-bottom: 10px;" :bounces="false">
       <list-view ref="messageView" @scrolltoupper="clearData" @scrolltolower="loadData" :scroll-with-animation="true"
         :show-scrollbar="false" style="flex: 1;transform: scale(1, -1)" @scroll="onListScroll">
@@ -39,14 +39,15 @@
   </view>
 </template>
 
-<script setup lang="ts">
+<script setup lang="uts">
+  import { themeRootClass } from '@/composables/useDark.uts'
   /**
    * @description: 支持发送消息后展示流式回复内容，并在聊天过程中切换纯文本和富文本消息的聊天页面。
    * @logic: 页面维护倒序消息列表，用户输入并发送消息后插入自己的消息，再通过模拟流式输出逐段更新机器人回复内容。
    * @optimization: 通过复用同一个回复消息项并逐步更新其内容，避免每次流式输出都新增整条消息，减少列表重排次数。
    */
   import richTextMsg from './rich-text-msg.uvue'
-  import type { TextNode, ElementNode, RichNode, RichNodes } from './types.ts'
+  import type { TextNode, ElementNode, RichNode, RichNodes } from './types.uts'
 
   type Nodes = RichNodes
   type MessageItem = {
@@ -568,21 +569,20 @@
     opacity: 1;
   }
 
-  @media (prefers-color-scheme: dark) {
-    .input-el {
+  /* classic App dark mode */
+    .uni-theme-root-dark .input-el {
       background-color: #3b3b3b;
       color: #ffffff;
     }
 
-    .send-msg {
+    .uni-theme-root-dark .send-msg {
       color: #b8b8b8;
       border-color: rgba(255, 255, 255, 0.18);
     }
 
-    .active {
+    .uni-theme-root-dark .active {
       color: #ffffff;
       background-color: #3c99ff;
       border-color: #3c99ff;
     }
-  }
-</style>
+  </style>

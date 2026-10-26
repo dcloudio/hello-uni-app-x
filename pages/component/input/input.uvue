@@ -1,6 +1,9 @@
 <template>
+  <!-- #ifdef APP && !VUE3-VAPOR -->
+  <scroll-view :class="themeRootClass" style="flex: 1">
+  <!-- #endif -->
     <page-head :title="data.title"></page-head>
-    <view class="input-page uni-common-mt uni-padding-wrap" style="padding-bottom: 30px;">
+    <view class="input-page uni-common-mt uni-padding-wrap" :class="themeRootClass" style="padding-bottom: 30px;">
       <view>
         <view class="uni-title">
           <text class="uni-title-text">设置输入框的初始内容</text>
@@ -193,7 +196,7 @@
 
       <!-- #ifndef MP-ALIPAY -->
       <view>
-        <boolean-data :value="data.cursor_color == '#FF0000'" title="设置光标颜色为红色（Android的微信小程序非skyline下仅支持黑和绿）"
+        <boolean-data :defaultValue="data.cursor_color == '#FF0000'" title="设置光标颜色为红色（Android的微信小程序非skyline下仅支持黑和绿）"
           @change="changeCursorColor"></boolean-data>
         <view class="input-wrapper">
           <input id="uni-input-cursor-color" class="uni-input" :cursor-color="data.cursor_color" :focus="data.cursorColorInputFocus" @blur="cursorColorInputBlur" value="光标颜色" />
@@ -214,7 +217,7 @@
 
       <!-- #ifndef MP-ALIPAY -->
       <view>
-        <boolean-data :value="data.holdKeyboard" title="设置hold-keyboard"
+        <boolean-data :defaultValue="data.holdKeyboard" title="设置hold-keyboard"
           @change="changeHoldKeyboard"></boolean-data>
         <view class="input-wrapper">
           <input class="uni-input" :hold-keyboard="data.holdKeyboard" value="hold keyboard " />
@@ -327,7 +330,7 @@
 
       <!-- #ifndef MP-ALIPAY -->
       <view>
-        <boolean-data :value="data.adjustPosition" title="设置adjust-position"
+        <boolean-data :defaultValue="data.adjustPosition" title="设置adjust-position"
           @change="changeAdjustPosition"></boolean-data>
         <view class="input-wrapper">
           <input class="uni-input" :adjust-position="data.adjustPosition" />
@@ -358,7 +361,7 @@
       <view>
         <view class="uni-title">
           <text class="uni-title-text">focus时type是none，键盘是否弹出</text>
-          <boolean-data :value="false" title="显示<input />示例" @change="changeCheckedTypeNoneAndFocusCase"></boolean-data>
+          <boolean-data :defaultValue="false" title="显示<input />示例" @change="changeCheckedTypeNoneAndFocusCase"></boolean-data>
         </view>
         <view v-if="data.showTypeNoneAndFocusCase" class="input-wrapper">
           <input class="uni-input" focus="true" type="none"/>
@@ -487,8 +490,12 @@
         </navigator>
       <!-- #endif -->
     </view>
+  <!-- #ifdef APP && !VUE3-VAPOR -->
+  </scroll-view>
+  <!-- #endif -->
 </template>
-<script setup lang="ts">
+<script setup lang="uts">
+  import { themeRootClass } from '@/composables/useDark.uts'
   type DataType = {
     title: string;
     firstInputFocus: boolean;
@@ -849,16 +856,16 @@
     src: url('/static/font/AlimamaDaoLiTi.otf');
   }
 
-  @media (prefers-color-scheme: dark) {
-    .uni-input,
-    .input-vertical-center {
+
+  /* classic App dark mode */
+    .uni-theme-root-dark .uni-input,
+    .uni-theme-root-dark .input-vertical-center {
       color: #ffffff;
       background-color: #2d2d2d;
       border-color: rgba(255, 255, 255, 0.18);
     }
 
-    .input-vertical-center-wrapper {
+    .uni-theme-root-dark .input-vertical-center-wrapper {
       background-color: #3b3b3b;
     }
-  }
-</style>
+  </style>

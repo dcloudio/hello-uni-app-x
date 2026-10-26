@@ -1,5 +1,5 @@
 <template>
-	<scroll-view class="page">
+	<scroll-view class="page" direction="vertical">
 		<view class="section">
 			<text class="page-title">uni-combox 组合框</text>
 			<text class="page-desc">默认单选模式只能从候选项中选择；传入 input 插槽后，可输入并按左侧匹配过滤候选项。</text>
@@ -20,25 +20,13 @@
 		</view>
 
 		<view class="section">
-			<text class="section-title">input 插槽：可输入可选择</text>
+			<text class="section-title">modelValue / v-model：当前值</text>
 			<uni-combox
 				:options="cityOptions"
-				v-model="city"
-				placeholder="选择或输入城市"
-				@selectchange="onCityChange"
-			>
-				<template #input="{ value, input, focus, disabled }">
-					<input
-						class="custom-input"
-						:value="value"
-						:disabled="disabled"
-						placeholder="选择或输入城市"
-						@focus="focus"
-						@input="input"
-					/>
-				</template>
-			</uni-combox>
-			<text class="result-text">当前输入：{{ city }}</text>
+				v-model="modelValue"
+				placeholder="请选择城市"
+			/>
+			<text class="result-text">绑定值：{{ modelValue }}</text>
 		</view>
 
 		<view class="section">
@@ -49,16 +37,6 @@
 				v-model="placeholderValue"
 			/>
 			<text class="result-text">未选择时展示占位文字</text>
-		</view>
-
-		<view class="section">
-			<text class="section-title">disabled：禁用状态</text>
-			<uni-combox
-				:options="gradeOptions"
-				v-model="disabledValue"
-				disabled
-			/>
-			<text class="result-text">禁用时不可展开或修改：{{ disabledValue }}</text>
 		</view>
 
 		<view class="section">
@@ -115,16 +93,6 @@
 		</view>
 
 		<view class="section">
-			<text class="section-title">大量候选</text>
-			<uni-combox
-				:options="largeOptions"
-				placeholder="请选择编号"
-				v-model="largeValue"
-			/>
-			<text class="result-text">当前选择：{{ largeValue }}</text>
-		</view>
-
-		<view class="section">
 			<text class="group-title">事件示例</text>
 		</view>
 
@@ -150,13 +118,46 @@
 			<text class="result-text">事件值：{{ selectEventText }}</text>
 		</view>
 
+		<view class="section">
+			<text class="group-title">模式示例</text>
+		</view>
+
+		<view class="section">
+			<text class="section-title">input 插槽：可输入可选择</text>
+			<uni-combox
+				:options="cityOptions"
+				v-model="city"
+				placeholder="选择或输入城市"
+				@selectchange="onCityChange"
+			>
+				<template #input="{ value, input }">
+					<input
+						class="custom-input"
+						:value="value"
+						placeholder="选择或输入城市"
+						@input="input"
+					/>
+				</template>
+			</uni-combox>
+			<text class="result-text">当前输入：{{ city }}</text>
+		</view>
+
+		<view class="section">
+			<text class="section-title">大量候选</text>
+			<uni-combox
+				:options="largeOptions"
+				placeholder="请选择编号"
+				v-model="largeValue"
+			/>
+			<text class="result-text">当前选择：{{ largeValue }}</text>
+		</view>
 	</scroll-view>
 </template>
 
-<script setup lang="ts">
+<script setup lang="uts">
 const optionsValue = ref<string>('')
+const modelValue = ref<string>('杭州')
 const placeholderValue = ref<string>('')
-const disabledValue = ref<string>('三年级')
 const arrowClassValue = ref<string>('')
 const optionsViewClassValue = ref<string>('')
 const optionTextClassValue = ref<string>('')
@@ -169,7 +170,7 @@ const selectEventText = ref<string>('未触发')
 const city = ref<string>('杭州')
 const largeValue = ref<string>('')
 
-const gradeOptions: string[] = [
+const gradeOptions = [
 	'一年级',
 	'二年级',
 	'三年级',
@@ -179,9 +180,9 @@ const gradeOptions: string[] = [
 	'初一',
 	'初二',
 	'初三'
-]
+] as string[]
 
-const cityOptions: string[] = [
+const cityOptions = [
 	'北京',
 	'上海',
 	'广州',
@@ -194,17 +195,17 @@ const cityOptions: string[] = [
 	'武汉',
 	'西安',
 	'郑州'
-]
+] as string[]
 
-const statusOptions: string[] = [
+const statusOptions = [
 	'待处理',
 	'处理中',
 	'已完成',
 	'已取消'
-]
+] as string[]
 
 const largeOptions = computed(() : string[] => {
-	const list: string[] = []
+	const list = [] as string[]
 	for (let i = 1; i <= 120; i++) {
 		const value = i < 10 ? `编号 00${i}` : (i < 100 ? `编号 0${i}` : `编号 ${i}`)
 		list.push(value)
@@ -212,17 +213,17 @@ const largeOptions = computed(() : string[] => {
 	return list
 })
 
-function onUpdateModelValue(value : string) {
+const onUpdateModelValue = (value : string) : void => {
 	updateEventText.value = value == '' ? '空字符串' : value
 	console.log('combox update:modelValue:', value)
 }
 
-function onSelectChange(value : string) {
+const onSelectChange = (value : string) : void => {
 	selectEventText.value = value
 	console.log('combox selectchange:', value)
 }
 
-function onCityChange(value : string) {
+const onCityChange = (value : string) : void => {
 	console.log('city selectchange:', value)
 }
 </script>
@@ -230,6 +231,7 @@ function onCityChange(value : string) {
 <style>
 .page {
 	flex: 1;
+	background-color: #f5f7fb;
 	padding: 16px;
 }
 
@@ -240,35 +242,33 @@ function onCityChange(value : string) {
 .page-title {
 	font-size: 20px;
 	font-weight: bold;
-	color: var(--text-color, #1f2937);
+	color: #1f2937;
 	margin-bottom: 8px;
 }
 
 .page-desc {
 	font-size: 14px;
 	line-height: 22px;
-	color: var(--text-color, #64748b);
-	opacity: 0.7;
+	color: #64748b;
 }
 
 .group-title {
 	font-size: 18px;
 	font-weight: bold;
-	color: var(--text-color, #111827);
+	color: #111827;
 	margin-top: 4px;
 }
 
 .section-title {
 	font-size: 16px;
 	font-weight: bold;
-	color: var(--text-color, #1f2937);
+	color: #1f2937;
 	margin-bottom: 10px;
 }
 
 .result-text {
 	font-size: 13px;
-	color: var(--text-color, #64748b);
-	opacity: 0.7;
+	color: #64748b;
 	margin-top: 8px;
 }
 
@@ -277,35 +277,34 @@ function onCityChange(value : string) {
 	width: 100%;
 	height: 22px;
 	font-size: 14px;
-	color: var(--text-color, #1f2937);
-	background-color: transparent;
+	color: #1f2937;
 }
 
 .demo-arrow {
-	border-right-color: var(--tips-color, #16a34a);
-	border-bottom-color: var(--tips-color, #16a34a);
+	border-right-color: #16a34a;
+	border-bottom-color: #16a34a;
 	border-right-width: 2px;
 	border-bottom-width: 2px;
 }
 
 .demo-options-view {
-	border-color: var(--tips-border-color, #2563eb);
+	border-color: #2563eb;
 	border-width: 2px;
-	background-color: var(--tips-background-color, #eff6ff);
+	background-color: #eff6ff;
 }
 
 .demo-option-text {
-	color: var(--tips-color, #7c3aed);
+	color: #7c3aed;
 	font-weight: bold;
 }
 
 .demo-option-highlight {
-	color: var(--tips-color, #dc2626);
+	color: #dc2626;
 	font-weight: bold;
 }
 
 .demo-result-text {
-	color: var(--tips-color, #2563eb);
+	color: #2563eb;
 	font-weight: bold;
 }
 </style>

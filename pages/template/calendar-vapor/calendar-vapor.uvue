@@ -1,5 +1,5 @@
 <template>
-	<view class="calendar-container">
+	<view class="calendar-container" :class="themeRootClass">
 		<!-- 顶部选中日期展示 -->
 		<view class="header-selected">
 			<text class="header-year">{{ selectedYear }}年</text>
@@ -49,7 +49,8 @@
 	</view>
 </template>
 
-<script setup lang="ts">
+<script setup lang="uts">
+  import { themeRootClass } from '@/composables/useDark.uts'
 	/* var startTime = Date.now(); */
 	// #ifdef APP && VUE3-VAPOR
 	/* const insPage = getCurrentInstance().proxy.$page;
@@ -417,13 +418,12 @@
 		}
 		const valueAsString = value as string
 		if (valueAsString.length > 2) {
-			const parts = valueAsString.split('/').join('-').split('-')
-			const date = new Date(parseInt(parts[0]), parseInt(parts[1]) - 1, 1)
-			if (!isNaN(date.getTime())) {
+			const parts = valueAsString.split('-')
+			if (parts.length >= 2) {
 				// 先归位，后更新数据，因为需要保持当前月在中间
 				swiperCurrent.value = 1
 				nextTick(() => {
-					switchToMonth(date.getFullYear(), date.getMonth() + 1, 1)
+					switchToMonth(parseInt(parts[0]), parseInt(parts[1]), 1)
 				})
 			}
 		}
@@ -475,6 +475,7 @@
 
   // 自动化测试
 	function jest_getState() : CalendarVaporState {
+		const currentItem = swiperItems.value[lastItemIndex]
 		let visibleDayCount = 0
 		let selectedDayCount = 0
 
@@ -646,13 +647,13 @@
 		height: 40px;
 	}
 
-	@media (prefers-color-scheme: dark) {
-		.today {
-			color: #64b5f6;
-		}
+	.today.uni-theme-root-dark,
+	.uni-theme-root-dark .today {
+		color: #64b5f6;
+	}
 
-		.selected {
-			color: #ffffff;
-		}
+	.selected.uni-theme-root-dark,
+	.uni-theme-root-dark .selected {
+		color: #ffffff;
 	}
 </style>

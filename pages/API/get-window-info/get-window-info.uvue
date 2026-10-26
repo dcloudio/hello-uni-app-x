@@ -1,5 +1,5 @@
 <template>
-  <view>
+  <view :class="themeRootClass">
     <page-head :title="title"></page-head>
     <view class="uni-common-mt">
       <view class="uni-list">
@@ -27,10 +27,11 @@
     </view>
   </view>
 </template>
-<script setup lang="ts">
-  import { setStatusBarHeight, setSafeArea } from '@/store/index.ts'
+<script setup lang="uts">
+  import { themeRootClass } from '@/composables/useDark.uts'
+  import { setStatusBarHeight, setSafeArea } from '@/store/index.uts'
   // #ifdef APP-ANDROID
-  import type { SafeArea } from '@/store/index.ts'
+  import type { SafeArea } from '@/store/index.uts'
   // #endif
 
   type Item = {
@@ -74,10 +75,15 @@
     // #endif
     data.items = [] as Item[];
 
-    const res_obj = JSON.parse(JSON.stringify(res));
-    const keys = Object.keys(res_obj);
+    const res_str = JSON.stringify(res);
+    const res_obj = JSON.parseObject(res_str);
+    const res_map = res_obj!.toMap();
+    let keys = [] as string[]
+    res_map.forEach((_, key) => {
+      keys.push(key);
+    });
     keys.sort().forEach(key => {
-      const value = res_obj[key];
+      const value = res[key];
       if (value != null) {
         const item = {
           label: key,

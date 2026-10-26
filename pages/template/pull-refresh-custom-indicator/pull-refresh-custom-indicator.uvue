@@ -1,8 +1,8 @@
 <template>
 <!-- #ifdef WEB -->
-  <view>
+  <view :class="themeRootClass">
   <!-- #endif -->
-    <list-view class="list-view" :refresher-enabled="true" :refresher-triggered="data.refresherTriggered"
+    <list-view class="list-view" :class="themeRootClass" :refresher-enabled="true" :refresher-triggered="data.refresherTriggered"
       refresher-default-style="none" @refresherpulling="onRefresherpulling" @refresherrefresh="onRefresherrefresh"
       @refresherrestore="onRefreshrestore" :refresher-threshold="data.refresherThreshold" refresher-max-drag-distance="200px">
 
@@ -22,7 +22,8 @@
   <!-- #endif -->
 </template>
 
-<script setup lang="ts">
+<script setup lang="uts">
+import { themeRootClass } from '@/composables/useDark.uts'
 /**
  * @description: 支持为 list-view 提供自定义下拉刷新指示器，并同时演示 sticky header 与 refresher 插槽协同工作的页面。
  * @logic: 页面监听下拉刷新过程中的 pulling、refresh、restore 事件，驱动自定义刷新状态变化，并通过 refresher 插槽展示刷新盒子。
@@ -147,12 +148,11 @@ defineExpose({
     line-height: 20px;
   }
 
-  @media (prefers-color-scheme: dark) {
-    .list-view {
-      --pull-refresh-page-background: #1a1a1a;
-      --pull-refresh-surface-background: #2d2d2d;
-      --pull-refresh-title-color: #ffffff;
-      --pull-refresh-secondary-color: #a0a0a0;
-    }
+  .list-view.uni-theme-root-dark,
+  .uni-theme-root-dark .list-view {
+    --pull-refresh-page-background: #1a1a1a;
+    --pull-refresh-surface-background: #2d2d2d;
+    --pull-refresh-title-color: #ffffff;
+    --pull-refresh-secondary-color: #a0a0a0;
   }
 </style>

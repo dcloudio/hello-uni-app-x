@@ -12,7 +12,7 @@
 					<text class="content-body-version">{{ version }}</text>
 				</view>
 				<view class="body">
-				<scroll-view class="box-des-scroll" :scroll-y="true">
+					<scroll-view class="box-des-scroll" scroll-y="true">
 						<text class="box-des">
 							{{ contents }}
 						</text>
@@ -27,8 +27,8 @@
 					<template v-else>
 						<template v-if="!downloadSuccess">
 							<view class="progress-box flex-column" v-if="downloading">
-								<progress class="progress" :percent="downLoadPercent" activeColor="#3DA7FF" show-info :stroke-width="10" />
-								<view style="width: 100%; font-size: 26rpx; display: flex; justify-content: space-around">
+								<progress class="progress" :percent="downLoadPercent" activeColor="#3DA7FF" show-info stroke-width="10" />
+								<view style="width: 100%; font-size: 28rpx; display: flex; justify-content: space-around">
 									<text>{{ downLoadingText }}</text>
 									<text>({{ downloadedSize }}/{{ packageFileSize }}M)</text>
 								</view>
@@ -61,7 +61,7 @@
 							安装未完成，点击安装
 						</button>
 
-		<button v-else-if="installed && isWGT && !readyPromptHandled" class="content-button" style="border: none; color: #fff" plain @click="restart">安装完毕，点击重启</button>
+						<button v-else-if="installed && isWGT" class="content-button" style="border: none; color: #fff" plain @click="restart">安装完毕，点击重启</button>
 					</template>
 				</view>
 			</view>
@@ -75,13 +75,11 @@
 // #ifdef APP-PLUS
 import { createNotificationProgress, cancelNotificationProgress, finishNotificationProgress } from '@/uni_modules/uts-progressNotification';
 // #endif
-import { compare, platform_iOS, platform_Android, platform_Harmony, createUpgradeDownloadTask } from '../utils'
-import { createUpdateManager } from '../utils/update-manager'
+import { compare, platform_iOS, platform_Android, platform_Harmony } from '../utils/utils'
 const localFilePathKey = 'UNI_ADMIN_UPGRADE_CENTER_LOCAL_FILE_PATH';
 
 let downloadTask = null;
 let openSchemePromise;
-const updateManager = createUpdateManager();
 
 export default {
     emits: ['close', 'show'],
@@ -92,7 +90,6 @@ export default {
 
 			// 安装
 			installed: false,
-			readyPromptHandled: false,
 			installing: false,
 
 			// 下载
@@ -113,7 +110,6 @@ export default {
 			url: '',
 			platform: [],
 			store_list: null,
-			packageInfo: null,
 
 			// 可自定义属性
 			subTitle: '发现新版本',
@@ -208,9 +204,6 @@ export default {
 			}
 
 			Object.assign(this, localPackageInfo);
-			this.packageInfo = localPackageInfo;
-			this.readyPromptHandled = false;
-			this.is_mandatory = localPackageInfo.effective_is_mandatory === true || localPackageInfo.is_mandatory === true;
 			this.checkLocalStoragePackage();
 		},
 		checkLocalStoragePackage() {
@@ -306,16 +299,9 @@ export default {
 			return Promise.reject();
 		},
 		downloadPackage() {
-			// #ifdef APP-PLUS
-			if (this.needNotificationProgress) {
-				updateManager.startNotificationDownload(this.packageInfo);
-				uni.navigateBack();
-				return;
-			}
-			// #endif
 			this.downloading = true;
 			//下载包
-			downloadTask = createUpgradeDownloadTask({
+			downloadTask = uni.downloadFile({
 				url: this.url,
 				success: (res) => {
 					if (res.statusCode == 200) {
@@ -447,8 +433,22 @@ export default {
 
 					// wgt包，安装后会提示 安装成功，是否重启
 					if (this.isWGT) {
-						this.readyPromptHandled = this.is_update_prompt === true;
-						updateManager.notifyUpdateReady(this.packageInfo);
+						// 强制更新安装完成重启
+						if (this.is_mandatory) {
+							// #ifdef APP-PLUS
+							uni.showLoading({
+								icon: 'none',
+								title: '安装成功，正在重启……'
+							});
+							// #endif
+
+							setTimeout(() => {
+								// #ifdef APP-PLUS
+								uni.hideLoading();
+								// #endif
+								this.restart();
+							}, 1000);
+						}
 					} else {
 						const localFilePathRecord = uni.getStorageSync(localFilePathKey);
 						uni.setStorageSync(localFilePathKey, {

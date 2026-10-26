@@ -1,8 +1,8 @@
 <template>
   <!-- #ifdef APP -->
-  <scroll-view class="page-scroll-view">
+  <scroll-view class="page-scroll-view" :class="themeRootClass">
   <!-- #endif -->
-    <view id="container" class="current-pages-page">
+    <view id="container" class="current-pages-page" :class="themeRootClass">
       <page-head title="getCurrentPages"></page-head>
       <view class="uni-padding-wrap">
         <button @click="_getCurrentPages">getCurrentPages</button>
@@ -61,11 +61,11 @@
             }}</text>
           </view>
           <view class="set-value" v-if="item.type == 'boolean'">
-            <boolean-data :value="(data.currentPageStyle[item.key] as boolean)" :title="item.key"
+            <boolean-data :defaultValue="data.currentPageStyle.getBoolean(item.key)" :title="item.key"
               @change="switchChange(item.key, $event as boolean)"></boolean-data>
           </view>
           <view class="set-value" v-else-if="item.type == 'number'">
-            <slider :value="(data.currentPageStyle[item.key] as number)" :show-value="true"
+            <slider :value="data.currentPageStyle.getNumber(item.key)" :show-value="true"
               @change="sliderChange(item.key, $event as UniSliderChangeEvent)" />
           </view>
           <view class="set-value" v-else-if="item.type == 'string'">
@@ -91,9 +91,10 @@
   <!-- #endif -->
 </template>
 
-<script setup lang="ts">
+<script setup lang="uts">
+  import { themeRootClass } from '@/composables/useDark.uts'
   import ComponentCheckPage from './component-check-page.uvue'
-  import { PageStyleItem, PageStyleArray } from './page-style.ts';
+  import { PageStyleItem, PageStyleArray } from './page-style.uts';
 
   const currentInstance = getCurrentInstance()
 
