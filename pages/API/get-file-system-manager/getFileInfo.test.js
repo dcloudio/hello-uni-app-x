@@ -3,7 +3,7 @@ const {
   isApp,
   unsupportedTest,
   setPageData
-} = require('./file-system-manager-test-utils.js')
+} = require('./fsm-test-utils.js')
 
 const PAGE_PATH = '/pages/API/get-file-system-manager/getFileInfo'
 
