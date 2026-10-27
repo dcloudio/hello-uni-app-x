@@ -1,11 +1,11 @@
 <template>
-	<scroll-view class="page" :class="{ 'page-dark': isDarkMode }">
-		<view class="intro">
-			<text class="page-title">控件接入示例</text>
-			<text class="page-desc">uni-forms 不要求控件继承特定基类。只要控件通过 v-model 更新表单对象，就能参与提交校验；需要失焦即时校验时，再按需接入表单项上下文。</text>
+	<scroll-view class="uni-forms-page page" :class="{ 'page-dark': isDarkMode }">
+		<view class="uni-forms-intro intro">
+			<text class="uni-forms-page-title page-title">控件接入示例</text>
+			<text class="uni-forms-description page-desc">uni-forms 不要求控件继承特定基类。只要控件通过 v-model 更新表单对象，就能参与提交校验；需要失焦即时校验时，再按需接入表单项上下文。</text>
 		</view>
 
-		<view class="section">
+		<view class="uni-forms-section section">
 			<uni-forms
 				ref="formRef"
 				v-model="formData"
@@ -15,11 +15,11 @@
 				border
 			>
 				<uni-forms-item name="nativeInput" label="原生 input" required label-class="demo-label" error-message-class="demo-error">
-					<input class="native-input" v-model="formData.nativeInput" placeholder="直接使用 v-model" />
+					<input class="uni-forms-control uni-forms-control-box native-input" v-model="formData.nativeInput" placeholder="直接使用 v-model" />
 				</uni-forms-item>
 
 				<uni-forms-item name="nativeNote" label="原生 textarea" label-class="demo-label" error-message-class="demo-error">
-					<textarea class="native-textarea" v-model="formData.nativeNote" placeholder="多行文本不需要额外适配" />
+					<textarea class="uni-forms-control uni-forms-control-box native-textarea" v-model="formData.nativeNote" placeholder="多行文本不需要额外适配" />
 				</uni-forms-item>
 
 				<uni-forms-item name="agree" label="原生 switch" required label-class="demo-label" error-message-class="demo-error">
@@ -27,8 +27,8 @@
 				</uni-forms-item>
 
 				<uni-forms-item name="nativeCity" label="原生 picker" required label-class="demo-label" error-message-class="demo-error">
-					<picker class="picker-control" :range="cityOptions" :value="cityIndex" @change="onCityChange">
-						<view class="picker-value"><text>{{ formData.nativeCity || '请选择城市' }}</text></view>
+					<picker class="uni-forms-control picker-control" :range="cityOptions" :value="cityIndex" @change="onCityChange">
+						<view class="uni-forms-control-box picker-value"><text>{{ formData.nativeCity || '请选择城市' }}</text></view>
 					</picker>
 				</uni-forms-item>
 
@@ -47,18 +47,18 @@
 				</uni-forms-item>
 			</uni-forms>
 
-			<view class="button-row">
-				<button class="action-button" size="mini" @click="validateForm">校验接入控件</button>
-				<button class="action-button secondary-button" size="mini" @click="resetForm">重置</button>
+			<view class="uni-row button-row">
+				<button class="uni-forms-action-button action-button" size="mini" @click="validateForm">校验接入控件</button>
+				<button class="uni-forms-action-button action-button uni-forms-secondary-button secondary-button" size="mini" @click="resetForm">重置</button>
 			</view>
-			<text class="status-text">{{ statusText }}</text>
+			<text class="uni-forms-status status-text">{{ statusText }}</text>
 		</view>
 
-		<view class="section section-last">
-			<text class="section-title">接入要点</text>
-			<text class="point-text">1. 输入类控件：实现 modelValue 属性和 update:modelValue 事件。</text>
-			<text class="point-text">2. 原生 picker/switch：用 change 事件把 detail.value 写回表单模型。</text>
-			<text class="point-text">3. 只使用 v-model 的三方组件可以参与 submit 校验；失焦校验属于可选增强。</text>
+		<view class="uni-forms-section section uni-forms-section-last section-last">
+			<text class="uni-forms-section-title section-title">接入要点</text>
+			<text class="uni-forms-description point-text">1. 输入类控件：实现 modelValue 属性和 update:modelValue 事件。</text>
+			<text class="uni-forms-description point-text">2. 原生 picker/switch：用 change 事件把 detail.value 写回表单模型。</text>
+			<text class="uni-forms-description point-text">3. 只使用 v-model 的三方组件可以参与 submit 校验；失焦校验属于可选增强。</text>
 			<text class="data-text">{{ dataText }}</text>
 		</view>
 	</scroll-view>
@@ -153,122 +153,37 @@ function resetForm() {
 </script>
 
 <style>
-.page {
-	flex: 1;
-	background-color: var(--background-color, #f5f5f5);
-}
+  .native-textarea {
+    min-height: 76px;
+    padding: 8px 10px;
+  }
 
-.intro,
-.section {
-	padding: 16px;
-	background-color: var(--content-background-color, #ffffff);
-}
+  .picker-value {
+    justify-content: center;
+  }
 
-.section {
-	margin-top: 10px;
-}
+  .button-row {
+    margin-top: 10px;
+  }
 
-.section-last {
-	padding-bottom: 32px;
-}
+  .point-text {
+    margin-bottom: 6px;
+  }
 
-.page-title,
-.section-title {
-	font-size: 18px;
-	font-weight: bold;
-	color: var(--text-color, #222222);
-}
+  .data-text {
+    margin-top: 12px;
+    font-size: 12px;
+    line-height: 20px;
+    color: var(--secondary-text-color, #657180);
+  }
 
-.section-title {
-	margin-bottom: 12px;
-	font-size: 16px;
-}
+  .demo-label {
+    font-weight: bold;
+    color: #007aff;
+  }
 
-.page-desc,
-.point-text {
-	font-size: 13px;
-	line-height: 21px;
-	color: var(--secondary-text-color, #657180);
-}
-
-.native-input,
-.native-textarea,
-.picker-control {
-	flex: 1;
-	width: 100%;
-	font-size: 14px;
-	color: var(--text-color, #333333);
-	box-sizing: border-box;
-}
-
-.native-input {
-	min-height: 38px;
-	padding: 0 10px;
-	border-width: 1px;
-	border-style: solid;
-	border-color: var(--input-border-color, #d8dfe8);
-	border-radius: 4px;
-}
-
-.native-textarea {
-	min-height: 76px;
-	padding: 8px 10px;
-	border-width: 1px;
-	border-style: solid;
-	border-color: var(--input-border-color, #d8dfe8);
-	border-radius: 4px;
-}
-
-.picker-value {
-	min-height: 38px;
-	padding: 0 10px;
-	border-width: 1px;
-	border-style: solid;
-	border-color: var(--input-border-color, #d8dfe8);
-	border-radius: 4px;
-	justify-content: center;
-}
-
-.button-row {
-	flex-direction: row;
-	margin-top: 10px;
-}
-
-.action-button {
-	margin-right: 10px;
-	color: #ffffff;
-	background-color: #007aff;
-}
-
-.secondary-button {
-	color: var(--text-color, #333333);
-	background-color: var(--active-background-color, #e9eef5);
-}
-
-.status-text {
-	margin-top: 8px;
-	font-size: 14px;
-	color: #007aff;
-}
-
-.point-text {
-	margin-bottom: 6px;
-}
-
-.data-text {
-	margin-top: 12px;
-	font-size: 12px;
-	line-height: 20px;
-	color: var(--secondary-text-color, #657180);
-}
-
-.demo-label {
-	font-weight: bold;
-	color: #007aff;
-}
-
-.demo-error {
-	font-weight: bold;
-	color: #dd524d;
-}
+  .demo-error {
+    font-weight: bold;
+    color: #dd524d;
+  }
 </style>
