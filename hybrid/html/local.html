@@ -44,10 +44,16 @@
       <button class="btn btn-red" type="button" id="postMessage">postMessage</button>
     </div>
     <p class="desc"></p>本地视频</p>
-    <video id="videoLocal" src="../../static/test-video/10second-demo.mp4" controls style="width: 100%;"></video>
+    <video id="videoLocal" src="../../static/test-video/10second-demo.mp4" controls playsinline webkit-playsinline style="width: 100%;"></video>
     <p class="desc"></p>网络视频</p>
-    <video id="videoWeb" src="https://qiniu-web-assets.dcloud.net.cn/video/sample/2minute-demo.mp4" controls style="width: 100%;"></video>
-    <video id="videoCamera" style="width: 100%;"></video>
+    <video id="videoWeb" src="https://qiniu-web-assets.dcloud.net.cn/video/sample/2minute-demo.mp4" controls playsinline webkit-playsinline style="width: 100%;"></video>
+    <!--
+      iOS alpha-5.08、release-5.14 及之后，web-view 默认禁止内联播放，也不再自动注入 playsinline。
+      首次 getUserMedia 的授权弹窗可能打断用户激活，使异步 video.play() 无法触发全屏展示；权限缓存后再次点击可能表现不同。
+      稳定的摄像头内联预览建议同时声明以下 video 属性，并在 web-view 创建前设置 ios-allows-inline-media-playback 为 true。
+      playsinline 是视频元素的声明，与 WKWebView 的原生配置并不等价。本示例在 iPad 上显式设置 false，用于演示设备差异。
+    -->
+    <video id="videoCamera" autoplay muted playsinline webkit-playsinline style="width: 100%;"></video>
     <div class="btn-list">
       <button class="btn" type="button" data-action="openCamera">打开摄像头</button>
       <button class="btn" type="button" data-action="closeCamera">关闭摄像头</button>
@@ -163,10 +169,13 @@
                   .getUserMedia(constraints)
                   .then(function(mediaStream) {
                     var video = document.getElementById("videoCamera");
+                    video.setAttribute('playsinline', 'playsinline');
+                    video.setAttribute('webkit-playsinline', 'webkit-playsinline');
+                    video.playsInline = true;
                     video.srcObject = mediaStream;
-                    video.onloadedmetadata = function(e) {
-                      video.play();
-                    };
+                    return video.play().catch(function(err) {
+                      console.log('video.play failed: ' + err.name + ': ' + err.message);
+                    });
                   })
                   .catch(function(err) {
                     console.log(err.name + ": " + err.message);
