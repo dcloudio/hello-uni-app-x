@@ -1,5 +1,5 @@
 <template>
-  <web-view id="web-view" ref="web-view" class="web-view" src="/hybrid/html/local.html" @message="message"
+  <web-view id="web-view" ref="web-view" class="web-view" src="/hybrid/html/local.html" :ios-allows-inline-media-playback="isInline" @message="message"
     @error="error" @loading="loading" @load="load" @download="download">
   </web-view>
   <button @click="evalJS">evalJS</button>
@@ -17,6 +17,12 @@
     eventMessage: UTSJSONObject | null,
     eventDownload: UTSJSONObject | null,
   }
+
+  // 仅在 iOS 生效，必须在 web-view 创建前设置：iPhone 允许内联，iPad 禁止内联。
+  const isInline = ref(true)
+  // #ifdef APP-IOS
+  isInline.value = uni.getDeviceInfo().deviceType != 'pad'
+  // #endif
 
   // 使用reactive避免ref数据在自动化测试中无法访问
   const data = reactive({
