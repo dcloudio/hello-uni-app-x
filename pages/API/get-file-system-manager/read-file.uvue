@@ -1,48 +1,48 @@
 <template>
   <!-- #ifdef APP -->
   <page-intro content="演示 FileSystemManager.readFile / readFileSync：按 utf-8/base64/ascii 编码读取文本，不传编码时返回 ArrayBuffer；读取失败时展示错误码。"></page-intro>
-  <scroll-view class="page-scroll" style="flex: 1;">
+  <scroll-view class="page-scroll uni-flex-item" style="flex: 1;">
   <!-- #endif -->
-    <view class="content-group">
-      <view class="param-group">
-        <view class="param-row">
-          <text class="param-label">根目录</text>
-          <radio-group class="radio-group" @change="onRootChange">
-            <view class="radio-item"><radio value="usr" :checked="data.rootKey == 'usr'" /><text>usr</text></view>
-            <view class="radio-item"><radio value="cache" :checked="data.rootKey == 'cache'" /><text>cache</text></view>
-            <view class="radio-item"><radio value="sandbox" :checked="data.rootKey == 'sandbox'" /><text>sandbox</text></view>
+    <view class="content-group uni-fsm-content">
+      <view class="param-group uni-fsm-param-group">
+        <view class="param-row uni-fsm-param-row">
+          <text class="param-label uni-fsm-param-label">根目录</text>
+          <radio-group class="radio-group uni-row-wrap" @change="onRootChange">
+            <view class="radio-item uni-fsm-radio-item"><radio value="usr" :checked="data.rootKey == 'usr'" /><text>usr</text></view>
+            <view class="radio-item uni-fsm-radio-item"><radio value="cache" :checked="data.rootKey == 'cache'" /><text>cache</text></view>
+            <view class="radio-item uni-fsm-radio-item"><radio value="sandbox" :checked="data.rootKey == 'sandbox'" /><text>sandbox</text></view>
           </radio-group>
         </view>
-        <view class="param-row">
-          <text class="param-label">文件路径</text>
-          <input class="param-input" v-model="data.filePath" placeholder="相对根目录的路径，也可以输入绝对路径前缀配合根目录留空使用" />
+        <view class="param-row uni-fsm-param-row">
+          <text class="param-label uni-fsm-param-label">文件路径</text>
+          <input class="param-input uni-fsm-param-input" v-model="data.filePath" placeholder="相对根目录的路径，也可以输入绝对路径前缀配合根目录留空使用" />
         </view>
-        <view class="param-row">
-          <text class="param-label">编码</text>
-          <radio-group class="radio-group" @change="onEncodingChange">
-            <view class="radio-item"><radio value="utf-8" :checked="data.encoding == 'utf-8'" /><text>utf-8</text></view>
-            <view class="radio-item"><radio value="base64" :checked="data.encoding == 'base64'" /><text>base64</text></view>
-            <view class="radio-item"><radio value="ascii" :checked="data.encoding == 'ascii'" /><text>ascii</text></view>
-            <view class="radio-item"><radio value="" :checked="data.encoding == ''" /><text>不传(ArrayBuffer)</text></view>
+        <view class="param-row uni-fsm-param-row">
+          <text class="param-label uni-fsm-param-label">编码</text>
+          <radio-group class="radio-group uni-row-wrap" @change="onEncodingChange">
+            <view class="radio-item uni-fsm-radio-item"><radio value="utf-8" :checked="data.encoding == 'utf-8'" /><text>utf-8</text></view>
+            <view class="radio-item uni-fsm-radio-item"><radio value="base64" :checked="data.encoding == 'base64'" /><text>base64</text></view>
+            <view class="radio-item uni-fsm-radio-item"><radio value="ascii" :checked="data.encoding == 'ascii'" /><text>ascii</text></view>
+            <view class="radio-item uni-fsm-radio-item"><radio value="" :checked="data.encoding == ''" /><text>不传(ArrayBuffer)</text></view>
           </radio-group>
         </view>
       </view>
-      <view class="action-group">
-        <button class="action-btn" type="primary" @tap="readFile" id="btn-read-file">readFile 读取</button>
-        <button class="action-btn" type="primary" @tap="readFileSync" id="btn-read-file-sync">readFileSync 读取</button>
-        <button class="action-btn" type="primary" @tap="readFileBuffer" id="btn-read-file-buffer">读取 ArrayBuffer</button>
-        <button class="action-btn" type="warn" @tap="demoFail" id="btn-read-file-fail">演示失败（文件不存在）</button>
+      <view class="action-group uni-fsm-action-group">
+        <button class="action-btn uni-common-m-4" type="primary" @tap="readFile" id="btn-read-file">readFile 读取</button>
+        <button class="action-btn uni-common-m-4" type="primary" @tap="readFileSync" id="btn-read-file-sync">readFileSync 读取</button>
+        <button class="action-btn uni-common-m-4" type="primary" @tap="readFileBuffer" id="btn-read-file-buffer">读取 ArrayBuffer</button>
+        <button class="action-btn uni-common-m-4" type="warn" @tap="demoFail" id="btn-read-file-fail">演示失败（文件不存在）</button>
         <!-- #ifdef APP -->
-        <button class="action-btn" type="primary" @tap="readFileByContent" id="btn-read-file-content">readFile(选择相册图片 content://)</button>
+        <button class="action-btn uni-common-m-4" type="primary" @tap="readFileByContent" id="btn-read-file-content">readFile(选择相册图片 content://)</button>
         <!-- #endif -->
       </view>
-      <view class="result-group">
-        <text class="result-title">执行结果：{{ data.lastResult == '' ? '等待执行' : (data.lastResult == 'success' ? '成功' : '失败') }}</text>
-        <text class="result-line">目标路径：{{ data.rootPath }}{{ data.filePath }}</text>
-        <text class="result-line" v-if="data.lastResult == 'success' && data.byteLength == 0">读取内容（{{ data.encoding == '' ? 'ArrayBuffer' : data.encoding }}）：</text>
-        <text class="result-line" v-if="data.lastResult == 'success' && data.byteLength == 0">{{ data.readRet }}</text>
-        <text class="result-line" v-if="data.byteLength != 0">ArrayBuffer 字节数：{{ data.byteLength }}；Float64[1]：{{ data.bufferValue }}</text>
-        <text class="result-error" v-if="data.lastResult == 'fail'">errCode：{{ data.lastFailError.errCode }}；errMsg：{{ data.lastFailError.errMsg }}</text>
+      <view class="result-group uni-fsm-result-group">
+        <text class="result-title uni-fsm-result-title">执行结果：{{ data.lastResult == '' ? '等待执行' : (data.lastResult == 'success' ? '成功' : '失败') }}</text>
+        <text class="result-line uni-fsm-result-line">目标路径：{{ data.rootPath }}{{ data.filePath }}</text>
+        <text class="result-line uni-fsm-result-line" v-if="data.lastResult == 'success' && data.byteLength == 0">读取内容（{{ data.encoding == '' ? 'ArrayBuffer' : data.encoding }}）：</text>
+        <text class="result-line uni-fsm-result-line" v-if="data.lastResult == 'success' && data.byteLength == 0">{{ data.readRet }}</text>
+        <text class="result-line uni-fsm-result-line" v-if="data.byteLength != 0">ArrayBuffer 字节数：{{ data.byteLength }}；Float64[1]：{{ data.bufferValue }}</text>
+        <text class="result-error uni-fsm-result-error" v-if="data.lastResult == 'fail'">errCode：{{ data.lastFailError.errCode }}；errMsg：{{ data.lastFailError.errMsg }}</text>
       </view>
     </view>
   <!-- #ifdef APP -->
@@ -290,83 +290,3 @@
     // #endif
   })
 </script>
-
-<style>
-  .page-scroll {
-    flex: 1;
-  }
-  .content-group {
-    padding: 8px;
-    flex-direction: column;
-  }
-  .param-group {
-    margin: 4px 0;
-    padding: 8px;
-    border: 1px solid #e0e0e0;
-    border-radius: 4px;
-    flex-direction: column;
-  }
-  .param-row {
-    flex-direction: row;
-    align-items: center;
-    margin: 4px 0;
-  }
-  .param-label {
-    width: 72px;
-    font-size: 14px;
-    color: #333333;
-  }
-  .param-input {
-    flex: 1;
-    border: 1px solid #d0d0d0;
-    border-radius: 4px;
-    padding: 4px 8px;
-    font-size: 13px;
-    height: 32px;
-  }
-  .param-tip {
-    flex: 1;
-    font-size: 12px;
-    color: #999999;
-  }
-  .radio-group {
-    flex-direction: row;
-    flex-wrap: wrap;
-  }
-  .radio-item {
-    flex-direction: row;
-    align-items: center;
-    margin-right: 10px;
-  }
-  .action-group {
-    flex-direction: row;
-    flex-wrap: wrap;
-    margin: 4px 0;
-  }
-  .action-btn {
-    margin: 4px;
-  }
-  .result-group {
-    margin: 4px 0 12px 0;
-    padding: 8px;
-    border: 1px solid #e0e0e0;
-    border-radius: 4px;
-    flex-direction: column;
-  }
-  .result-title {
-    font-weight: bold;
-    font-size: 14px;
-    margin: 2px 0;
-    color: #333333;
-  }
-  .result-line {
-    font-size: 13px;
-    margin: 2px 0;
-    color: #666666;
-  }
-  .result-error {
-    font-size: 13px;
-    margin: 2px 0;
-    color: #e64340;
-  }
-</style>
