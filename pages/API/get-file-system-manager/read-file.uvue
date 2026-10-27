@@ -90,7 +90,7 @@
     data.encoding = e.detail.value
   }
 
-  function targetPath(path ?: string) : string {
+  function targetPath(path : string) : string {
     return `${data.rootPath}${path ?? data.filePath}`
   }
 
@@ -118,7 +118,7 @@
     data.bufferValue = value[1]
   }
 
-  function exists(path ?: string) : void {
+  function exists(path : string) : void {
     try {
       uni.getFileSystemManager().accessSync(targetPath(path))
       data.existsRet = true
@@ -160,9 +160,9 @@
     if (sync) {
       try {
         if (data.encoding == '') {
-          applyBufferResult(fileManager.readFileSync(targetPath()) as ArrayBuffer)
+          applyBufferResult(fileManager.readFileSync(targetPath(data.filePath), null) as ArrayBuffer)
         } else {
-          data.readRet = (fileManager.readFileSync(targetPath(), data.encoding) as string).toString()
+          data.readRet = (fileManager.readFileSync(targetPath(data.filePath), data.encoding) as string).toString()
         }
         data.lastResult = 'success'
       } catch (e) {
@@ -172,7 +172,7 @@
       return
     }
     const options : ReadFileOptions = {
-      filePath: targetPath(),
+      filePath: targetPath(data.filePath),
       success: (res : ReadFileSuccessResult) => {
         if (data.encoding == '') {
           applyBufferResult(res.data as ArrayBuffer)

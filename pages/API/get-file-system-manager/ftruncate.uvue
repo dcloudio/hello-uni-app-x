@@ -73,7 +73,7 @@
     data.rootPath = getFsmRootPath(data.rootKey)
   }
 
-  function targetPath(path ?: string) : string {
+  function targetPath(path : string) : string {
     return `${data.rootPath}${path ?? data.filePath}`
   }
 
@@ -88,12 +88,35 @@
     data.lastFailError = new UniError(res.errSubject, res.errCode, res.errMsg)
   }
 
-  function exists(path ?: string) : void {
+  function exists(path : string) : void {
     try {
       uni.getFileSystemManager().accessSync(targetPath(path))
       data.existsRet = true
     } catch (e) {
       data.existsRet = false
+    }
+  }
+
+  // 每次截断演示前重置文件内容并重新打开描述符（r+），保证可重复演示
+  function openForWrite() : boolean {
+    const fileManager = uni.getFileSystemManager()
+    ensureFsmFileSync(targetPath(data.filePath), 'wsyzxxnws')
+    try {
+      if (data.fd != '') {
+        try {
+          fileManager.closeSync({ fd: data.fd } as CloseSyncOptions)
+        } catch (e) {
+          // 描述符可能已关闭
+        }
+      }
+      data.fd = fileManager.openSync({ filePath: targetPath(data.filePath), flag: 'r+' } as OpenFileSyncOptions)
+      return true
+    } catch (e) {
+      data.fd = ''
+      data.lastResult = 'fail'
+      data.lastFailError = new UniError('uni-file-manager', 0, `open fail: ${e}`)
+      data.done = true
+      return false
     }
   }
 
@@ -110,28 +133,6 @@
     data.done = true
   }
 
-  // 每次截断演示前重置文件内容并重新打开描述符（r+），保证可重复演示
-  function openForWrite() : boolean {
-    const fileManager = uni.getFileSystemManager()
-    ensureFsmFileSync(targetPath(), 'wsyzxxnws')
-    try {
-      if (data.fd != '') {
-        try {
-          fileManager.closeSync({ fd: data.fd } as CloseSyncOptions)
-        } catch (e) {
-          // 描述符可能已关闭
-        }
-      }
-      data.fd = fileManager.openSync({ filePath: targetPath(), flag: 'r+' } as OpenFileSyncOptions)
-      return true
-    } catch (e) {
-      data.fd = ''
-      data.lastResult = 'fail'
-      data.lastFailError = new UniError('uni-file-manager', 0, `open fail: ${e}`)
-      data.done = true
-      return false
-    }
-  }
 
   function verifySize() : void {
     try {

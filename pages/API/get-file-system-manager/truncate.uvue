@@ -40,7 +40,7 @@
 </template>
 
 <script setup lang="ts">
-  import { getFsmRootPath, ensureFsmDirSync, ensureFsmFileSync, removeFsmPathSync, removeFsmDirSync, createFsmMockError } from './fsm-utils'
+  import { getFsmRootPath, ensureFsmDirSync, ensureFsmFileSync, removeFsmPathSync, removeFsmDirSync, parseIntSafe, createFsmMockError } from './fsm-utils'
 
   type DataType = {
     rootKey : string
@@ -73,7 +73,7 @@
     data.rootPath = getFsmRootPath(data.rootKey)
   }
 
-  function targetPath(path ?: string) : string {
+  function targetPath(path : string) : string {
     return `${data.rootPath}${path ?? data.filePath}`
   }
 
@@ -89,7 +89,7 @@
     data.lastFailError = new UniError(res.errSubject, res.errCode, res.errMsg)
   }
 
-  function exists(path ?: string) : void {
+  function exists(path : string) : void {
     try {
       uni.getFileSystemManager().accessSync(targetPath(path))
       data.existsRet = true
@@ -113,13 +113,13 @@
   // 截断后读回内容并获取文件大小
   function verifyResult() : void {
     try {
-      const content = uni.getFileSystemManager().readFileSync(targetPath(), 'utf-8')
+      const content = uni.getFileSystemManager().readFileSync(targetPath(data.filePath), 'utf-8')
       data.readRet = (content as string).toString()
     } catch (e) {
       data.readRet = `read back fail: ${e}`
     }
     try {
-      const stats = uni.getFileSystemManager().statSync(targetPath(), false)
+      const stats = uni.getFileSystemManager().statSync(targetPath(data.filePath), false)
       data.fileSize = stats[0].stats.size
     } catch (e) {
       data.fileSize = -1
@@ -135,8 +135,8 @@
     }
     const fileManager = uni.getFileSystemManager()
     const options : TruncateFileOptions = {
-      filePath: targetPath(),
-      length: parseInt(data.lengthText) || 0,
+      filePath: targetPath(data.filePath),
+      length: parseIntSafe(data.lengthText),
       success: (_ : FileManagerSuccessResult) => {
         data.lastResult = 'success'
         verifyResult()
@@ -159,7 +159,7 @@
       ensureFsmFileSync(`${data.rootPath}fsm-truncate-demo/1.txt`, '我爱北京天安门，天安门前太阳升')
     }
     try {
-      uni.getFileSystemManager().truncateSync(targetPath(), 3)
+      uni.getFileSystemManager().truncateSync(targetPath(data.filePath), 3)
       data.lastResult = 'success'
       verifyResult()
     } catch (e) {
@@ -178,7 +178,7 @@
     const fileManager = uni.getFileSystemManager()
     const options : TruncateFileOptions = {
       filePath: `${data.rootPath}${missingPath}`,
-      length: parseInt(data.lengthText) || 0,
+      length: parseIntSafe(data.lengthText),
       success: (_ : FileManagerSuccessResult) => {
         data.lastResult = 'success'
       },

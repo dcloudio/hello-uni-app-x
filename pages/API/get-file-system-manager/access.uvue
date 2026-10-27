@@ -64,7 +64,7 @@
     data.rootPath = getFsmRootPath(data.rootKey)
   }
 
-  function targetPath(path ?: string) : string {
+  function targetPath(path : string) : string {
     return `${data.rootPath}${path ?? data.accessPath}`
   }
 
@@ -78,7 +78,7 @@
     data.lastFailError = new UniError(res.errSubject, res.errCode, res.errMsg)
   }
 
-  function exists(path ?: string) : void {
+  function exists(path : string) : void {
     const fileManager = uni.getFileSystemManager()
     try {
       fileManager.accessSync(targetPath(path))
@@ -115,7 +115,7 @@
     }
     const fileManager = uni.getFileSystemManager()
     const options : AccessOptions = {
-      path: targetPath(),
+      path: targetPath(data.accessPath),
       success: (_ : FileManagerSuccessResult) => {
         data.lastResult = 'success'
       },
@@ -137,7 +137,7 @@
       ensureFsmFileSync(`${data.rootPath}fsm-access-demo/1.txt`, 'access demo')
     }
     try {
-      uni.getFileSystemManager().accessSync(targetPath())
+      uni.getFileSystemManager().accessSync(targetPath(data.accessPath))
       data.lastResult = 'success'
     } catch (e) {
       data.lastResult = 'fail'

@@ -75,7 +75,7 @@
     data.rootPath = getFsmRootPath(data.rootKey)
   }
 
-  function targetPath(path ?: string) : string {
+  function targetPath(path : string) : string {
     return `${data.rootPath}${path ?? data.filePath}`
   }
 
@@ -96,7 +96,7 @@
     data.lastFailError = new UniError('uni-file-manager', 0, `${e}`)
   }
 
-  function exists(path ?: string) : void {
+  function exists(path : string) : void {
     try {
       uni.getFileSystemManager().accessSync(targetPath(path))
       data.existsRet = true
@@ -120,7 +120,7 @@
 
   function readBackText() : void {
     try {
-      const content = uni.getFileSystemManager().readFileSync(targetPath(), 'utf-8')
+      const content = uni.getFileSystemManager().readFileSync(targetPath(data.filePath), 'utf-8')
       data.readRet = (content as string).toString()
     } catch (e) {
       data.readRet = `read back fail: ${e}`
@@ -136,7 +136,7 @@
     }
     const fileManager = uni.getFileSystemManager()
     const options : AppendFileOptions = {
-      filePath: targetPath(),
+      filePath: targetPath(data.filePath),
       data: data.content,
       encoding: 'utf-8',
       success: (_ : FileManagerSuccessResult) => {
@@ -161,13 +161,30 @@
       ensureFsmFileSync(`${data.rootPath}fsm-append-file-demo/1.txt`, '我爱北京天安门，天安门前太阳升')
     }
     try {
-      uni.getFileSystemManager().appendFileSync(targetPath(), data.content, 'utf-8')
+      uni.getFileSystemManager().appendFileSync(targetPath(data.filePath), data.content, 'utf-8')
       data.lastResult = 'success'
       readBackText()
     } catch (e) {
       applySyncFail(e)
     }
     data.done = true
+  }
+
+  // 读回 ArrayBuffer 数据（供 appendBufferCore 使用，需先于调用者定义）
+  function readBackBuffer() : void {
+    const fileManager = uni.getFileSystemManager()
+    try {
+      const fd = fileManager.openSync({ filePath: targetPath(data.filePath), flag: 'a+' } as OpenFileSyncOptions)
+      const ab = new ArrayBuffer(32)
+      const readResult = fileManager.readSync({ fd: fd, arrayBuffer: ab, length: 24, position: 10, offset: 8 } as ReadSyncOption)
+      fileManager.closeSync({ fd: fd } as CloseSyncOptions)
+      const float64 = new Float64Array(readResult.arrayBuffer)
+      data.bufferValue = float64[3]
+    } catch (e) {
+      data.lastResult = 'fail'
+      data.lastFailError = new UniError('uni-file-manager', 0, `read back fail: ${e}`)
+      data.done = true
+    }
   }
 
   // ArrayBuffer 追加：先通过描述符写入 24 字节（有效 16 字节），再追加 16 字节，最后读回解析
@@ -182,7 +199,7 @@
       let float64 = new Float64Array(buffer)
       float64[1] = 1.2222222
       float64[2] = 1.33
-      const fd = fileManager.openSync({ filePath: targetPath(), flag: 'w+' } as OpenFileSyncOptions)
+      const fd = fileManager.openSync({ filePath: targetPath(data.filePath), flag: 'w+' } as OpenFileSyncOptions)
       fileManager.writeSync({ fd: fd, data: buffer, length: 16, offset: 8, position: 10 } as WriteSyncOptions)
       fileManager.closeSync({ fd: fd } as CloseSyncOptions)
 
@@ -191,7 +208,7 @@
       float64[0] = asyncAppend ? 21 : 20
       if (asyncAppend) {
         const appendOptions : AppendFileOptions = {
-          filePath: targetPath(),
+          filePath: targetPath(data.filePath),
           data: buffer,
           success: (_ : FileManagerSuccessResult) => {
             data.lastResult = 'success'
@@ -208,7 +225,7 @@
         fileManager.appendFile(appendOptions)
         return
       } else {
-        fileManager.appendFileSync(targetPath(), buffer)
+        fileManager.appendFileSync(targetPath(data.filePath), buffer, null)
         data.lastResult = 'success'
         readBackBuffer()
       }
@@ -221,23 +238,7 @@
     }
   }
 
-  function readBackBuffer() : void {
-    const fileManager = uni.getFileSystemManager()
-    try {
-      const fd = fileManager.openSync({ filePath: targetPath(), flag: 'a+' } as OpenFileSyncOptions)
-      const ab = new ArrayBuffer(32)
-      const readResult = fileManager.readSync({ fd: fd, arrayBuffer: ab, length: 24, position: 10, offset: 8 } as ReadSyncOption)
-      fileManager.closeSync({ fd: fd } as CloseSyncOptions)
-      const float64 = new Float64Array(readResult.arrayBuffer)
-      data.bufferValue = float64[3]
-    } catch (e) {
-      data.lastResult = 'fail'
-      data.lastFailError = new UniError('uni-file-manager', 0, `read back fail: ${e}`)
-      data.done = true
-    }
-  }
-
-  function appendFileBuffer() : void {
+function appendFileBuffer() : void {
     resetResult()
     appendBufferCore(true)
   }

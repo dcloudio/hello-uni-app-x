@@ -74,7 +74,7 @@
     data.recursive = e.detail.value
   }
 
-  function targetPath(path ?: string) : string {
+  function targetPath(path : string) : string {
     return `${data.rootPath}${path ?? data.dirPath}`
   }
 
@@ -96,7 +96,7 @@
 
   function verifyExists() {
     try {
-      uni.getFileSystemManager().accessSync(targetPath())
+      uni.getFileSystemManager().accessSync(targetPath(data.dirPath))
       data.existsRet = true
     } catch (e) {
       data.existsRet = false
@@ -104,7 +104,7 @@
   }
 
   // 判断路径是否存在（供结果展示与自动化测试使用）
-  function exists(path ?: string) : void {
+  function exists(path : string) : void {
     try {
       uni.getFileSystemManager().accessSync(targetPath(path))
       data.existsRet = true
@@ -134,11 +134,11 @@
     resetResult()
     // 自愈：清理目标路径残留，保证重复点击始终成功
     try {
-      uni.getFileSystemManager().rmdirSync(targetPath(), true)
+      uni.getFileSystemManager().rmdirSync(targetPath(data.dirPath), true)
     } catch (e) { }
     const fileManager = uni.getFileSystemManager()
     const options : MkDirOptions = {
-      dirPath: targetPath(),
+      dirPath: targetPath(data.dirPath),
       recursive: data.recursive,
       success: (_ : FileManagerSuccessResult) => {
         data.lastResult = 'success'
@@ -158,10 +158,10 @@
     resetResult()
     // 自愈：清理目标路径残留，保证重复点击始终成功
     try {
-      uni.getFileSystemManager().rmdirSync(targetPath(), true)
+      uni.getFileSystemManager().rmdirSync(targetPath(data.dirPath), true)
     } catch (e) { }
     try {
-      uni.getFileSystemManager().mkdirSync(targetPath(), data.recursive)
+      uni.getFileSystemManager().mkdirSync(targetPath(data.dirPath), data.recursive)
       data.lastResult = 'success'
       verifyExists()
     } catch (e) {

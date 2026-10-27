@@ -86,7 +86,7 @@
     data.flag = e.detail.value
   }
 
-  function targetPath(path ?: string) : string {
+  function targetPath(path : string) : string {
     return `${data.rootPath}${path ?? data.filePath}`
   }
 
@@ -102,7 +102,7 @@
     data.lastFailError = new UniError(res.errSubject, res.errCode, res.errMsg)
   }
 
-  function exists(path ?: string) : void {
+  function exists(path : string) : void {
     try {
       uni.getFileSystemManager().accessSync(targetPath(path))
       data.existsRet = true
@@ -123,14 +123,6 @@
     data.done = true
   }
 
-  function open() : void {
-    openCore(false)
-  }
-
-  function openSync() : void {
-    openCore(true)
-  }
-
   function openCore(sync : boolean) {
     resetResult()
     // 自愈：默认演示文件不存在时重建，保证任意时刻重复点击都能成功
@@ -141,7 +133,7 @@
     const fileManager = uni.getFileSystemManager()
     if (sync) {
       try {
-        data.fd = fileManager.openSync({ filePath: targetPath(), flag: data.flag } as OpenFileSyncOptions)
+        data.fd = fileManager.openSync({ filePath: targetPath(data.filePath), flag: data.flag } as OpenFileSyncOptions)
         data.lastResult = 'success'
       } catch (e) {
         data.lastResult = 'fail'
@@ -151,7 +143,7 @@
       return
     }
     const options : OpenFileOptions = {
-      filePath: targetPath(),
+      filePath: targetPath(data.filePath),
       flag: data.flag,
       success: (res : OpenFileSuccessResult) => {
         data.fd = res.fd
@@ -167,6 +159,15 @@
     fileManager.open(options)
   }
 
+  function open() : void {
+    openCore(false)
+  }
+
+  function openSync() : void {
+    openCore(true)
+  }
+
+
   // a+ 模式指定 position 写入边界演示（position 超出当前文件长度）
   function flagWriteCore(writeData : string) {
     resetResult()
@@ -178,7 +179,7 @@
     }
     const fileManager = uni.getFileSystemManager()
     const options : OpenFileOptions = {
-      filePath: targetPath(),
+      filePath: targetPath(data.filePath),
       flag: 'a+',
       success: (res : OpenFileSuccessResult) => {
         const writeOptions : WriteOptions = {

@@ -74,7 +74,7 @@
     data.recursive = e.detail.value
   }
 
-  function targetPath(path ?: string) : string {
+  function targetPath(path : string) : string {
     return `${data.rootPath}${path ?? data.dirPath}`
   }
 
@@ -89,7 +89,7 @@
     data.lastFailError = new UniError(res.errSubject, res.errCode, res.errMsg)
   }
 
-  function exists(path ?: string) : void {
+  function exists(path : string) : void {
     try {
       uni.getFileSystemManager().accessSync(targetPath(path))
       data.existsRet = true
@@ -113,16 +113,16 @@
   }
 
   function verifyRemoved() {
-    exists()
+    exists(data.dirPath)
   }
 
   function rmdir() : void {
     resetResult()
     // 自愈：重建删除目标目录，保证按钮可重复点击
-    ensureFsmDirSync(targetPath())
+    ensureFsmDirSync(targetPath(data.dirPath))
     const fileManager = uni.getFileSystemManager()
     const options : RmDirOptions = {
-      dirPath: targetPath(),
+      dirPath: targetPath(data.dirPath),
       recursive: data.recursive,
       success: (_ : FileManagerSuccessResult) => {
         data.lastResult = 'success'
@@ -141,9 +141,9 @@
   function rmdirSync() : void {
     resetResult()
     // 自愈：重建删除目标目录，保证按钮可重复点击
-    ensureFsmDirSync(targetPath())
+    ensureFsmDirSync(targetPath(data.dirPath))
     try {
-      uni.getFileSystemManager().rmdirSync(targetPath(), data.recursive)
+      uni.getFileSystemManager().rmdirSync(targetPath(data.dirPath), data.recursive)
       data.lastResult = 'success'
       verifyRemoved()
     } catch (e) {

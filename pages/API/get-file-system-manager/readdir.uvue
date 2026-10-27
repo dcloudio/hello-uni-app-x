@@ -68,7 +68,7 @@
     data.rootPath = getFsmRootPath(data.rootKey)
   }
 
-  function targetPath(path ?: string) : string {
+  function targetPath(path : string) : string {
     return `${data.rootPath}${path ?? data.dirPath}`
   }
 
@@ -83,7 +83,7 @@
     data.lastFailError = new UniError(res.errSubject, res.errCode, res.errMsg)
   }
 
-  function exists(path ?: string) : void {
+  function exists(path : string) : void {
     try {
       uni.getFileSystemManager().accessSync(targetPath(path))
       data.existsRet = true
@@ -116,7 +116,7 @@
     }
     const fileManager = uni.getFileSystemManager()
     const options : ReadDirOptions = {
-      dirPath: targetPath(),
+      dirPath: targetPath(data.dirPath),
       success: (res : ReadDirSuccessResult) => {
         data.fileList = res.files
         data.lastResult = 'success'
@@ -140,7 +140,7 @@
       ensureFsmFileSync(`${data.rootPath}fsm-readdir-demo/2.txt`, 'readdir demo 2')
     }
     try {
-      const res = uni.getFileSystemManager().readdirSync(targetPath())
+      const res = uni.getFileSystemManager().readdirSync(targetPath(data.dirPath))
       if (res != null) {
         data.fileList = res
       }

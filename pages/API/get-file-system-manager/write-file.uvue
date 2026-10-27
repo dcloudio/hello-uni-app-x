@@ -90,7 +90,7 @@
     data.encoding = e.detail.value
   }
 
-  function targetPath(path ?: string) : string {
+  function targetPath(path : string) : string {
     return `${data.rootPath}${path ?? data.filePath}`
   }
 
@@ -111,7 +111,7 @@
     data.lastFailError = new UniError('uni-file-manager', 0, `${e}`)
   }
 
-  function exists(path ?: string) : void {
+  function exists(path : string) : void {
     try {
       uni.getFileSystemManager().accessSync(targetPath(path))
       data.existsRet = true
@@ -123,7 +123,7 @@
   // 读回文本内容（固定 utf-8），用于展示与测试断言
   function readBackText() : void {
     try {
-      const content = uni.getFileSystemManager().readFileSync(targetPath(), 'utf-8')
+      const content = uni.getFileSystemManager().readFileSync(targetPath(data.filePath), 'utf-8')
       data.writeRet = content.toString()
     } catch (e) {
       data.writeRet = `read back fail: ${e}`
@@ -148,7 +148,7 @@
     }
     const fileManager = uni.getFileSystemManager()
     const options : WriteFileOptions = {
-      filePath: targetPath(),
+      filePath: targetPath(data.filePath),
       data: data.content,
       encoding: data.encoding,
       success: (_ : FileManagerSuccessResult) => {
@@ -172,7 +172,7 @@
       ensureFsmDirSync(`${data.rootPath}fsm-write-file-demo`)
     }
     try {
-      uni.getFileSystemManager().writeFileSync(targetPath(), data.content, data.encoding)
+      uni.getFileSystemManager().writeFileSync(targetPath(data.filePath), data.content, data.encoding)
       data.lastResult = 'success'
       readBackText()
     } catch (e) {
@@ -188,7 +188,7 @@
     data.encoding = 'gbk'
     const fileManager = uni.getFileSystemManager()
     const options : WriteFileOptions = {
-      filePath: targetPath(),
+      filePath: targetPath(data.filePath),
       data: data.content,
       encoding: 'gbk',
       success: (_ : FileManagerSuccessResult) => {
@@ -212,12 +212,12 @@
     }
     const fileManager = uni.getFileSystemManager()
     const options : WriteFileOptions = {
-      filePath: targetPath(),
+      filePath: targetPath(data.filePath),
       data: buffer,
       success: (_ : FileManagerSuccessResult) => {
         data.lastResult = 'success'
         try {
-          const res = fileManager.readFileSync(targetPath())
+          const res = fileManager.readFileSync(targetPath(data.filePath), null)
           const value = new Float64Array(res as ArrayBuffer)
           data.bufferValue = value[1]
         } catch (e) {
@@ -253,9 +253,9 @@
       const buffer = new ArrayBuffer(16)
       const float64 = new Float64Array(buffer)
       float64[1] = 1.333
-      uni.getFileSystemManager().writeFileSync(targetPath(), buffer, 'utf-8')
+      uni.getFileSystemManager().writeFileSync(targetPath(data.filePath), buffer, 'utf-8')
       data.lastResult = 'success'
-      const res = uni.getFileSystemManager().readFileSync(targetPath())
+      const res = uni.getFileSystemManager().readFileSync(targetPath(data.filePath), null)
       const value = new Float64Array(res as ArrayBuffer)
       data.bufferValue = value[1]
     } catch (e) {

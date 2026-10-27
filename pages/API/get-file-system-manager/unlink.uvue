@@ -67,7 +67,7 @@
     data.rootPath = getFsmRootPath(data.rootKey)
   }
 
-  function targetPath(path ?: string) : string {
+  function targetPath(path : string) : string {
     return `${data.rootPath}${path ?? data.filePath}`
   }
 
@@ -82,7 +82,7 @@
     data.lastFailError = new UniError(res.errSubject, res.errCode, res.errMsg)
   }
 
-  function exists(path ?: string) : void {
+  function exists(path : string) : void {
     const fileManager = uni.getFileSystemManager()
     try {
       fileManager.accessSync(targetPath(path))
@@ -119,10 +119,10 @@
     }
     const fileManager = uni.getFileSystemManager()
     const options : UnLinkOptions = {
-      filePath: targetPath(),
+      filePath: targetPath(data.filePath),
       success: (_ : FileManagerSuccessResult) => {
         data.lastResult = 'success'
-        exists()
+        exists(data.filePath)
       },
       fail: (res : IUniError) => {
         applyFail(res)
@@ -142,9 +142,9 @@
       ensureFsmFileSync(`${data.rootPath}fsm-unlink-demo/1.txt`, 'unlink demo')
     }
     try {
-      uni.getFileSystemManager().unlinkSync(targetPath())
+      uni.getFileSystemManager().unlinkSync(targetPath(data.filePath))
       data.lastResult = 'success'
-      exists()
+      exists(data.filePath)
     } catch (e) {
       data.lastResult = 'fail'
       data.lastFailError = new UniError('uni-file-manager', 0, `${e}`)

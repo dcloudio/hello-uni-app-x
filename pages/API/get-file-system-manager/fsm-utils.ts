@@ -117,6 +117,17 @@ export function ensureFsmFileBufferSync(filePath : string, buffer : ArrayBuffer)
 }
 
 /**
+ * 安全解析整数（UTS 的 || 仅支持 boolean，不能用 truthy 模式兜底）
+ */
+export function parseIntSafe(text : string) : number {
+  const n = parseInt(text)
+  if (n.toString() == 'NaN') {
+    return 0
+  }
+  return n
+}
+
+/**
  * 默认演示错误对象（初始态）。
  */
 export function createFsmMockError() : UniError {

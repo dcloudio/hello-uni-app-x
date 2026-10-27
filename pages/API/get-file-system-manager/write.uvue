@@ -40,7 +40,7 @@
 </template>
 
 <script setup lang="ts">
-  import { getFsmRootPath, ensureFsmDirSync, ensureFsmFileSync, removeFsmPathSync, removeFsmDirSync, createFsmMockError } from './fsm-utils'
+  import { getFsmRootPath, ensureFsmDirSync, ensureFsmFileSync, removeFsmPathSync, removeFsmDirSync, parseIntSafe, createFsmMockError } from './fsm-utils'
 
   type DataType = {
     rootKey : string
@@ -75,7 +75,7 @@
     data.rootPath = getFsmRootPath(data.rootKey)
   }
 
-  function targetPath(path ?: string) : string {
+  function targetPath(path : string) : string {
     return `${data.rootPath}${path ?? data.filePath}`
   }
 
@@ -96,7 +96,7 @@
     data.lastFailError = new UniError('uni-file-manager', 0, `${e}`)
   }
 
-  function exists(path ?: string) : void {
+  function exists(path : string) : void {
     try {
       uni.getFileSystemManager().accessSync(targetPath(path))
       data.existsRet = true
@@ -119,7 +119,7 @@
 
   function readBackText() : void {
     try {
-      const content = uni.getFileSystemManager().readFileSync(targetPath(), 'utf-8')
+      const content = uni.getFileSystemManager().readFileSync(targetPath(data.filePath), 'utf-8')
       data.readRet = (content as string).toString()
     } catch (e) {
       data.readRet = `read back fail: ${e}`
@@ -135,12 +135,12 @@
     }
     const fileManager = uni.getFileSystemManager()
     try {
-      const fd = fileManager.openSync({ filePath: targetPath(), flag: 'w+' } as OpenFileSyncOptions)
+      const fd = fileManager.openSync({ filePath: targetPath(data.filePath), flag: 'w+' } as OpenFileSyncOptions)
       const options : WriteOptions = {
         fd: fd,
         data: data.writeData,
         encoding: 'utf-8',
-        position: parseInt(data.positionText) || 0,
+        position: parseIntSafe(data.positionText),
         success: (res : WriteResult) => {
           data.bytesWritten = res.bytesWritten
           data.lastResult = 'success'
@@ -175,8 +175,8 @@
     }
     const fileManager = uni.getFileSystemManager()
     try {
-      const fd = fileManager.openSync({ filePath: targetPath(), flag: 'r+' } as OpenFileSyncOptions)
-      const ret = fileManager.writeSync({ fd: fd, data: data.writeData, encoding: 'utf-8', position: parseInt(data.positionText) || 0 } as WriteSyncOptions)
+      const fd = fileManager.openSync({ filePath: targetPath(data.filePath), flag: 'r+' } as OpenFileSyncOptions)
+      const ret = fileManager.writeSync({ fd: fd, data: data.writeData, encoding: 'utf-8', position: parseIntSafe(data.positionText) } as WriteSyncOptions)
       data.bytesWritten = ret.bytesWritten
       fileManager.closeSync({ fd: fd } as CloseSyncOptions)
       data.lastResult = 'success'

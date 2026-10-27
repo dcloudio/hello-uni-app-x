@@ -67,7 +67,7 @@
     data.rootPath = getFsmRootPath(data.rootKey)
   }
 
-  function targetPath(path ?: string) : string {
+  function targetPath(path : string) : string {
     return `${data.rootPath}${path ?? data.filePath}`
   }
 
@@ -82,7 +82,7 @@
     data.lastFailError = new UniError(res.errSubject, res.errCode, res.errMsg)
   }
 
-  function exists(path ?: string) : void {
+  function exists(path : string) : void {
     try {
       uni.getFileSystemManager().accessSync(targetPath(path))
       data.existsRet = true
@@ -92,6 +92,19 @@
   }
 
   // 准备演示数据：固定 30 字节内容文件 + 打开 r 描述符
+  function openFd() : void {
+    // 自愈：默认演示文件不存在时重建，保证任意时刻重复点击都能成功
+    if (data.filePath == 'fsm-fstat-demo/1.txt') {
+      ensureFsmDirSync(`${data.rootPath}fsm-fstat-demo`)
+      ensureFsmFileSync(`${data.rootPath}fsm-fstat-demo/1.txt`, '我爱北京天安门，天安门前太阳升')
+    }
+    try {
+      data.fd = uni.getFileSystemManager().openSync({ filePath: targetPath(data.filePath), flag: 'r' } as OpenFileSyncOptions)
+    } catch (e) {
+      data.fd = ''
+    }
+  }
+
   function prepare() : void {
     const demoDir = `${data.rootPath}fsm-fstat-demo`
     ensureFsmDirSync(demoDir)
@@ -106,18 +119,6 @@
     data.done = true
   }
 
-  function openFd() : void {
-    // 自愈：默认演示文件不存在时重建，保证任意时刻重复点击都能成功
-    if (data.filePath == 'fsm-fstat-demo/1.txt') {
-      ensureFsmDirSync(`${data.rootPath}fsm-fstat-demo`)
-      ensureFsmFileSync(`${data.rootPath}fsm-fstat-demo/1.txt`, '我爱北京天安门，天安门前太阳升')
-    }
-    try {
-      data.fd = uni.getFileSystemManager().openSync({ filePath: targetPath(), flag: 'r' } as OpenFileSyncOptions)
-    } catch (e) {
-      data.fd = ''
-    }
-  }
 
   function fstat() : void {
     resetResult()

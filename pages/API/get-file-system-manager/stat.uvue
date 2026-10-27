@@ -88,7 +88,7 @@
     data.recursive = e.detail.value
   }
 
-  function targetPath(path ?: string) : string {
+  function targetPath(path : string) : string {
     return `${data.rootPath}${path ?? data.statPath}`
   }
 
@@ -103,7 +103,7 @@
     data.lastFailError = new UniError(res.errSubject, res.errCode, res.errMsg)
   }
 
-  function exists(path ?: string) : void {
+  function exists(path : string) : void {
     try {
       uni.getFileSystemManager().accessSync(targetPath(path))
       data.existsRet = true
@@ -173,7 +173,7 @@
     }
     const fileManager = uni.getFileSystemManager()
     const options : StatOptions = {
-      path: targetPath(),
+      path: targetPath(data.statPath),
       recursive: data.recursive,
       success: (res : StatSuccessResult) => {
         data.statsList = buildStatList(res.stats)
@@ -197,7 +197,7 @@
       ensureFsmFileSync(`${data.rootPath}fsm-stat-demo/1.txt`, '锄禾日当午，汗滴禾下土，谁知盘中餐，粒粒皆辛苦')
     }
     try {
-      const res = uni.getFileSystemManager().statSync(targetPath(), data.recursive)
+      const res = uni.getFileSystemManager().statSync(targetPath(data.statPath), data.recursive)
       data.statsList = buildStatList(res)
       data.lastResult = 'success'
     } catch (e) {
