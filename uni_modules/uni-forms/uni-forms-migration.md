@@ -86,7 +86,7 @@ X 版现状：
 - 字段值读取和写入。
 - 表单级规则与字段级规则合并。
 - label 布局。
-- 写了 `labelWidth` 时，长 label 在这个宽度内换行。左侧布局默认不写宽度，标签按文字本身排列。顶部布局是多根节点，标签占满整行。
+- 写了 `labelWidth` 时，长 label 在这个宽度内换行。左侧布局默认不写宽度，标签按文字本身排列。顶部布局是一个根节点，标签占满整行，写在表单项上的 class 和 style 包住下面的控件。
 - 错误信息展示。
 - 当前字段的校验状态。
 - 字段注册和注销。
@@ -123,7 +123,7 @@ fieldContext.validateState
 | `value` | 旧版兼容入口，保留并标记废弃 |
 | `rules` | DB Schema 风格规则 |
 | `schema` | 已实现，接收表单级 Standard Schema；Valibot 由应用侧自行引入 |
-| `errShowType` | 保留 `undertext`、`toast`、`modal` |
+| `errShowType` | 保留 `undertext`、`toast`、`modal`。默认改为 `toast`，只有 toast 给出错项加红框 |
 | `validateTrigger` | 支持 `bind`、`blur`、`submit` |
 | `labelPosition` | 支持 `left`、`top` |
 | `labelWidth` | 支持 `String`、`Number` |
@@ -154,7 +154,7 @@ fieldContext.validateState
 - 使用 callback 时，`validate` 返回值保持旧版行为，不再额外返回 Promise。
 - 错误对象至少兼容旧版的 `key`、`errorMessage` 字段。
 - `submit` 继续触发旧的 `submit` 事件。
-- `errShowType` 为 `toast` 或 `modal` 时沿用旧版的首个错误提示行为；`undertext` 才在表单项下方显示错误文本。
+- `errShowType` 为 `toast` 或 `modal` 时只弹出第一个错误，字段下面不写文字。只有 `toast` 会给出错的表单项加红框。`undertext` 在表单项下方显示错误文本，不加红框。
 
 ### 5.3 `uni-forms-item` Props
 
@@ -331,6 +331,7 @@ X 版样式原则：组件根节点直接接受调用处的 `class/style`，内�
 | 必填标记 | `required-class` |
 | 左侧布局的控件列 | `content-class`。顶部布局没有这层节点 |
 | 错误文本 | `error-message-class` |
+| toast 红框 | `error-class`。只在红框出现时挂上 |
 
 `label-wrap-class` 和 `error-wrap-class` 已去掉。对应节点被合并后，没有单独的容器可以挂这两个类。
 
