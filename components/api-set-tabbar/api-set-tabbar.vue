@@ -1,5 +1,5 @@
 <template>
-  <view class="uni-padding-wrap">
+  <view class="uni-padding-wrap p-0-15">
     <view class="container">
       <page-head :title="title"></page-head>
       <button class="button" @click="setTabBarBadge">{{ !hasSetTabBarBadge ? '设置tab徽标' : '移除tab徽标' }}</button>
