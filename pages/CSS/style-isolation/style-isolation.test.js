@@ -21,6 +21,33 @@ describe('style-isolation', () => {
   });
 
 
+  it('externalClasses 与内部类名字符串拼接后可更新样式', async () => {
+    const container = await page.$('#external-class-concat-case')
+    const box = await container.$('.box')
+    expect(box).not.toBeNull()
+    const color = (hex, rgb) => [hex, rgb]
+    const localBackground = color('#d9d1ff', 'rgb(217, 209, 255)')
+    const localBorder = color('#9e4ef7', 'rgb(158, 78, 247)')
+    const externalBackground = color('#123456', 'rgb(18, 52, 86)')
+    const externalBorder = color('#654321', 'rgb(101, 67, 33)')
+    const cases = [
+      ['concat-background', externalBackground, localBorder],
+      ['concat-background concat-border', externalBackground, externalBorder],
+      ['concat-border', localBackground, externalBorder],
+      ['', localBackground, localBorder],
+    ]
+    try {
+      for (const [externalBoxClass, background, border] of cases) {
+        await page.setData({ data: { externalBoxClass } })
+        await page.waitFor(100)
+        expect(background).toContain((await box.style('background-color')).toLowerCase())
+        expect(border).toContain((await box.style('border-top-color')).toLowerCase())
+      }
+    } finally {
+      await page.setData({ data: { externalBoxClass: 'external-custom-box' } })
+    }
+  })
+
   it('自定义组件hover-class透传', async () => {
     const childHoverEl = await page.$('.view-class')
     // 设置较长的 hover-stay-time，确保在 waitFor(1000) 时 hover 状态仍然激活
