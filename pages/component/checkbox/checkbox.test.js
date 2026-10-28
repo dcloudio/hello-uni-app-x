@@ -130,10 +130,24 @@ describe('Checkbox.uvue', () => {
     })
   }
 
-  if (isVapor && !isMP) {
+  if (isVapor && (isHarmony || isIOS || isAndroid)) {
+    it('checkbox-active-class: select and deselect', async () => {
+      const checkbox = await page.$('#checkbox-vapor')
+      expect(await page.data('data.customCheckboxValues')).toEqual([])
+      await checkbox.tap()
+      await page.waitFor(100)
+      expect(await page.data('data.customCheckboxValues')).toEqual(['custom'])
+      expect(await checkbox.attribute('checkbox-active-class')).toContain('custom-checkbox-active')
+      await checkbox.tap()
+      await page.waitFor(100)
+      expect(await page.data('data.customCheckboxValues')).toEqual([])
+      expect(await checkbox.attribute('checkbox-class')).toContain('custom-checkbox')
+    })
+
     it('externalClasses', async () => {
       const checkbox = await page.$('#checkbox-vapor')
       expect(await checkbox.attribute('checkbox-class')).toContain('custom-checkbox')
+      expect(await checkbox.attribute('checkbox-active-class')).toContain('custom-checkbox-active')
     })
   }
 })
