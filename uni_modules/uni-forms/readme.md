@@ -1,22 +1,26 @@
 # uni-forms 表单
 
-适用于 uni-app x 的表单组件，用于收集数据并按规则校验。包含：
+uni-forms组件，是 uni-app x 的增强表单组件。相比内置的 form 组件，它解决了如下问题：
+
+1. uni-forms内置了表单校验功能。
+2. uni-forms使用vue的`v-model`机制，方便收集、校验，也方便接入任意三方组件。
+ 内置 form 组件使用的是平台form规范，很多小程序平台不提供三方组件接入到内置form表单中管理的功能，如果你开发了自定义的表单组件，只能通过 uni-forms 来跨平台接入表单中。
+
+本插件包含2个组件：
 
 - `uni-forms`：表单容器，负责数据和整表校验
-- `uni-forms-item`：表单项，负责标签、布局和错误状态
-
-输入框、选择器使用控件自己的 `v-model`。
+- `uni-forms-item`：表单项的包裹容器。通过 `label` 设置标签文字，通过默认插槽放置表单控件（如 `input`、`uni-data-checkbox`），并显示校验错误状态。
 
 ## 基本用法
 
-```base
+```vue
 <template>
- <uni-forms ref="formRef" v-model="formData" :rules="rules" label-width="80">
+ <uni-forms ref="formRef" v-model="formData" :rules="rules">
   <uni-forms-item name="name" label="姓名" required>
-   <uni-easyinput v-model="formData.name" placeholder="请输入姓名" />
+   <input v-model="formData.name" placeholder="请输入姓名" />
   </uni-forms-item>
   <uni-forms-item name="email" label="邮箱" required>
-   <uni-easyinput v-model="formData.email" placeholder="请输入邮箱" />
+   <input v-model="formData.email" placeholder="请输入邮箱" />
   </uni-forms-item>
   <button @click="submit">提交</button>
  </uni-forms>
@@ -55,7 +59,7 @@
 </script>
 ```
 
-`required` 只显示必填标记。字段是否必填由 `rules` 决定。
+`required` 只显示必填标记红色的`*`。字段是否必填由 `rules` 决定。
 
 ## 表单数据
 
@@ -70,23 +74,21 @@
 
 ## 标签
 
-`label-position` 默认 `left`，标签在左、控件在右。设为 `top` 时，标签在控件上方，此时不使用 `label-width`。
+`label-position` 默认 `left`，即单行横排布局：标签在左，表单控件在右。设为 `top` 时为上下竖排布局：标签在上，表单控件在下。
 
-`label-width` 设置左侧标签列宽度，使各行控件对齐。数字单位为 px，也可以写百分比。不设置时按文字宽度排列。写在 `uni-forms-item` 上时只影响该项。
+`description` 显示在标签下方，可选，是标签的附加描述。
 
-`label-align` 设置标签在该宽度内的对齐方式：`left`、`center`、`right`。
-
-`description` 显示在标签下方。`show-arrow` 为 `true` 时，左侧布局的行尾显示向右箭头。`border` 为 `true` 时，表单项下方显示分隔线。
+`show-arrow` 为 `true` 时，单行横排布局的行尾显示向右箭头。
 
 以上属性写在 `uni-forms` 上作用于全部表单项，写在 `uni-forms-item` 上只覆盖该项。
 
-```base
+```vue
 <uni-forms v-model="formData" label-width="80" border>
  <uni-forms-item name="name" label="姓名" required>
-  <uni-easyinput v-model="formData.name" placeholder="请输入姓名" />
+  <input v-model="formData.name" placeholder="请输入姓名" />
  </uni-forms-item>
  <uni-forms-item name="company" label="公司名称" label-width="120" description="选填">
-  <uni-easyinput v-model="formData.company" placeholder="请输入公司名称" />
+  <input v-model="formData.company" placeholder="请输入公司名称" />
  </uni-forms-item>
  <uni-forms-item name="city" label="城市" show-arrow>
   <text>北京</text>
@@ -96,32 +98,26 @@
 
 标签也可以用插槽替换。使用 `label` 插槽后，不再渲染 `label` 和必填标记。
 
-```base
+```vue
 <uni-forms-item name="name" required>
  <template #label>
   <text>联系人</text>
  </template>
- <uni-easyinput v-model="formData.name" />
+ <input v-model="formData.name" />
 </uni-forms-item>
 ```
 
-## 校验
+## 表单校验
 
-`validate-trigger` 设置校验时机，默认 `submit`。
+`rules` 的键与 `uni-forms-item` 的 `name` 一致。每个字段一组规则，数组中的每一项只配置一种校验。
 
-| 值 | 时机 |
-| --- | --- |
-| bind | 值变化时 |
-| blur | 失焦时 |
-| submit | 调用 `validate`、`validateField` 时 |
+规则写在 `uni-forms` 上时作用于整张表。写在 `uni-forms-item` 上时，覆盖表单中同名字段的规则列表，表单规则组里的 `label` 仍然保留。`setRules` 在运行时按字段合并，同名字段以新规则为准；传入 `null` 恢复为属性上的 `rules`。表单项的 `setRules` 只替换当前项，传入 `null` 恢复为该项属性上的 `rules`。
 
-可写在表单、表单项或单条规则上。优先级为：单条规则 > 表单项 > 表单。
+也可通过 `schema` 接入校验库，见「Schema」。
 
-### 规则
+### 校验规则
 
-`rules` 的键与 `name` 相同。一个规则对象只配置一种校验，多种校验写成数组。
-
-```base
+```ts
 const rules = {
  name: {
   label: '姓名',
@@ -138,13 +134,13 @@ const rules = {
 
 规则也可以写在表单项上，此时覆盖表单 `rules` 中的同名字段：
 
-```base
+```vue
 <uni-forms-item
  name="age"
  label="年龄"
  :rules="[{ required: true, errorMessage: '请输入年龄' }, { format: 'int', errorMessage: '请输入整数' }]"
 >
- <uni-easyinput v-model="formData.age" />
+ <input v-model="formData.age" />
 </uni-forms-item>
 ```
 
@@ -174,7 +170,7 @@ const rules = {
 
 `validateFunction` 的参数依次为规则、当前值、表单数据、回调。通过时返回 `true` 或调用 `callback()`；失败时返回错误文字、返回 `false`，或调用 `callback('错误原因')`。支持异步函数。
 
-```base
+```ts
 const rules = {
  confirmPassword: {
   label: '确认密码',
@@ -193,9 +189,23 @@ const rules = {
 
 带函数的规则在微信小程序中需在页面就绪后通过 `setRules` 设置。
 
+### 校验时机
+
+`validate-trigger` 设置校验时机，默认 `submit`。
+
+| 值 | 时机 |
+| --- | --- |
+| submit | 调用 `validate`、`validateField` 时 |
+| bind | 表单数据变化时 |
+| blur | 失焦时 |
+
+可写在表单、表单项或单条规则上。优先级为：单条规则 > 表单项 > 表单。
+
+`bind` 随 `v-model` 的数据变化触发。`blur` 需要控件在失焦时调用表单项的 `onFieldBlur`。使用 `input` 时，在 `@blur` 中调用，见「自定义组件」。
+
 ### 校验方法
 
-```base
+```js
 formRef.value.validate()
 formRef.value.validateField('email')
 formRef.value.validateField(['name', 'email'])
@@ -207,33 +217,33 @@ formRef.value.resetFields()
 
 未放在表单项中、但需要随结果返回的字段，传给 `validate` 的第一个参数：
 
-```base
+```js
 formRef.value.validate(['id'])
 ```
 
-`resetFields` 恢复为表单创建时的值，并清除错误。`setRules` 按字段合并规则，同名字段以新规则为准；传入 `null` 恢复为 `rules` 属性。
+`resetFields` 恢复为表单创建时的值，并清除错误。
 
-## 错误提示
+### 错误提示
 
 `err-show-type` 设置校验失败后的提示方式。
 
 | 值 | 说明 |
 | --- | --- |
-| toast | 默认。弹出第一条错误，并为出错项显示错误态 |
-| modal | 弹窗显示第一条错误 |
-| undertext | 在控件下方显示错误文字 |
+| toast | 默认。弹出第一条错误，并为失败项显示错误边框。控件下方不显示错误文字 |
+| modal | 弹窗显示第一条错误。不显示错误边框，控件下方不显示错误文字 |
+| undertext | 在控件下方显示错误文字。不弹出提示，不显示错误边框 |
 
-多项失败时，`toast` 和 `modal` 只提示第一条；`toast` 会给所有出错项加上错误态。
+多项失败时，`toast` 和 `modal` 只提示第一条。`toast` 会给所有失败项显示错误边框。
 
 `error-message` 可指定该项显示的错误文字。传入 `false` 时不显示错误文字。
 
-`toast` 下的错误态通过 `error-class` 覆盖，见「自定义样式」。
+`toast` 下的错误边框通过 `error-class` 调整，见「自定义样式」。
 
 ## Schema
 
 `schema` 为实验性属性，后续可能改名，用法也会继续完善。除 `rules` 外，可通过它接入 Valibot、Zod 等校验库。字段名与 `uni-forms-item` 的 `name` 一致。
 
-```base
+```vue
 <script setup lang="ts">
  import * as v from 'valibot'
 
@@ -246,7 +256,7 @@ formRef.value.validate(['id'])
 <template>
  <uni-forms v-model="formData" :schema="schema">
   <uni-forms-item name="name" label="姓名" required>
-   <uni-easyinput v-model="formData.name" />
+   <input v-model="formData.name" />
   </uni-forms-item>
  </uni-forms>
 </template>
@@ -258,7 +268,7 @@ formRef.value.validate(['id'])
 
 支持 `v-model` 的控件放入 `uni-forms-item` 即可参与校验。需要在值变化或失焦时触发校验，可在组件内调用表单项方法：
 
-```base
+```ts
 const formItem = inject<any>('uniFormItem', null)
 
 function onInput(value : string) {
@@ -272,26 +282,26 @@ function onBlur(value : string) {
 
 ## 自定义样式
 
-`uni-forms`、`uni-forms-item` 的 `class` 和 `style` 作用在组件根节点上。表单项内部区域通过下列属性覆盖：
+`uni-forms`、`uni-forms-item` 的 `class` 和 `style` 作用在组件根节点上。下表是 external class，写在 `uni-forms-item` 上，由组件挂到内部节点：
 
-| 属性 | 作用 |
+| external class | 作用 |
 | --- | --- |
-| label-class | 标签 |
-| description-class | 说明 |
-| required-class | 必填标记 |
-| content-class | 左侧布局下的控件区域 |
+| label-class | 标签文字 |
+| description-class | 标签辅助说明 |
+| required-class | 红色必填标记 |
+| content-class | 单行横排布局下的控件区域。上下竖排布局不使用 |
 | error-message-class | 控件下方的错误文字 |
-| error-class | `toast` 错误态 |
+| error-class | `toast` 下校验失败时，表单项的错误边框 |
 
-```base
-<uni-forms class="form-card" v-model="formData" label-width="80">
+```vue
+<uni-forms class="form-card" v-model="formData">
  <uni-forms-item name="name" label="姓名" label-class="name-label" error-class="name-error">
-  <uni-easyinput v-model="formData.name" />
+  <input v-model="formData.name" />
  </uni-forms-item>
 </uni-forms>
 ```
 
-```base
+```css
 .form-card {
  padding: 12px;
  background-color: #ffffff;
@@ -317,8 +327,8 @@ function onBlur(value : string) {
 | schema | Object | - | 实验性。接入校验库 schema，后续可能改名或调整 |
 | validate-trigger | String | submit | 校验时机：`bind`、`blur`、`submit` |
 | err-show-type | String | toast | 错误提示：`toast`、`modal`、`undertext` |
-| label-position | String | left | 标签位置：`left`、`top` |
-| label-width | String / Number | - | 左侧标签宽度 |
+| label-position | String | left | 标签位置：`left` 单行横排布局，`top` 上下竖排布局 |
+| label-width | String / Number | - | 单行横排布局的标签宽度 |
 | label-align | String | left | 标签对齐：`left`、`center`、`right` |
 | border | Boolean | false | 是否显示分隔线 |
 
@@ -352,18 +362,12 @@ function onBlur(value : string) {
 | label | String | - | 标签文字 |
 | required | Boolean | false | 是否显示必填标记 |
 | description | String | - | 标签下方的说明 |
-| show-arrow | Boolean | false | 左侧布局时是否显示向右箭头 |
-| label-width | String / Number | 跟随表单 | 当前项标签宽度 |
+| show-arrow | Boolean | false | 单行横排布局时是否显示向右箭头 |
+| label-width | String / Number | 跟随表单 | 当前项在单行横排布局下的标签宽度 |
 | label-align | String | 跟随表单 | 当前项标签对齐 |
-| label-position | String | 跟随表单 | 当前项标签位置 |
+| label-position | String | 跟随表单 | 当前项标签位置：`left` 单行横排布局，`top` 上下竖排布局 |
 | validate-trigger | String | 跟随表单 | 当前项校验时机 |
 | error-message | String / Boolean | - | 指定错误文字。`false` 时不显示 |
-| label-class | String | - | 标签样式类 |
-| description-class | String | - | 说明样式类 |
-| required-class | String | - | 必填标记样式类 |
-| content-class | String | - | 控件区域样式类 |
-| error-message-class | String | - | 错误文字样式类 |
-| error-class | String | - | 错误态样式类 |
 
 ### 方法
 

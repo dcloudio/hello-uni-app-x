@@ -1,11 +1,11 @@
 <template>
-    <view class="preview-page">
+    <view class="pl-8 pr-8">
       <!-- #ifndef MP-ALIPAY -->
       <view>
-        <text class="text-desc">图片指示器样式</text>
-        <radio-group class="uni-row-wrap cell-ct option-panel" @change="onIndicatorChanged">
-          <view class="indicator-it" v-for="(item, index) in indicator" :key="item.value">
-            <view class="uni-row-align-center option-item">
+        <text class="mt-16 ml-8 mb-16 fw-bold color-text-333">图片指示器样式</text>
+        <radio-group class="flex-dir-row flex-wrap-wrap d-flex bg-list-fff" @change="onIndicatorChanged">
+          <view class="m-8" v-for="(item, index) in indicator" :key="item.value">
+            <view class="d-flex flex-dir-row items-center">
               <radio :disabled="isWeb" :checked="index == 0" :value="item.value" />
               <text>{{ item.name }}</text>
             </view>
@@ -13,15 +13,15 @@
         </radio-group>
       </view>
       <view>
-        <checkbox-group @change="onCheckboxChange" style="margin-top: 16px; margin-left: 8px">
-          <view class="uni-row-align-center option-item" style="margin-right: 15px"><checkbox :disabled="isWeb" :checked="isLoop" /><text>循环播放</text></view>
+        <checkbox-group @change="onCheckboxChange" class="mt-16 ml-8">
+          <view class="d-flex flex-dir-row items-center" style="margin-right: 15px"><checkbox :disabled="isWeb" :checked="isLoop" /><text>循环播放</text></view>
         </checkbox-group>
       </view>
       <view>
-        <text class="text-desc">长按行为</text>
-        <radio-group class="uni-row-wrap cell-ct option-panel long-press-panel" @change="onLongPressCheckboxChange">
-          <view class="indicator-it" v-for="(item, index) in longPressAction" :key="item.value">
-            <view class="uni-row-align-center option-item">
+        <text class="mt-16 ml-8 mb-16 fw-bold color-text-333">长按行为</text>
+        <radio-group class="flex-dir-row flex-wrap-wrap d-flex bg-list-fff mb-16" @change="onLongPressCheckboxChange">
+          <view class="m-8" v-for="(item, index) in longPressAction" :key="item.value">
+            <view class="d-flex flex-dir-row items-center">
               <radio :disabled="isWeb" :checked="index == 1" :value="item.value" />
               <text>{{ item.name }}</text>
             </view>
@@ -29,25 +29,25 @@
         </radio-group>
       </view>
       <!-- #endif -->
-      <view class="image-panel">
-        <text class="text-desc">点击图片开始预览</text>
-        <view class="uni-row-wrap cell-ct" style="margin: 8px;">
-          <view class="cell cell-choose-image" v-for="(image, index) in imageList" :key="index">
+      <view class="bg-list-fff">
+        <text class="mt-16 ml-8 mb-16 fw-bold color-text-333">点击图片开始预览</text>
+        <view class="flex-dir-row flex-wrap-wrap d-flex m-8">
+          <view class="w-100 h-100 cell border-width-1 border-style-solid cell-choose-image" v-for="(image, index) in imageList" :key="index">
             <text style="width: 100px; height: 100px;background-color: lightgray; color: red; text-align: center; line-height: 100px;font-size: 14px;" v-if="image.error"
               @click="previewImage(index)">图片路径非法</text>
-            <image class="preview-image" mode="aspectFit" :src="image.src"
+            <image class="bg-list-fff w-100 h-100" mode="aspectFit" :src="image.src"
               v-if="!image.error" @click="previewImage(index)"
               @error="onImageLoadError(index,$event as ImageErrorEvent)">
             </image>
           </view>
-          <image class="cell cell-choose-image" src="/static/plus.png" @click="chooseImage">
+          <image class="w-100 h-100 cell border-width-1 border-style-solid cell-choose-image" src="/static/plus.png" @click="chooseImage">
           </image>
         </view>
       </view>
-      <view class="notice-panel">
-        <text class="notice-title">注意事项:</text>
-        <text class="notice-text">1、indicator属性仅App平台支持。</text>
-        <text class="notice-text">2、Web平台不支持loop属性。</text>
+      <view class="m-8">
+        <text class="color-text-333 fs-18 mb-4">注意事项:</text>
+        <text class="fs-17 ml-4 notice-text">1、indicator属性仅App平台支持。</text>
+        <text class="fs-17 ml-4 notice-text">2、Web平台不支持loop属性。</text>
       </view>
     </view>
 </template>
@@ -199,68 +199,16 @@
 </script>
 
 <style>
-  .preview-page {
-    padding-left: 8px;
-    padding-right: 8px;
-  }
-
-  .text-desc {
-    margin-top: 16px;
-    margin-left: 8px;
-    margin-bottom: 16px;
-    font-weight: bold;
-    color: var(--text-color, #333333);
-  }
-
-  .cell-ct {
-    display: flex;
-  }
-
-  .option-panel,
-  .image-panel,
-  .preview-image {
-    background-color: var(--list-background-color, #ffffff);
-  }
-
-  .long-press-panel {
-    margin-bottom: 16px;
-  }
-
-  .preview-image {
-    width: 100px;
-    height: 100px;
-  }
-
-  .notice-panel {
-    margin: 8px;
-  }
-
-  .notice-title {
-    color: var(--text-color, #333333);
-    font-size: 18px;
-    margin-bottom: 4px;
-  }
-
   .notice-text {
-    font-size: 17px;
-    margin-left: 4px;
     color: var(--active-color, #808080);
   }
 
   .cell {
     margin-left: 3px;
     margin-right: 3px;
-    width: 100px;
-    height: 100px;
   }
 
   .cell-choose-image {
-    border-width: 1px;
-    border-style: solid;
     border-color: var(--border-color, lightgray);
-  }
-
-  .indicator-it {
-    margin: 8px;
   }
 </style>
