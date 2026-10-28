@@ -25,23 +25,23 @@ describe('style-isolation', () => {
     const container = await page.$('#external-class-concat-case')
     const box = await container.$('.box')
     expect(box).not.toBeNull()
-    const color = (hex, rgb) => [hex, rgb]
-    const localBackground = color('#d9d1ff', 'rgb(217, 209, 255)')
-    const localBorder = color('#9e4ef7', 'rgb(158, 78, 247)')
-    const externalBackground = color('#123456', 'rgb(18, 52, 86)')
-    const externalBorder = color('#654321', 'rgb(101, 67, 33)')
+    // 鸿蒙未设置的样式可能返回空串，更新后则返回默认数值。
+    const styleNumber = async (property, defaultValue) => {
+      const value = await box.style(property)
+      return value === '' ? defaultValue : parseFloat(value)
+    }
     const cases = [
-      ['concat-background', externalBackground, localBorder],
-      ['concat-background concat-border', externalBackground, externalBorder],
-      ['concat-border', localBackground, externalBorder],
-      ['', localBackground, localBorder],
+      ['concat-opacity', 0.5, 0],
+      ['concat-opacity concat-radius', 0.5, 12],
+      ['concat-radius', 1, 12],
+      ['', 1, 0],
     ]
     try {
-      for (const [externalBoxClass, background, border] of cases) {
+      for (const [externalBoxClass, opacity, radius] of cases) {
         await page.setData({ data: { externalBoxClass } })
         await page.waitFor(100)
-        expect(background).toContain((await box.style('background-color')).toLowerCase())
-        expect(border).toContain((await box.style('border-top-color')).toLowerCase())
+        expect(await styleNumber('opacity', 1)).toBe(opacity)
+        expect(await styleNumber('border-top-left-radius', 0)).toBe(radius)
       }
     } finally {
       await page.setData({ data: { externalBoxClass: 'external-custom-box' } })
