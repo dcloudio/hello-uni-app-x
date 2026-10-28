@@ -54,6 +54,15 @@ describe('FileSystemManager.writeFile', () => {
     expect(await readData(page, 'writeRet')).toEqual('hello jack.hello marry.')
   })
 
+  // 转义符与空白字符 round-trip：含 \n、\t、\r\n、反斜杠、引号、全角/不间断空格、Emoji、中英文混排
+  it('round-trips escape and whitespace characters', async () => {
+    const content = '测试writeFile API的写入功能。\n\t制表符行\n回车换行：\r\n下一行\n反斜杠：\\ 双引号：" 单引号：\'\n空格：[  ] 全角：[　] 不间断：[\u00A0] Emoji：[🚀] 混合：中文English123!@#'
+    await setPageData(page, { filePath: `${DEMO_ROOT}/escape.txt`, content, encoding: 'utf-8' })
+    await callMethodAndWait(page, 'writeFile')
+    expect(await readData(page, 'lastResult')).toEqual('success')
+    expect(await readData(page, 'writeRet')).toEqual(content)
+  })
+
   it('writes and reads synchronously', async () => {
     await setPageData(page, { filePath: `${DEMO_ROOT}/sync.txt`, content: '我爱北京天安门，天安门前太阳升', encoding: 'utf-8' })
     await callMethodAndWait(page, 'writeFileSync')

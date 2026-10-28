@@ -47,6 +47,16 @@ describe('FileSystemManager.appendFile', () => {
     expect(await readData(page, 'readRet')).toEqual(`${BASE_CONTENT}再说一遍`)
   })
 
+  // 转义符与空白字符追加：含 \n、\t、反斜杠、引号、全角空格、Emoji、中英文混排
+  it('appends escape and whitespace characters', async () => {
+    await callMethodAndWait(page, 'prepare')
+    const extra = '测试appendFile API的写入功能。\n\t制表符行\n反斜杠：\\ 双引号：" 单引号：\'\n空格：[  ] 全角：[　] Emoji：[🚀] 混合：中文English123!@#'
+    await setPageData(page, { filePath: `${DEMO_ROOT}/1.txt`, content: extra })
+    await callMethodAndWait(page, 'appendFile')
+    expect(await readData(page, 'lastResult')).toEqual('success')
+    expect(await readData(page, 'readRet')).toEqual(`${BASE_CONTENT}${extra}`)
+  })
+
   it('appends an ArrayBuffer asynchronously', async () => {
     await callMethodAndWait(page, 'prepare')
     await setPageData(page, { filePath: `${DEMO_ROOT}/1.txt` })

@@ -1,9 +1,9 @@
-const platformInfo = process.env.uniTestPlatformInfo.toLocaleLowerCase()
+const platformInfo = (process.env.uniTestPlatformInfo || '').toLocaleLowerCase()
 const isIOS = platformInfo.startsWith('ios')
 const isAndroid = platformInfo.startsWith('android')
 const isHarmony = platformInfo.startsWith('harmony')
 const isAppWebView = process.env.UNI_AUTOMATOR_APP_WEBVIEW == 'true'
-const isApp = isAndroid || isIOS || isHarmony && !isAppWebView
+const isApp = (isAndroid || isIOS || isHarmony) && !isAppWebView
 
 const PAGE_PATH = '/pages/API/get-file-system-manager/testStatic'
 

@@ -47,6 +47,16 @@ describe('FileSystemManager.write', () => {
     expect(await readData(page, 'readRet')).toEqual('我是6789')
   })
 
+  // 转义符与空白字符 round-trip：含 \n、\t、\r\n、反斜杠、引号、全角/不间断空格、Emoji、中英文混排
+  it('round-trips escape and whitespace characters', async () => {
+    await callMethodAndWait(page, 'prepare')
+    const content = '测试write API的写入功能。\n\t制表符行\n回车换行：\r\n下一行\n反斜杠：\\ 双引号：" 单引号：\'\n空格：[  ] 全角：[　] 不间断：[\u00A0] Emoji：[🚀] 混合：中文English123!@#'
+    await setPageData(page, { writeData: content, positionText: '0' })
+    await callMethodAndWait(page, 'write')
+    expect(await readData(page, 'lastResult')).toEqual('success')
+    expect(await readData(page, 'readRet')).toEqual(content)
+  })
+
   it('reports an invalid descriptor', async () => {
     await callMethodAndWait(page, 'demoFail')
     expect(await readData(page, 'lastResult')).toEqual('fail')
