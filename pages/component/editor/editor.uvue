@@ -25,7 +25,7 @@
         <editor
           v-if="data.showEditor"
           id="editor-props-demo"
-          class="h-150 min-h-0 u-p-10 color-text-333 bg-list-fff preview-editor"
+          :class="data.customStyle ? 'h-150 min-h-0 u-p-10 bg-list-fff preview-editor preview-editor-custom' : 'h-150 min-h-0 u-p-10 bg-list-fff preview-editor'"
           :read-only="data.readOnly"
           :placeholder="data.appliedPlaceholder"
           :show-img-size="data.appliedShowImgSize"
@@ -77,6 +77,7 @@
         </view>
       </view>
       <boolean-data :value="data.readOnly" title="read-only：设置编辑器为只读，可动态修改" @change="onReadOnlyChange"></boolean-data>
+      <boolean-data :value="data.customStyle" title="CSS 样式：关闭时使用主题默认颜色，开启时覆盖 color 和 caret-color" @change="onCustomStyleChange"></boolean-data>
       <!-- #ifndef MP -->
       <enum-data :items="data.typeItems" title="type：null | none，控制聚焦时是否弹出键盘" @change="onTypeChange"></enum-data>
       <!-- #endif -->
@@ -141,6 +142,7 @@ import { ItemType } from '@/components/enum-data/enum-data-types'
 type EditorPropsPageData = {
   showEditor: boolean
   readOnly: boolean
+  customStyle: boolean
   editorType: string | null
   draftPlaceholder: string
   appliedPlaceholder: string
@@ -182,6 +184,7 @@ const showLogs = false
 const initialData: EditorPropsPageData = {
   showEditor: true,
   readOnly: false,
+  customStyle: false,
   editorType: null,
   draftPlaceholder: '请输入内容，placeholder 仅初始化生效',
   appliedPlaceholder: '请输入内容，placeholder 仅初始化生效',
@@ -239,6 +242,11 @@ function syncTypeItems() {
 function onReadOnlyChange(checked: boolean) {
   data.readOnly = checked
   appendLog('prop', `read-only => ${checked}`)
+}
+
+function onCustomStyleChange(checked: boolean) {
+  data.customStyle = checked
+  appendLog('style', `CSS 样式覆盖 => ${checked}`)
 }
 
 function onTypeChange(value: number) {
@@ -468,6 +476,7 @@ defineExpose({
   data,
   getTypeLabel,
   onReadOnlyChange,
+  onCustomStyleChange,
   onTypeChange,
   onPlaceholderChange,
   onDraftShowImgSizeChange,
@@ -512,7 +521,8 @@ defineExpose({
   border-color: var(--border-color, rgba(0, 0, 0, 0.08));
 }
 
-.preview-editor {
+.preview-editor-custom {
+  color: #e64340;
   caret-color: #42b983;
 }
 </style>
