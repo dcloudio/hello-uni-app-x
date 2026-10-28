@@ -1,29 +1,29 @@
 <template>
-  <list-view :id="id" class="flex-1 list" :bounces="false" :scroll-y="true" :custom-nested-scroll="true"
+  <list-view :id="id" class="list" :bounces="false" :scroll-y="true" :custom-nested-scroll="true"
     @scrolltolower="loadData(null)" associative-container="nested-scroll-view">
-    <list-item class="flex-dir-row u-p-10 bg-list-fff list-item" v-for="(item, _) in dataList" :key="item.plugin_id" type="10">
-      <view class="pos-relative">
-        <image class="w-80 h-80" :src="item.plugin_img_link"></image>
+    <list-item class="list-item" v-for="(item, _) in dataList" :key="item.plugin_id" type="10">
+      <view class="list-item-icon">
+        <image class="list-item-icon-image" :src="item.plugin_img_link"></image>
       </view>
-      <view class="flex-1 list-item-fill">
-        <view class="flex-dir-row">
-          <text class="color-text-333 title">{{item.plugin_name}}</text>
+      <view class="list-item-fill">
+        <view class="flex-row">
+          <text class="title">{{item.plugin_name}}</text>
         </view>
         <view>
-          <text class="fs-13 color-text-666 opacity-0_75 lh-19">{{item.plugin_intro}}</text>
+          <text class="description-text">{{item.plugin_intro}}</text>
         </view>
         <uni-rate :value="item.score / 10" :full="true" :readonly="true"></uni-rate>
-        <view class="flex-dir-row u-mt-5">
-          <text class="fs-12 radius-20 mr-5 p-2-5 tag-item" v-for="(item2, index2) in item.tags" :key="index2">{{item2}}</text>
+        <view class="tag-list">
+          <text class="tag-item" v-for="(item2, index2) in item.tags" :key="index2">{{item2}}</text>
         </view>
-        <view class="flex-dir-row u-mt-10">
-          <text class="fs-12 update-date-text">更新日期</text>
-          <text class="fs-12 ml-5 update-date-value">{{item.update_date}}</text>
-          <text class="fs-12 author">{{item.author_name}}</text>
+        <view class="flex-row update-date">
+          <text class="update-date-text">更新日期</text>
+          <text class="update-date-value">{{item.update_date}}</text>
+          <text class="author">{{item.author_name}}</text>
         </view>
       </view>
     </list-item type="20">
-    <list-item class="p-30 items-center loading">
+    <list-item class="loading">
       <!-- <uni-loading :loading="loading" color="#999" :text="loadingText"></uni-loading> -->
       <loading v-if="loadingRef" style="color: #999"></loading>
       <text v-if="isEnded" style="color: #999">到底了</text>
@@ -246,26 +246,79 @@ defineExpose({
 </script>
 
 <style>
+  .list {
+    flex: 1;
+  }
+
+  .list-item {
+    flex-direction: row;
+    padding: 10px;
+    background-color: var(--list-background-color, #ffffff);
+  }
+
+  .list-item-icon {
+    position: relative;
+  }
+
+  .list-item-icon-image {
+    width: 80px;
+    height: 80px;
+  }
+
   .list-item-fill {
+    flex: 1;
     margin-left: 15px;
   }
 
+  .title {
+    color: var(--text-color, #333333);
+  }
+
+  .description-text {
+    font-size: 13px;
+    color: var(--text-color, #666666);
+    opacity: 0.75;
+    line-height: 19px;
+  }
+
+  .tag-list {
+    flex-direction: row;
+    margin-top: 5px;
+  }
+
   .tag-item {
+    font-size: 12px;
     background-color: #EFF9F0;
     color: #639069;
+    border-radius: 20px;
+    margin-right: 5px;
+    padding: 2px 5px;
+  }
+
+  .update-date {
+    margin-top: 10px;
   }
 
   .update-date-text {
+    font-size: 12px;
     color: #888888;
   }
 
   .update-date-value {
+    font-size: 12px;
     color: #777777;
+    margin-left: 5px;
   }
 
   .author {
+    font-size: 12px;
     color: #008000;
     margin-left: auto;
+  }
+
+  .loading {
+    padding: 30px;
+    align-items: center;
   }
 
   @media (prefers-color-scheme: dark) {
@@ -282,5 +335,9 @@ defineExpose({
     .author {
       color: #72d572;
     }
+  }
+
+  .flex-row {
+    flex-direction: row;
   }
 </style>
