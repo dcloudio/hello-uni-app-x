@@ -39,7 +39,7 @@ describe('FileSystemManager.stat', () => {
     const stats = await readData(page, 'statsList')
     expect(stats.length).toEqual(1)
     expect(stats[0].path).toEqual('')
-    if (!isIOS) expect(stats[0].size).toEqual(69)
+    if (!isIOS) expect(stats[0].size).toEqual(197)
   })
 
   it('recursively stats files including a bundled asset copy', async () => {
@@ -54,7 +54,7 @@ describe('FileSystemManager.stat', () => {
     expect(pathsInResult).toContain('/1.txt')
     expect(pathsInResult).toContain('/m/asset.ico')
     if (!isIOS) {
-      expect(stats.find(item => item.path === '/1.txt').size).toEqual(3)
+      expect(stats.find(item => item.path === '/1.txt').size).toEqual(' + L.stat.bytes + ')
       expect(stats.find(item => item.path === '/m/asset.ico').size).toEqual(4286)
     }
   })

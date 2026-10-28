@@ -35,7 +35,7 @@ describe('FileSystemManager.copyFile', () => {
     await setPageData(page, { srcPath: `${DEMO_ROOT}/1.txt`, destPath: `${DEMO_ROOT}/2.txt` })
     await callMethodAndWait(page, 'copyFile')
     expect(await readData(page, 'lastResult')).toEqual('success')
-    expect(await readData(page, 'readRet')).toEqual('copy demo')
+    expect(await readData(page, 'readRet')).toEqual('测试copyFile API的写入功能。\n\t制表符缩进行\n回车换行：\r\n下一行\n反斜杠 \\ 双引号 " 单引号 \'\n空格[  ]全角空格[　]不间断空格[ ]\n混合内容：中文English123!@#')
   })
 
   it('copies a file synchronously', async () => {

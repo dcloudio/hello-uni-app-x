@@ -19,7 +19,7 @@
         </view>
         <view class="param-row">
           <text class="param-label">写入内容</text>
-          <textarea class="param-textarea" v-model="data.content" :maxlength="-1" placeholder="要写入的文本" />
+<strong></strong>          <textarea class="param-textarea" v-model="data.content" :maxlength="-1" :placeholder="getContentPlaceholder()" />
         </view>
         <view class="param-row">
           <text class="param-label">编码</text>
@@ -29,11 +29,15 @@
             <view class="radio-item"><radio value="ascii" :checked="data.encoding == 'ascii'" /><text>ascii</text></view>
           </radio-group>
         </view>
+        <view class="param-row">
+          <text class="param-label"></text>
+          <text class="param-tip">base64：输入内容会先经 base64 解码再写入文件，需输入合法 base64 字符串（如 aGVsbG8= → hello），直接输入明文中文读回将显示乱码；ascii：非 ASCII 字符将转换为单字节写入，读回内容可能与输入不一致</text>
+        </view>
       </view>
       <view class="action-group">
         <button class="action-btn" type="primary" @tap="writeFile" id="btn-write-file">writeFile 写入</button>
         <button class="action-btn" type="primary" @tap="writeFileSync" id="btn-write-file-sync">writeFileSync 写入</button>
-        <button class="action-btn" type="warn" @tap="demoFail" id="btn-write-file-fail">演示失败（父目录不存在）</button>
+        <button class="action-btn" type="warn" @tap="demoFail" id="btn-write-file-fail">演示失败（不支持的编码）</button>
         <button class="action-btn" type="primary" @tap="writeFileBuffer" id="btn-write-file-buffer">写入 ArrayBuffer</button>
         <button class="action-btn" type="primary" @tap="writeFileBufferSync" id="btn-write-file-buffer-sync">同步写入 ArrayBuffer</button>
       </view>
@@ -53,6 +57,12 @@
 <script setup lang="ts">
   import { getFsmRootPath, ensureFsmDirSync, removeFsmPathSync, removeFsmDirSync, createFsmMockError } from './fsm-utils'
 
+  // 各编码的默认示例内容：切换编码时若内容仍是任一示例，则自动切换，便于快速体验
+  const DEMO_CONTENT_UTF8 : string = '测试writeFile API的写入功能。\n\t制表符缩进行\n回车换行：\r\n下一行\n反斜杠 \\ 双引号 " 单引号 \'\n空格[  ]全角空格[　]不间断空格[ ]\n混合内容：中文English123!@#'
+  // "测试writeFile" 的 base64 编码，base64 模式写入后会先解码为该中文再存储
+  const DEMO_CONTENT_BASE64 : string = '5rWL6K+Vd3JpdGVGaWxl'
+  // 纯 ASCII 示例，ascii 模式写入与读回一致
+  const DEMO_CONTENT_ASCII : string = 'hello writeFile 123!@#'
   type DataType = {
     rootKey : string
     rootPath : string
@@ -71,7 +81,7 @@
     rootKey: 'usr',
     rootPath: getFsmRootPath('usr'),
     filePath: 'fsm-write-file-demo/1.txt',
-    content: '测试writeFile API的写入功能。\n\t制表符缩进行\n回车换行：\r\n下一行\n反斜杠 \\ 双引号 " 单引号 \'\n空格[  ]全角空格[　]不间断空格[ ]\n混合内容：中文English123!@#',
+    content: DEMO_CONTENT_UTF8,
     encoding: 'utf-8',
     writeRet: '',
     bufferValue: 0,
@@ -88,6 +98,27 @@
 
   function onEncodingChange(e : UniRadioGroupChangeEvent) {
     data.encoding = e.detail.value
+    // 内容仍为任一编码的默认示例时，自动切换为所选编码的示例，便于一目了然地快速体验；用户自定义内容不覆盖
+    if (data.content == DEMO_CONTENT_UTF8 || data.content == DEMO_CONTENT_BASE64 || data.content == DEMO_CONTENT_ASCII) {
+      if (data.encoding == 'base64') {
+        data.content = DEMO_CONTENT_BASE64
+      } else if (data.encoding == 'ascii') {
+        data.content = DEMO_CONTENT_ASCII
+      } else {
+        data.content = DEMO_CONTENT_UTF8
+      }
+    }
+  }
+
+  // 按所选编码给出输入提示
+  function getContentPlaceholder() : string {
+    if (data.encoding == 'base64') {
+      return '请输入合法 base64 字符串，如 5rWL6K+Vd3JpdGVGaWxl（解码后为：测试writeFile）'
+    }
+    if (data.encoding == 'ascii') {
+      return '请输入纯 ASCII 字符（数字/英文/半角符号），非 ASCII 字符将转换为单字节写入'
+    }
+    return '要写入的文本（utf-8 直接输入明文）'
   }
 
   function targetPath(path : string) : string {

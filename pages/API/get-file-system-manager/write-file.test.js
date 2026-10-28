@@ -34,10 +34,10 @@ describe('FileSystemManager.writeFile', () => {
   })
 
   it('writes and reads a UTF-8 file', async () => {
-    await setPageData(page, { filePath: `${DEMO_ROOT}/utf8.txt`, content: '锄禾日当午，汗滴禾下土', encoding: 'utf-8' })
+    await setPageData(page, { filePath: `${DEMO_ROOT}/utf8.txt`, content: '测试writeFile API的写入功能。', encoding: 'utf-8' })
     await callMethodAndWait(page, 'writeFile')
     expect(await readData(page, 'lastResult')).toEqual('success')
-    expect(await readData(page, 'writeRet')).toEqual('锄禾日当午，汗滴禾下土')
+    expect(await readData(page, 'writeRet')).toEqual('测试writeFile API的写入功能。')
   })
 
   it('decodes base64 while writing', async () => {
@@ -64,14 +64,14 @@ describe('FileSystemManager.writeFile', () => {
   })
 
   it('writes and reads synchronously', async () => {
-    await setPageData(page, { filePath: `${DEMO_ROOT}/sync.txt`, content: '我爱北京天安门，天安门前太阳升', encoding: 'utf-8' })
+    await setPageData(page, { filePath: `${DEMO_ROOT}/sync.txt`, content: '测试writeFile API的写入功能。', encoding: 'utf-8' })
     await callMethodAndWait(page, 'writeFileSync')
     expect(await readData(page, 'lastResult')).toEqual('success')
-    expect(await readData(page, 'writeRet')).toEqual('我爱北京天安门，天安门前太阳升')
+    expect(await readData(page, 'writeRet')).toEqual('测试writeFile API的写入功能。')
   })
 
-  // 注：写入不存在父目录的行为存在平台差异（部分平台自动创建父目录），不做统一断言，
-  // 可通过页面"演示失败（父目录不存在）"按钮观察实际行为
+  // 注：页面"演示失败（不支持的编码）"按钮传入 gbk 编码，预期 errCode 1200002，由 demoFail 覆盖；
+  // 写入不存在父目录的行为存在平台差异（部分平台自动创建父目录），不做统一断言
 
   it('writes and reads an ArrayBuffer file asynchronously', async () => {
     await setPageData(page, { filePath: `${DEMO_ROOT}/buffer.txt` })

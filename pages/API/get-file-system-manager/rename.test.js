@@ -34,7 +34,7 @@ describe('FileSystemManager.rename', () => {
     await setPageData(page, { oldPath: `${DEMO_ROOT}/1.txt`, newPath: `${DEMO_ROOT}/2.txt` })
     await callMethodAndWait(page, 'rename')
     expect(await readData(page, 'lastResult')).toEqual('success')
-    expect(await readData(page, 'readRet')).toEqual('rename demo')
+    expect(await readData(page, 'readRet')).toEqual('测试rename API的写入功能。\n\t制表符缩进行\n回车换行：\r\n下一行\n反斜杠 \\ 双引号 " 单引号 \'\n空格[  ]全角空格[　]不间断空格[ ]\n混合内容：中文English123!@#')
   })
 
   it('renames a file synchronously', async () => {
@@ -42,7 +42,7 @@ describe('FileSystemManager.rename', () => {
     await setPageData(page, { oldPath: `${DEMO_ROOT}/1.txt`, newPath: `${DEMO_ROOT}/3.txt` })
     await callMethodAndWait(page, 'renameSync')
     expect(await readData(page, 'lastResult')).toEqual('success')
-    expect(await readData(page, 'readRet')).toEqual('rename demo')
+    expect(await readData(page, 'readRet')).toEqual('测试rename API的写入功能。\n\t制表符缩进行\n回车换行：\r\n下一行\n反斜杠 \\ 双引号 " 单引号 \'\n空格[  ]全角空格[　]不间断空格[ ]\n混合内容：中文English123!@#')
   })
 
   it('rejects renaming into a missing directory', async () => {

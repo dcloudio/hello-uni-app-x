@@ -67,7 +67,7 @@ describe('FileSystemManager.saveFile', () => {
   it('reads a file after saveFile succeeds', async () => {
     await callMethodAndWait(page, 'saveFileAndRead')
     expect(await readData(page, 'lastResult')).toEqual('success')
-    expect(await readData(page, 'saveReadRet')).toEqual('ok：saved file')
+    expect(await readData(page, 'saveReadRet')).toEqual('ok：测试saveFile API的写入功能。')
   })
 
   it('saves synchronously and returns the saved path', async () => {

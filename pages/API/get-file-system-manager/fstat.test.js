@@ -10,8 +10,8 @@ const {
 
 const PAGE_PATH = pagePath('fstat')
 
-// '我爱北京天安门，天安门前太阳升' 15 个汉字 × 3 字节 = 45 字节
-const BASE_SIZE = 45
+// 专用文本（含 \n、\t、\r\n、反斜杠、引号、全角/不间断空格等符号）的 UTF-8 字节数
+const BASE_SIZE = 198
 
 describe('FileSystemManager.fstat', () => {
   if (isUnsupported) {

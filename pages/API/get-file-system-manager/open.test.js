@@ -44,6 +44,17 @@ describe('FileSystemManager.open', () => {
     expect(await readData(page, 'fd')).not.toEqual('')
   })
 
+  it('opens the file with every supported flag', async () => {
+    // 页面提供 r/r+/w/w+/a/a+ 六种 flag 单选，逐一验证打开成功
+    const flags = ['r', 'r+', 'w', 'w+', 'a', 'a+']
+    for (const flag of flags) {
+      await setPageData(page, { filePath: `${DEMO_ROOT}/1.txt`, flag })
+      await callMethodAndWait(page, 'openSync')
+      expect(await readData(page, 'lastResult')).toEqual('success')
+      expect(await readData(page, 'fd')).not.toEqual('')
+    }
+  })
+
   it('writes at the a+ flag boundary', async () => {
     await callMethodAndWait(page, 'prepare')
     await callMethodAndWait(page, 'flagWriteDemo')

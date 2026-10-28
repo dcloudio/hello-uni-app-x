@@ -37,13 +37,13 @@ describe('FileSystemManager.readFile', () => {
     await setPageData(page, { rootPath: initialRoot, filePath: `${DEMO_ROOT}/1.txt`, encoding: 'utf-8' })
     await callMethodAndWait(page, 'readFile')
     expect(await readData(page, 'lastResult')).toEqual('success')
-    expect(await readData(page, 'readRet')).toEqual('我爱北京天安门，天安门前太阳升')
+    expect(await readData(page, 'readRet')).toEqual('测试readFile API的写入功能。\n\t制表符缩进行\n回车换行：\r\n下一行\n反斜杠 \\ 双引号 " 单引号 \'\n空格[  ]全角空格[　]不间断空格[ ]\n混合内容：中文English123!@#')
   })
 
   it('reads UTF-8 content as base64', async () => {
     await setPageData(page, { rootPath: initialRoot, filePath: `${DEMO_ROOT}/1.txt`, encoding: 'base64' })
     await callMethodAndWait(page, 'readFile')
-    expect(await readData(page, 'readRet')).toEqual('5oiR54ix5YyX5Lqs5aSp5a6J6Zeo77yM5aSp5a6J6Zeo5YmN5aSq6Ziz5Y2H')
+    expect(await readData(page, 'readRet')).toEqual('5rWL6K+VcmVhZEZpbGUgQVBJ55qE5YaZ5YWl5Yqf6IO944CCCgnliLbooajnrKbnvKnov5vooYwK5Zue6L2m5o2i6KGM77yaDQrkuIvkuIDooYwK5Y+N5pac5p2gIFwg5Y+M5byV5Y+3ICIg5Y2V5byV5Y+3ICcK56m65qC8WyAgXeWFqOinkuepuuagvFvjgIBd5LiN6Ze05pat56m65qC8W8KgXQrmt7flkIjlhoXlrrnvvJrkuK3mlodFbmdsaXNoMTIzIUAj')
   })
 
   it('round-trips a bundled binary resource through base64', async () => {

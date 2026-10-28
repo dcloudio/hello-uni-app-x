@@ -10,7 +10,7 @@
       </view>
       <view class="result-group">
         <text class="result-title">执行结果</text>
-        <text class="result-line">{{ quickRet == '' ? '等待执行' : quickRet }}</text>
+        <text class="result-line">{{ data.quickRet == '' ? '等待执行' : data.quickRet }}</text>
       </view>
 
       <text class="section-title">目录操作</text>
@@ -57,7 +57,7 @@
 <script setup lang="ts">
   import { getFsmRootPath } from './fsm-utils'
 
-  const quickRet = ref('')
+  const data = reactive({ quickRet: '' } as { quickRet : string })
 
   // 快速体验：创建目录 → 写入 → 读取 → 删除文件 → 删除目录的完整同步流程
   function runQuickDemo() : void {
@@ -74,21 +74,21 @@
       }
       fileManager.mkdirSync(dir, true)
       steps.push('mkdirSync 成功')
-      fileManager.writeFileSync(file, 'hello uni-app x', 'utf-8')
+      fileManager.writeFileSync(file, '测试getFileSystemManager API的写入功能。', 'utf-8')
       steps.push('writeFileSync 成功')
       const content = fileManager.readFileSync(file, 'utf-8')
       steps.push(`readFileSync 成功：${content}`)
       fileManager.unlinkSync(file)
       fileManager.rmdirSync(dir, true)
       steps.push('unlinkSync/rmdirSync 成功')
-      quickRet.value = steps.join(' → ')
+      data.quickRet = steps.join(' → ')
     } catch (e) {
-      quickRet.value = `执行失败：${e}`
+      data.quickRet = `执行失败：${e}`
     }
   }
 
   defineExpose({
-    quickRet,
+    data,
     runQuickDemo
   })
 </script>

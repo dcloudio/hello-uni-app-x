@@ -21,6 +21,10 @@
           <text class="param-label">追加内容</text>
           <textarea class="param-textarea" v-model="data.content" :maxlength="-1" placeholder="要追加的文本" />
         </view>
+        <view class="param-row">
+          <text class="param-label"></text>
+          <text class="param-tip">内容追加到文件末尾（编码固定 utf-8），追加成功后自动读回全文；ArrayBuffer 追加演示使用描述符写入</text>
+        </view>
       </view>
       <view class="action-group">
         <button class="action-btn" type="primary" @tap="appendFile" id="btn-append-file">appendFile 追加</button>
@@ -61,7 +65,7 @@
     rootKey: 'usr',
     rootPath: getFsmRootPath('usr'),
     filePath: 'fsm-append-file-demo/1.txt',
-    content: '测试appendFile API的写入功能。\n\t制表符缩进行\n反斜杠 \\ 双引号 " 单引号 \'\n空格[  ]全角空格[　]\n混合内容：中文English123!@#',
+    content: '测试appendFile API的写入功能。\n\t制表符缩进行\n回车换行：\r\n下一行\n反斜杠 \\ 双引号 " 单引号 \'\n空格[  ]全角空格[　]不间断空格[ ]\n混合内容：中文English123!@#',
     readRet: '',
     bufferValue: 0,
     existsRet: false,
@@ -109,7 +113,7 @@
   function prepare() : void {
     const demoDir = `${data.rootPath}fsm-append-file-demo`
     ensureFsmDirSync(demoDir)
-    ensureFsmFileSync(`${demoDir}/1.txt`, '我爱北京天安门，天安门前太阳升')
+    ensureFsmFileSync(`${demoDir}/1.txt`, '测试appendFile API的写入功能。')
     data.done = true
   }
 
@@ -132,7 +136,7 @@
     // 自愈：默认演示文件重复追加时从基础内容开始，保证演示结果一致
     if (data.filePath == 'fsm-append-file-demo/1.txt') {
       ensureFsmDirSync(`${data.rootPath}fsm-append-file-demo`)
-      ensureFsmFileSync(`${data.rootPath}fsm-append-file-demo/1.txt`, '我爱北京天安门，天安门前太阳升')
+      ensureFsmFileSync(`${data.rootPath}fsm-append-file-demo/1.txt`, '测试appendFile API的写入功能。')
     }
     const fileManager = uni.getFileSystemManager()
     const options : AppendFileOptions = {
@@ -158,7 +162,7 @@
     // 自愈：默认演示文件重复追加时从基础内容开始，保证演示结果一致
     if (data.filePath == 'fsm-append-file-demo/1.txt') {
       ensureFsmDirSync(`${data.rootPath}fsm-append-file-demo`)
-      ensureFsmFileSync(`${data.rootPath}fsm-append-file-demo/1.txt`, '我爱北京天安门，天安门前太阳升')
+      ensureFsmFileSync(`${data.rootPath}fsm-append-file-demo/1.txt`, '测试appendFile API的写入功能。')
     }
     try {
       uni.getFileSystemManager().appendFileSync(targetPath(data.filePath), data.content, 'utf-8')
@@ -288,6 +292,11 @@ function appendFileBuffer() : void {
     width: 72px;
     font-size: 14px;
     color: #333333;
+  }
+  .param-tip {
+    flex: 1;
+    font-size: 12px;
+    color: #999999;
   }
   .param-input {
     flex: 1;

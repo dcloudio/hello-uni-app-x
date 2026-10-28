@@ -25,6 +25,10 @@
             </view>
           </radio-group>
         </view>
+        <view class="param-row">
+          <text class="param-label"></text>
+          <text class="param-tip">{{ getFlagTip() }}</text>
+        </view>
       </view>
       <view class="action-group">
         <button class="action-btn" type="primary" @tap="open" id="btn-open">open 打开文件</button>
@@ -84,6 +88,26 @@
 
   function onFlagChange(e : UniRadioGroupChangeEvent) {
     data.flag = e.detail.value
+  }
+
+  // 按当前选中 flag 展示打开方式语义
+  function getFlagTip() : string {
+    if (data.flag == 'r') {
+      return 'r：只读打开，文件必须已存在'
+    }
+    if (data.flag == 'r+') {
+      return 'r+：读写打开，文件必须已存在，写入从头覆盖'
+    }
+    if (data.flag == 'w') {
+      return 'w：只写打开，文件清空（不存在则创建）'
+    }
+    if (data.flag == 'w+') {
+      return 'w+：读写打开，文件清空（不存在则创建）'
+    }
+    if (data.flag == 'a') {
+      return 'a：只写追加，写入始终追加到文件尾'
+    }
+    return 'a+：读写追加，写入追加到文件尾（指定 position 存在边界行为，可点击下方按钮演示）'
   }
 
   function targetPath(path : string) : string {
@@ -284,6 +308,11 @@
     width: 72px;
     font-size: 14px;
     color: #333333;
+  }
+  .param-tip {
+    flex: 1;
+    font-size: 12px;
+    color: #999999;
   }
   .param-input {
     flex: 1;

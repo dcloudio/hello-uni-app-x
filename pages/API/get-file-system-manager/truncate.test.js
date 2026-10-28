@@ -13,7 +13,7 @@ const {
 const PAGE_PATH = pagePath('truncate')
 
 const DEMO_ROOT = 'fsm-truncate-demo'
-const BASE_CONTENT = '我爱北京天安门，天安门前太阳升'
+const BASE_CONTENT = '测试truncate API的写入功能。\n\t制表符缩进行\n回车换行：\r\n下一行\n反斜杠 \\ 双引号 " 单引号 \'\n空格[  ]全角空格[　]不间断空格[ ]\n混合内容：中文English123!@#'
 
 describe('FileSystemManager.truncate', () => {
   if (isUnsupported) {
@@ -37,7 +37,7 @@ describe('FileSystemManager.truncate', () => {
     await setPageData(page, { filePath: `${DEMO_ROOT}/1.txt`, lengthText: '6' })
     await callMethodAndWait(page, 'truncate')
     expect(await readData(page, 'lastResult')).toEqual('success')
-    expect(await readData(page, 'readRet')).toEqual('我爱')
+    expect(await readData(page, 'readRet')).toEqual('测试')
     if (!isIOS) expect(await readData(page, 'fileSize')).toEqual(6)
   })
 
@@ -46,7 +46,7 @@ describe('FileSystemManager.truncate', () => {
     await setPageData(page, { filePath: `${DEMO_ROOT}/1.txt` })
     await callMethodAndWait(page, 'truncateSync')
     expect(await readData(page, 'lastResult')).toEqual('success')
-    expect(await readData(page, 'readRet')).toEqual('我')
+    expect(await readData(page, 'readRet')).toEqual('测')
     if (!isIOS) expect(await readData(page, 'fileSize')).toEqual(3)
   })
 

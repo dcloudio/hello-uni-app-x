@@ -21,6 +21,10 @@
           <text class="param-label">截断长度</text>
           <input class="param-input" v-model="data.lengthText" type="number" placeholder="保留的字节数" />
         </view>
+        <view class="param-row">
+          <text class="param-label"></text>
+          <text class="param-tip">长度为保留的字节数；本页演示固定异步截断到 6 字节、同步截断到 4 字节，输入框随演示联动展示</text>
+        </view>
       </view>
       <view class="action-group">
         <button class="action-btn" type="primary" @tap="ftruncate" id="btn-ftruncate">ftruncate 截断（6 字节）</button>
@@ -100,7 +104,7 @@
   // 每次截断演示前重置文件内容并重新打开描述符（r+），保证可重复演示
   function openForWrite() : boolean {
     const fileManager = uni.getFileSystemManager()
-    ensureFsmFileSync(targetPath(data.filePath), 'wsyzxxnws')
+    ensureFsmFileSync(targetPath(data.filePath), '测试ftruncate API的写入功能。\n\t制表符缩进行\n回车换行：\r\n下一行\n反斜杠 \\ 双引号 " 单引号 \'\n空格[  ]全角空格[　]不间断空格[ ]\n混合内容：中文English123!@#')
     try {
       if (data.fd != '') {
         try {
@@ -245,6 +249,11 @@
     width: 72px;
     font-size: 14px;
     color: #333333;
+  }
+  .param-tip {
+    flex: 1;
+    font-size: 12px;
+    color: #999999;
   }
   .param-input {
     flex: 1;
