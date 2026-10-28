@@ -1,39 +1,39 @@
 <template>
-  <view class="rich-text-msg-root">
+  <view class="flex-dir-row flex-wrap-wrap items-flex-start max-w-540rpx min-w-0 overflow-hidden">
     <template v-for="(node, i) in nodes" :key="i">
       <!-- 纯文本节点 type: 'text'；鸿蒙不支持组合选择器，用 inlineClassName 单类 -->
-      <text v-if="isTextNode(node)" :class="'rich-text-inline' + (inlineClassName.length > 0 ? ' ' + inlineClassName : '')">{{ getText(node) }}</text>
+      <text v-if="isTextNode(node)" :class="'max-w-540rpx flex-shrink-1 rich-text-inline' + (inlineClassName.length > 0 ? ' ' + inlineClassName : '')">{{ getText(node) }}</text>
       <!-- 换行 -->
-      <view v-else-if="isBr(node)" class="rich-text-br"></view>
+      <view v-else-if="isBr(node)" class="w-full h-6"></view>
       <!-- 无序列表 ul：每项前加 • -->
-      <view v-else-if="isUl(node)" :style="getNodeStyle(node)" class="rich-text-ul">
-        <view v-for="(li, liIdx) in getChildren(node)" :key="liIdx" class="rich-text-li">
-          <text class="rich-text-li-marker">• </text>
+      <view v-else-if="isUl(node)" :style="getNodeStyle(node)" class="flex-dir-column w-full pl-8">
+        <view v-for="(li, liIdx) in getChildren(node)" :key="liIdx" class="flex-dir-row flex-wrap-wrap mb-2">
+          <text class="fs-13 lh-20 mr-4 rich-text-li-marker">• </text>
           <rich-text-msg :nodes="getChildren(li)" :inline-class-name="inlineClassName" />
         </view>
       </view>
       <!-- 有序列表 ol：每项前加 1. 2. 3. ... -->
-      <view v-else-if="isOl(node)" :style="getNodeStyle(node)" class="rich-text-ol">
-        <view v-for="(li, liIdx) in getChildren(node)" :key="liIdx" class="rich-text-li">
-          <text class="rich-text-li-marker">{{ liIdx + 1 }}. </text>
+      <view v-else-if="isOl(node)" :style="getNodeStyle(node)" class="flex-dir-column w-full pl-8">
+        <view v-for="(li, liIdx) in getChildren(node)" :key="liIdx" class="flex-dir-row flex-wrap-wrap mb-2">
+          <text class="fs-13 lh-20 mr-4 rich-text-li-marker">{{ liIdx + 1 }}. </text>
           <rich-text-msg :nodes="getChildren(li)" :inline-class-name="inlineClassName" />
         </view>
       </view>
       <!-- 块级标签：p, div, h1-h6, li, blockquote, pre 等；子节点用 getBlockInlineClass 单类 -->
-      <view v-else-if="isBlockTag(node)" :style="getNodeStyle(node)" class="rich-text-block" :class="getBlockTagClass(node)">
+      <view v-else-if="isBlockTag(node)" :style="getNodeStyle(node)" class="flex-dir-column w-full" :class="getBlockTagClass(node)">
         <rich-text-msg v-if="hasChildren(node)" :nodes="getChildren(node)" :inline-class-name="getBlockInlineClass(node)" />
       </view>
       <!-- 链接 a：单类 rich-text-link-inline -->
-      <view v-else-if="isLink(node)" :style="getNodeStyle(node)" class="rich-text-inline-wrap rich-text-link"
+      <view v-else-if="isLink(node)" :style="getNodeStyle(node)" class="flex-dir-row flex-wrap-wrap flex-shrink-1 max-w-540rpx min-w-0 rich-text-link"
         @click.stop="onLinkClick(node)">
         <rich-text-msg v-if="hasChildren(node)" :nodes="getChildren(node)" inline-class-name="rich-text-link-inline" />
       </view>
       <!-- 行内代码 code：单类 rich-text-code-inline -->
-      <view v-else-if="isCode(node)" :style="getNodeStyle(node)" class="rich-text-inline-wrap rich-text-code">
+      <view v-else-if="isCode(node)" :style="getNodeStyle(node)" class="flex-dir-row flex-wrap-wrap max-w-540rpx min-w-0 bg-333 p-2-6 radius-4 flex-shrink-1 ml-4">
         <rich-text-msg v-if="hasChildren(node)" :nodes="getChildren(node)" inline-class-name="rich-text-code-inline" />
       </view>
       <!-- 行内标签：span, strong, i 等；子节点用 getInlineWrapInlineClass 单类 -->
-      <view v-else :style="getNodeStyle(node)" class="rich-text-inline-wrap" :class="getInlineTagClass(node)">
+      <view v-else :style="getNodeStyle(node)" class="flex-dir-row flex-wrap-wrap flex-shrink-1 max-w-540rpx min-w-0" :class="getInlineTagClass(node)">
         <rich-text-msg v-if="hasChildren(node)" :nodes="getChildren(node)" :inline-class-name="getInlineWrapInlineClass(node)" />
       </view>
     </template>
@@ -240,27 +240,9 @@
 
 <style>
   /* 鸿蒙等端：max-width 仅支持 number|rpx；限制宽度防溢出 */
-  .rich-text-msg-root {
-    flex-direction: row;
-    flex-wrap: wrap;
-    align-items: flex-start;
-    max-width: 540rpx;
-    min-width: 0;
-    overflow: hidden;
-  }
   .rich-text-inline {
     font-size: 13px;
     color: #666;
-    max-width: 540rpx;
-    flex-shrink: 1;
-  }
-  .rich-text-br {
-    width: 100%;
-    height: 6px;
-  }
-  .rich-text-block {
-    flex-direction: column;
-    width: 100%;
   }
   .rt-h1-inline { font-size: 18px; font-weight: bold; color: #333;}
   .rt-h2-inline { font-size: 16px; font-weight: bold; color: #333; }
@@ -274,29 +256,8 @@
     margin: 4px 0;
   }
   .rt-blockquote-inline { color: #555; font-style: italic; }
-  .rich-text-ul,
-  .rich-text-ol {
-    flex-direction: column;
-    width: 100%;
-    padding-left: 8px;
-  }
-  .rich-text-li {
-    flex-direction: row;
-    flex-wrap: wrap;
-    margin-bottom: 2px;
-  }
   .rich-text-li-marker {
-    font-size: 13px;
-    line-height: 20px;
-    margin-right: 4px;
     color: #999;
-  }
-  .rich-text-inline-wrap {
-    flex-direction: row;
-    flex-wrap: wrap;
-    flex-shrink: 1;
-    max-width: 540rpx;
-    min-width: 0;
   }
   .rich-text-link-inline {
     color: #007aff;
@@ -304,15 +265,6 @@
   .rt-strong-inline { font-weight: bold; }
   .rt-italic-inline { font-style: italic; }
   /* 预留：部分端不支持时可在此补充 text-decoration */
-  .rt-underline-inline { }
-  .rt-line-through-inline { }
-  .rich-text-code {
-    background-color: #333;
-    padding: 2px 6px;
-    border-radius: 4px;
-    flex-shrink: 1;
-    margin-left: 4px;
-  }
   .rich-text-code-inline {
     color: #e0e0e0;
   }
