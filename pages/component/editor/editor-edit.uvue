@@ -217,7 +217,7 @@
 
             <view class="d-flex flex-dir-column mt-4">
               <text class="fs-11 mb-6 toolbar-color-title color-64748b">文字颜色</text>
-              <view class="items-center color-row self-center color-row-panel w-340">
+              <view class="items-center color-row d-flex flex-dir-row flex-wrap-wrap self-center color-row-panel w-340">
                 <view @tap="setTextColorAndClose('')" :class="(data.formats.color == '') ? clearColorSwatchActiveClass : clearColorSwatchClass"></view>
                 <view v-for="color in TEXT_COLOR_PRESETS" :key="color" @tap="setTextColorAndClose(color)" :class="(data.formats.color == color) ? filledColorSwatchActiveClass : filledColorSwatchClass" :style="'background-color: ' + color + ';'"></view>
               </view>
@@ -225,7 +225,7 @@
 
             <view class="d-flex flex-dir-column mt-4">
               <text class="fs-11 mb-6 toolbar-color-title color-64748b">背景颜色</text>
-              <view class="items-center color-row self-center color-row-panel w-340">
+              <view class="items-center color-row d-flex flex-dir-row flex-wrap-wrap self-center color-row-panel w-340">
                 <view @tap="setBackgroundColorAndClose('')" :class="(data.formats.backgroundColor == '') ? clearColorSwatchActiveClass : clearColorSwatchClass"></view>
                 <view v-for="color in BACKGROUND_COLOR_PRESETS" :key="color" @tap="setBackgroundColorAndClose(color)" :class="(data.formats.backgroundColor == color) ? filledColorSwatchActiveClass : filledColorSwatchClass" :style="'background-color: ' + color + ';'"></view>
               </view>
@@ -302,7 +302,7 @@
                 <view class="w-14 h-14 border-width-1 radius-2 mr-10 transform-rotate-45deg desktop-color-sheet-icon"></view>
                 <text class="fs-12 lh-18 desktop-color-sheet-label-text color-374151">默认颜色</text>
               </view>
-              <view class="items-center color-row self-center color-row-panel w-340">
+              <view class="items-center color-row d-flex flex-dir-row flex-wrap-wrap self-center color-row-panel w-340">
                 <view @tap="setTextColorAndClose('')" :class="(data.formats.color == '') ? clearColorSwatchActiveClass : clearColorSwatchClass"></view>
                 <view v-for="color in TEXT_COLOR_PRESETS" :key="color" @tap="setTextColorAndClose(color)" :class="(data.formats.color == color) ? filledColorSwatchActiveClass : filledColorSwatchClass" :style="'background-color: ' + color + ';'"></view>
               </view>
@@ -315,7 +315,7 @@
                 <view class="w-14 h-14 border-width-1 radius-2 mr-10 transform-rotate-45deg desktop-color-sheet-icon"></view>
                 <text class="fs-12 lh-18 desktop-color-sheet-label-text color-374151">默认背景</text>
               </view>
-              <view class="items-center color-row self-center color-row-panel w-340">
+              <view class="items-center color-row d-flex flex-dir-row flex-wrap-wrap self-center color-row-panel w-340">
                 <view @tap="setBackgroundColorAndClose('')" :class="(data.formats.backgroundColor == '') ? clearColorSwatchActiveClass : clearColorSwatchClass"></view>
                 <view v-for="color in BACKGROUND_COLOR_PRESETS" :key="color" @tap="setBackgroundColorAndClose(color)" :class="(data.formats.backgroundColor == color) ? filledColorSwatchActiveClass : filledColorSwatchClass" :style="'background-color: ' + color + ';'"></view>
               </view>
@@ -588,7 +588,7 @@ function assignFormats(target: Formats, source: Formats) {
 const data = reactive<DataType>({
   pageWindowHeight: 0,
   pageWindowWidth: 0,
-  toolbarChipRowClass: 'toolbar-chip-row justify-start',
+  toolbarChipRowClass: 'toolbar-chip-row d-flex flex-dir-row flex-wrap-wrap justify-start',
   toolbarChipCellClass: 'w-25pct pl-3 pr-3 mb-6',
   // #ifdef WEB
   tooltipVisible: false,
@@ -679,7 +679,7 @@ function isWebPhoneLayout() : boolean {
 
 function getPageShellClass() : string {
   if (isWideLayout()) {
-    return 'flex-1 d-flex flex-dir-column pt-16 pr-12 pb-12 pl-12 pos-relative page-shell-wide'
+    return 'flex-1 d-flex flex-dir-column pos-relative page-shell-wide pb-20'
   }
   return 'flex-1 d-flex flex-dir-column pt-16 pr-12 pb-12 pl-12 pos-relative'
 }
@@ -719,19 +719,15 @@ function getSheetWidth() : number {
 }
 
 function syncToolbarChipClasses() {
-  const panelWidth = getSheetWidth()
-  if (panelWidth <= 300) {
-    data.toolbarChipRowClass = 'toolbar-chip-row justify-start toolbar-chip-row-panel toolbar-chip-row-panel-compact'
-  } else {
-    data.toolbarChipRowClass = 'toolbar-chip-row justify-start toolbar-chip-row-panel'
-  }
+  // App 按 class 顺序覆盖边距，panel 需保留在基础行 class 之后。
+  data.toolbarChipRowClass = 'toolbar-chip-row d-flex flex-dir-row flex-wrap-wrap justify-start toolbar-chip-row-panel'
 
   if (data.activeSheet == 'title' || data.activeSheet == 'align' || data.activeSheet == 'more' || data.activeSheet == 'line-height' || data.activeSheet == 'letter-spacing' || data.activeSheet == 'font-size' || data.activeSheet == 'font-family' || data.activeSheet == 'block-indent' || data.activeSheet == 'list') {
-    data.toolbarChipCellClass = 'w-25pct pl-3 pr-3 mb-6 toolbar-chip-cell-full'
+    data.toolbarChipCellClass = 'pl-3 pr-3 mb-6 w-full'
     return
   }
   if (data.activeSheet == 'style') {
-    data.toolbarChipCellClass = 'w-25pct pl-3 pr-3 mb-6 toolbar-chip-cell-third'
+    data.toolbarChipCellClass = 'pl-3 pr-3 mb-6 toolbar-chip-cell-third'
     return
   }
   data.toolbarChipCellClass = 'w-25pct pl-3 pr-3 mb-6'
@@ -2199,7 +2195,6 @@ defineExpose({
 .page-shell-wide {
   padding-top: 24px;
   padding-right: 24px;
-  padding-bottom: 20px;
   padding-left: 24px;
 }
 
@@ -2765,8 +2760,7 @@ defineExpose({
 }
 /* #endif */
 
-.toolbar-chip-row-panel,
-.toolbar-chip-row-panel-compact {
+.toolbar-chip-row-panel {
   margin-left: 0;
   margin-right: 0;
 }
@@ -2809,19 +2803,12 @@ defineExpose({
 
 .toolbar-chip-row,
 .color-row {
-  display: flex;
-  flex-direction: row;
-  flex-wrap: wrap;
   margin-left: -4px;
   margin-right: -4px;
 }
 
 .toolbar-color-title {
   letter-spacing: 0.3px;
-}
-
-.toolbar-chip-cell-full {
-  width: 100%;
 }
 
 .toolbar-chip-cell-third {
