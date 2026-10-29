@@ -36,6 +36,8 @@ describe('FileSystemManager.ftruncate', () => {
   })
 
   it('ftruncates through the sync API', async () => {
+    // 异步用例后文件与描述符状态存在竞态，先 prepare 重置文件再执行同步截断
+    await callMethodAndWait(page, 'prepare')
     await callMethodAndWait(page, 'ftruncateSync')
     expect(await readData(page, 'lastResult')).toEqual('success')
     if (!isIOS) expect(await readData(page, 'fstatSize')).toEqual(4)
