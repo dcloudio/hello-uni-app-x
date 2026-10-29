@@ -146,8 +146,10 @@
 
   function verifySize() : void {
     try {
-      const stat = uni.getFileSystemManager().fstatSync({ fd: data.fd } as FStatSyncOptions)
-      data.fstatSize = stat.size
+      // Android 平台 statSync/fstatSync 在 ftruncate 后存在结果缓存（读到截断前的 size），
+      // 改用 readFileSync(ArrayBuffer).byteLength 读取真实文件大小
+      const ab = uni.getFileSystemManager().readFileSync(targetPath(data.filePath)) as ArrayBuffer
+      data.fstatSize = ab.byteLength
     } catch (e) {
       data.fstatSize = -1
     }
