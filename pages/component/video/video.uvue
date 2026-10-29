@@ -1,7 +1,7 @@
 <template>
   <view id="video-parent" class="flex-1" @touchstart="onVideoParentTouchStart" @touchmove="onVideoParentTouchMove"
     @touchend="onVideoParentTouchEnd">
-    <video class="video" ref="video" id="video" :header="data.header" :src="data.src" :autoplay="data.autoplay" :loop="data.loop"
+    <video class="video w-full h-200" ref="video" id="video" :header="data.header" :src="data.src" :autoplay="data.autoplay" :loop="data.loop"
       :muted="data.muted" :initial-time="data.initialTime" :duration="data.duration" :controls="data.controls" :danmu-btn="data.danmuBtn && fullscreenShowDanmuBtn"
       :enable-danmu="data.enableDanmu" :page-gesture="data.pageGesture" :direction="data.direction" :show-progress="data.showProgress"
       :show-fullscreen-btn="data.showFullscreenBtn && fullscreenShowFullscreenBtn" :show-play-btn="data.showPlayBtn && fullscreenShowPlayBtn" :show-center-play-btn="data.showCenterPlayBtn"
@@ -12,12 +12,12 @@
       @ended="onEnded" @timeupdate="onTimeUpdate" @waiting="onWaiting" @error="onError" @progress="onProgress"
       @fullscreenclick="onFullScreenClick" @controlstoggle="onControlsToggle" @fullscreenchange="onFullScreenChange">
 
-      <image v-if="data.subCompEnable && data.subCompShow" class="w-40 h-40 pos-absolute img-fast-backward"
+      <image v-if="data.subCompEnable && data.subCompShow" class="w-40 h-40 pos-absolute img-fast-backward top-50pct"
         src="../../../static/test-video/fast-backward.png" @tap.stop="fastBackward"></image>
-      <image v-if="data.subCompEnable && data.subCompShow" class="w-40 h-40 pos-absolute img-fast-forward"
+      <image v-if="data.subCompEnable && data.subCompShow" class="w-40 h-40 pos-absolute img-fast-forward top-50pct"
         src="../../../static/test-video/fast-forward.png" @tap.stop="fastForward"></image>
       <!-- #ifndef MP-ALIPAY || WEB -->
-      <input v-if="data.subCompEnable && data.subCompShow" id="input-send-danmu" class="input-send-danmu" placeholder="请输入弹幕内容"
+      <input v-if="data.subCompEnable && data.subCompShow" id="input-send-danmu" class="input-send-danmu h-40 p-8-13 pos-absolute color-fff" placeholder="请输入弹幕内容"
         placeholder-style="color: white;" confirm-type="send" @confirm="onSendDanmuConfirm"
         @keyboardheightchange="onSendDanmuKeyboardHeightChange" @blur="onSendDanmuBlur"></input>
       <!-- #endif -->
@@ -26,19 +26,19 @@
       <template #controls>
         <view v-if="data.subCompControlsShow" class="pb-10 u-h-50 flex-dir-row justify-between items-center video-fullscreen_controls">
           <view class="flex-dir-row justify-center items-center">
-            <view class="w-50 h-full justify-center items-center control-btn" @click="togglePlay">
+            <view class="w-50 h-full justify-center items-center m-0-15" @click="togglePlay">
               <text class="fs-24 color-rgba-255-255-255-0_8 text-center control-icon">{{ data.isPlaying ? ICON_PAUSH : ICON_PLAY }}</text>
             </view>
-            <view class="w-50 h-full justify-center items-center control-btn" @click="toggleDanmu">
+            <view class="w-50 h-full justify-center items-center m-0-15" @click="toggleDanmu">
               <text class="fs-24 color-rgba-255-255-255-0_8 text-center control-icon">{{ data.enableDanmu ? ICON_DANMU_ACTIVE : ICON_DANMU }}</text>
             </view>
-            <view class="w-50 h-full justify-center items-center control-btn" @click="toggleMute">
+            <view class="w-50 h-full justify-center items-center m-0-15" @click="toggleMute">
               <text class="fs-24 color-rgba-255-255-255-0_8 text-center control-icon">{{ data.muted ? ICON_VOLUME_MUTE : ICON_VOLUME }}</text>
             </view>
           </view>
 
           <view>
-            <view class="w-50 h-full justify-center items-center control-btn" @click="toggleFullscreen">
+            <view class="w-50 h-full justify-center items-center m-0-15" @click="toggleFullscreen">
               <text class="fs-24 color-rgba-255-255-255-0_8 text-center control-icon">{{ data.isFullscreen ? ICON_FULLSCREEN_CLOSE : ICON_FULLSCREEN }}</text>
             </view>
           </view>
@@ -916,40 +916,25 @@
 </script>
 
 <style>
-  .video {
-    width: 100%;
-    height: 200px;
-  }
-
   .img-fast-backward {
-    top: 50%;
     left: 12%;
     transform: translate(-50%, -50%);
   }
 
   .img-fast-forward {
-    top: 50%;
     right: 12%;
     transform: translate(50%, -50%);
   }
 
   .input-send-danmu {
-    height: 40px;
-    padding: 8px 13px;
     margin: 0 var(--status-bar-height);
     bottom: 100px;
-    position: absolute;
     background-color: rgba(0, 0, 0, 0.5);
-    color: #FFF;
   }
 
   .video-fullscreen_controls {
     padding-left: var(--uni-safe-area-inset-left);
     padding-right: var(--uni-safe-area-inset-right);
-  }
-
-  .control-btn {
-    margin: 0 15px;
   }
 
   .control-icon {
