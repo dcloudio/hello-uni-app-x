@@ -26,14 +26,12 @@
 			<!-- #endif -->
 
       <text class="color-888 fs-12 fw-bold u-mt-5 p-10-0 color-text-333 pl-10 pt-10 pr-10">播放倍率(Web/HarmonyOS 不支持)</text>
-      <radio-group class="flex-dir-row flex-wrap-wrap u-p-10" @change="playbackRateChange">
-        <view class="d-flex flex-dir-row items-center mr-3"><radio value="0.5" /><text>0.5</text></view>
-        <view class="d-flex flex-dir-row items-center mr-3"><radio value="0.8" /><text>0.8</text></view>
-        <view class="d-flex flex-dir-row items-center mr-3"><radio value="1.0" :checked="data.playbackRateChecked" /><text>1.0</text></view>
-        <view class="d-flex flex-dir-row items-center mr-3"><radio value="1.25" /><text>1.25</text></view>
-        <view class="d-flex flex-dir-row items-center mr-3"><radio value="1.5" /><text>1.5</text></view>
-        <view class="d-flex flex-dir-row items-center"><radio value="2.0" /><text>2.0</text></view>
-      </radio-group>
+      <enum-data-checkbox
+        :items="playbackRateOptions"
+        mode="default"
+        :show-toast="false"
+        @change="playbackRateChange"
+      />
 
       <view class="p-10-0 color-text-333">
         <text class="fs-15 fw-bold color-text-333">方法示例</text>
@@ -68,6 +66,12 @@
     <view class="h-safe-area-inset-bottom-20 min-h-20"></view>
 </template>
 <script setup lang="ts">
+  const playbackRateOptions = computed(() => [
+    { value: '0.5', text: '0.5' }, { value: '0.8', text: '0.8' },
+    { value: '1.0', text: '1.0', checked: data.playbackRateChecked }, { value: '1.25', text: '1.25' },
+    { value: '1.5', text: '1.5' }, { value: '2.0', text: '2.0' }
+  ])
+
   const audioUrl = 'https://web-ext-storage.dcloud.net.cn/uni-app/ForElise.mp3'
 
   type DataType = {
@@ -279,10 +283,10 @@
     }
   }
 
-  const playbackRateChange = (e : UniRadioGroupChangeEvent) => {
+  const playbackRateChange = (value : string) => {
     // if (data._audioContext != null && data.isPlaying) {
-    console.log(parseFloat(e.detail.value))
-    data._audioContext!.playbackRate = parseFloat(e.detail.value)
+    console.log(parseFloat(value))
+    data._audioContext!.playbackRate = parseFloat(value)
     // }
   }
 

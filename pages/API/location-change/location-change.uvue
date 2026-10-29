@@ -4,24 +4,26 @@
   <scroll-view class="max-h-300">
     <text class="u-p-2 m-2 border-width-1 border-style-solid border-color-000">{{ data.log }}</text>
   </scroll-view>
-  <view class="u-ml-10 mr-10 mt-4 mb-4 uni-list pos-relative d-flex flex-dir-column border-b-1-solid-c8c7cc-dark-3a3a3c bg-transparent">
+  <view class="u-ml-10 mr-10 mt-4 mb-4 border-b-0 pos-relative d-flex flex-dir-column bg-transparent">
     <text class="mb-4"> 请选择定位服务提供商：</text>
-    <radio-group class="flex-dir-row flex-wrap-wrap" @change="providerChange">
-      <view class="pos-relative d-flex flex-dir-row justify-between items-center mr-15" v-for="(item, index) in data.providerList" :key="item.id">
-        <radio :value="item.id" :checked="index === data.currentSelectedProvider" />
-        <text>{{ item.name }}</text>
-      </view>
-    </radio-group>
+    <enum-data-checkbox
+      :model-value="data.providerList[data.currentSelectedProvider]?.id"
+      :items="providerOptions"
+      mode="default"
+      :show-toast="false"
+      @change="providerChange"
+    />
   </view>
 
-  <view class="u-ml-10 mr-10 mt-4 mb-4 uni-list pos-relative d-flex flex-dir-column border-b-1-solid-c8c7cc-dark-3a3a3c bg-transparent">
+  <view class="u-ml-10 mr-10 mt-4 mb-4 border-b-0 pos-relative d-flex flex-dir-column bg-transparent">
     <text class="mb-4"> 请选择坐标系：</text>
-    <radio-group class="flex-dir-row flex-wrap-wrap" @change="typeChange">
-      <view class="pos-relative d-flex flex-dir-row justify-between items-center mr-15" v-for="(item, index) in types" :key="item.value">
-        <radio :value="item.value" :checked="index === data.currentSelectedType" />
-        <text>{{ item.name }}</text>
-      </view>
-    </radio-group>
+    <enum-data-checkbox
+      :model-value="types[data.currentSelectedType]?.value"
+      :items="types"
+      mode="default"
+      :show-toast="false"
+      @change="typeChange"
+    />
   </view>
 
   <scroll-view class="flex-1">
@@ -42,6 +44,8 @@
 </template>
 
 <script setup lang="ts">
+  const providerOptions = computed(() => data.providerList.map((item : LocationItem) => ({ value: item.id, name: item.name })))
+
   type LocationType = 'wgs84' | 'gcj02'
   export type ItemType = { value : LocationType, name : LocationType }
   export type LocationItem = { id : string, name : string, provider ?: UniProvider }
@@ -102,24 +106,24 @@
     // #endif
   }
 
-  const providerChange = (e : UniRadioGroupChangeEvent) => {
+  const providerChange = (value : string) => {
     for (let i = 0; i < data.providerList.length; i++) {
-      if (data.providerList[i].id === e.detail.value) {
+      if (data.providerList[i].id === value) {
         data.currentSelectedProvider = i;
         break;
       }
     }
 
-    if (e.detail.value == "system") {
+    if (value == "system") {
       data.currentSelectedType = 0
-    } else if (e.detail.value == "tencent") {
+    } else if (value == "tencent") {
       data.currentSelectedType = 1
     }
   }
 
-  const typeChange = (e : UniRadioGroupChangeEvent) => {
+  const typeChange = (value : string) => {
     for (let i = 0; i < types.value.length; i++) {
-      if (types.value[i].value === e.detail.value) {
+      if (types.value[i].value === value) {
         data.currentSelectedType = i;
         break;
       }
@@ -279,9 +283,3 @@
     stopLocationUpdate
   })
 </script>
-
-<style>
-  .uni-list {
-    border-bottom: 0px;
-  }
-</style>

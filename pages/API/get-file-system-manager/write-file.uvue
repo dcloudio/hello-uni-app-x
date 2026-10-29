@@ -7,11 +7,14 @@
       <view class="p-8 border-1-solid-e0e0e0 radius-4 flex-dir-column m-4-0">
         <view class="flex-dir-row items-center m-4-0">
           <text class="w-72 fs-14 color-333">根目录</text>
-          <radio-group class="flex-dir-row flex-wrap-wrap" @change="onRootChange">
-            <view class="flex-dir-row items-center mr-10"><radio value="usr" :checked="data.rootKey == 'usr'" /><text>usr</text></view>
-            <view class="flex-dir-row items-center mr-10"><radio value="cache" :checked="data.rootKey == 'cache'" /><text>cache</text></view>
-            <view class="flex-dir-row items-center mr-10"><radio value="sandbox" :checked="data.rootKey == 'sandbox'" /><text>sandbox</text></view>
-          </radio-group>
+          <enum-data-checkbox
+            class="flex-1"
+            :model-value="data.rootKey"
+            :items="rootOptions"
+            mode="default"
+            :show-toast="false"
+            @change="onRootChange"
+          />
         </view>
         <view class="flex-dir-row items-center m-4-0">
           <text class="w-72 fs-14 color-333">文件路径</text>
@@ -23,11 +26,14 @@
         </view>
         <view class="flex-dir-row items-center m-4-0">
           <text class="w-72 fs-14 color-333">编码</text>
-          <radio-group class="flex-dir-row flex-wrap-wrap" @change="onEncodingChange">
-            <view class="flex-dir-row items-center mr-10"><radio value="utf-8" :checked="data.encoding == 'utf-8'" /><text>utf-8</text></view>
-            <view class="flex-dir-row items-center mr-10"><radio value="base64" :checked="data.encoding == 'base64'" /><text>base64</text></view>
-            <view class="flex-dir-row items-center mr-10"><radio value="ascii" :checked="data.encoding == 'ascii'" /><text>ascii</text></view>
-          </radio-group>
+          <enum-data-checkbox
+            class="flex-1"
+            :model-value="data.encoding"
+            :items="encodingOptions"
+            mode="default"
+            :show-toast="false"
+            @change="onEncodingChange"
+          />
         </view>
         <view class="flex-dir-row items-center m-4-0">
           <text class="w-72 fs-14 color-333"></text>
@@ -55,6 +61,14 @@
 </template>
 
 <script setup lang="ts">
+  import { createEnumItems } from '@/components/enum-data-checkbox/enum-data-checkbox-types'
+  const rootOptions = createEnumItems(['usr', 'cache', 'sandbox'])
+  const encodingOptions = [
+    { value: 'utf-8', text: 'utf-8' },
+    { value: 'base64', text: 'base64' },
+    { value: 'ascii', text: 'ascii' },
+  ]
+
   import { getFsmRootPath, ensureFsmDirSync, removeFsmPathSync, removeFsmDirSync, createFsmMockError } from './fsm-utils'
 
   // 各编码的默认示例内容：切换编码时若内容仍是任一示例，则自动切换，便于快速体验
@@ -91,13 +105,13 @@
     lastFailError: createFsmMockError(),
   } as DataType)
 
-  function onRootChange(e : UniRadioGroupChangeEvent) {
-    data.rootKey = e.detail.value
+  function onRootChange(value : string) {
+    data.rootKey = value
     data.rootPath = getFsmRootPath(data.rootKey)
   }
 
-  function onEncodingChange(e : UniRadioGroupChangeEvent) {
-    data.encoding = e.detail.value
+  function onEncodingChange(value : string) {
+    data.encoding = value
     // 内容仍为任一编码的默认示例时，自动切换为所选编码的示例，便于一目了然地快速体验；用户自定义内容不覆盖
     if (data.content == DEMO_CONTENT_UTF8 || data.content == DEMO_CONTENT_BASE64 || data.content == DEMO_CONTENT_ASCII) {
       if (data.encoding == 'base64') {

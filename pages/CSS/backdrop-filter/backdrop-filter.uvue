@@ -19,12 +19,14 @@
       <view class="control-section">
         <text class="control-label">背景颜色</text>
         <view class="flex-1">
-          <radio-group class="flex-dir-row justify-around" @change="updateBackgroundColor">
-            <radio class="control-radio" value="rgba(255, 255, 255, 0.3)" :checked="backgroundColor == 'rgba(255, 255, 255, 0.3)'">白色</radio>
-            <radio class="control-radio" value="rgba(255, 0, 0, 0.3)" :checked="backgroundColor == 'rgba(255, 0, 0, 0.3)'">红色</radio>
-            <radio class="control-radio" value="rgba(0, 255, 0, 0.3)" :checked="backgroundColor == 'rgba(0, 255, 0, 0.3)'">绿色</radio>
-            <radio class="control-radio" value="rgba(0, 0, 255, 0.3)" :checked="backgroundColor == 'rgba(0, 0, 255, 0.3)'">蓝色</radio>
-          </radio-group>
+          <enum-data-checkbox
+            class="flex-1"
+            :model-value="backgroundColor"
+            :items="backgroundOptions"
+            mode="default"
+            :show-toast="false"
+            @change="updateBackgroundColor"
+          />
         </view>
       </view>
 
@@ -104,6 +106,13 @@
 </template>
 
 <script setup lang="ts">
+  const backgroundOptions = [
+    { value: 'rgba(255, 255, 255, 0.3)', text: '白色' },
+    { value: 'rgba(255, 0, 0, 0.3)', text: '红色' },
+    { value: 'rgba(0, 255, 0, 0.3)', text: '绿色' },
+    { value: 'rgba(0, 0, 255, 0.3)', text: '蓝色' },
+  ]
+
   const backgroundSections = [1, 2, 3, 4, 5, 6]
   const logoIndexes = [1, 2, 3]
   const solidColors1 = ['#ff0000', '#00ff00', '#ff0000', '#00ff00', '#ff0000', '#00ff00']
@@ -139,13 +148,13 @@
     borderWidthValue.value = event.detail.value
   }
 
-  const updateBackgroundColor = (event : UniRadioGroupChangeEvent) => {
-    backgroundColor.value = event.detail.value
-    if (event.detail.value == 'rgba(255, 0, 0, 0.3)') {
+  const updateBackgroundColor = (value : string) => {
+    backgroundColor.value = value
+    if (value == 'rgba(255, 0, 0, 0.3)') {
       colorLabel.value = '红色'
-    } else if (event.detail.value == 'rgba(0, 255, 0, 0.3)') {
+    } else if (value == 'rgba(0, 255, 0, 0.3)') {
       colorLabel.value = '绿色'
-    } else if (event.detail.value == 'rgba(0, 0, 255, 0.3)') {
+    } else if (value == 'rgba(0, 0, 255, 0.3)') {
       colorLabel.value = '蓝色'
     } else {
       colorLabel.value = '白色'
@@ -237,7 +246,5 @@
   color: var(--text-color, #1a1a1a);
 }
 
-.control-radio {
-  color: var(--text-color, #1a1a1a);
-}
+
 </style>

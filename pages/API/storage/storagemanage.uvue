@@ -70,12 +70,14 @@
 				</view>
 				<view class="flex-dir-row items-center mb-9" v-if="!isEditing">
 					<text class="fs-15 mr-6 edit-label color-storage-secondary-888">类型</text>
-					<radio-group class="d-flex flex-dir-row items-center flex-wrap-wrap w-90pct" @change="onValueTypeChange">
-						<view v-for="vt in valueTypeOptions" :key="vt" class="flex-dir-row items-center mr-12 mb-6 edit-type-radio">
-							<radio :value="vt" :checked="editValueType===vt" />
-							<text>{{ vt }}</text>
-						</view>
-					</radio-group>
+					<enum-data-checkbox
+					  class="flex-1"
+					  :model-value="editValueType"
+					  :items="valueTypeItems"
+					  mode="default"
+					  :show-toast="false"
+					  @change="onValueTypeChange"
+					/>
 				</view>
 				<view class="flex-dir-row justify-flex-end mr-8 mt-16">
 					<button class="h-40 fs-16 u-mr-20 btn-cancel" type="default" @click="closeEdit">取消</button>
@@ -88,6 +90,9 @@
 </template>
 
 <script setup lang="ts">
+  import { createEnumItems } from '@/components/enum-data-checkbox/enum-data-checkbox-types'
+  const valueTypeItems = computed(() => createEnumItems(valueTypeOptions))
+
 	type StorageItem = {
 		key : string
 		value : string
@@ -352,8 +357,8 @@
 	function getDetailIndex() : number {
 		return storageList.value.findIndex(item => item.key === detailItem.value.key)
 	}
-	function onValueTypeChange(e : UniRadioGroupChangeEvent) {
-		const type = e.detail.value
+	function onValueTypeChange(value : string) {
+		const type = value
 		editValueType.value = type
 		if (valueTypeDefaultMap.has(type)) {
 			editValue.value = valueTypeDefaultMap.get(type) ?? ''

@@ -1,13 +1,12 @@
 <template>
 	<view class="flex-dir-row" id="rootview">
-		<radio-group @change="switchCacheOrData">
-      <view class="d-flex flex-dir-row justify-center"><radio value="data" :checked="true" /><text>数据目录</text></view>
-      <view class="d-flex flex-dir-row justify-center"><radio value="cache"
-      <!-- #ifdef MP -->
-      disabled
-      <!-- #endif -->
-      /><text>缓存目录</text></view>
-    </radio-group>
+		<enum-data-checkbox
+		  class="flex-1"
+		  :items="directoryOptions"
+		  mode="list"
+		  :show-toast="false"
+		  @change="switchCacheOrData"
+		/>
     <button @click="refreshFile">刷新</button>
 		<!-- #ifdef APP -->
 		<button @click="clearFile">清空缓存</button>
@@ -17,7 +16,7 @@
   <text>文件总数：{{ count }}；\n文件总大小：{{size}} M</text>
 	<text class="border-1-solid-ccc m-5">根路径：{{rootPath}}</text>
 	<list-view class="flex-1">
-		<list-item class="border-b-1-solid-ccc" v-for="(item, index) in fileList" :key="index" style="padding: 5px;" :style="getIndentStyle(item.shotPath)"
+		<list-item class="border-b-1-solid-ccc p-5" v-for="(item, index) in fileList" :key="index" :style="getIndentStyle(item.shotPath)"
 		@click="showDialog(item)">
 			<view class="flex-dir-row">
 				<!-- <text style="font-family: uni-icon;" v-if="!item.isFile">\uE661</text> -->
@@ -47,6 +46,15 @@
 </template>
 
 <script setup lang="ts">
+  const directoryOptions = [
+    { value: 'data', text: '数据目录', checked: true },
+    { value: 'cache', text: '缓存目录',
+      // #ifdef MP
+      disabled: true,
+      // #endif
+    }
+  ]
+
 	type fileListType = {
 		path : string,
 		shotPath : string,
@@ -62,8 +70,8 @@
 	let currentFile = ref({"path":"","shotPath":"","size":0,isFile:false,modifyTime:''} as fileListType)
   let cacheOrData = ref(uni.env.USER_DATA_PATH)
 
-  const switchCacheOrData = (e : UniRadioGroupChangeEvent) => {
-		cacheOrData.value = (e.detail.value=="cache") ? uni.env.CACHE_PATH : uni.env.USER_DATA_PATH
+  const switchCacheOrData = (value : string) => {
+		cacheOrData.value = (value=="cache") ? uni.env.CACHE_PATH : uni.env.USER_DATA_PATH
 	}
 
 // 遍历文件刷新列表

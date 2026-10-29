@@ -22,21 +22,25 @@
       <view class="p-10-0 color-text-333 mt-15">
         <text class="fs-15 fw-bold color-text-333">分享类型：</text>
       </view>
-      <radio-group class="flex-dir-row" @change="typeChange">
-        <view class="mt-15 d-flex flex-dir-row items-center color-text-333"><radio value="0" :checked="true" /><text>图文</text></view>
-        <view class="mt-15 d-flex flex-dir-row items-center color-text-333"><radio value="1" /><text>纯文字</text></view>
-        <view class="mt-15 d-flex flex-dir-row items-center color-text-333"><radio value="2" /><text>纯图片</text></view>
-      </radio-group>
+      <enum-data-checkbox
+        :model-value="type.toString()"
+        :items="typeOptions"
+        mode="default"
+        :show-toast="false"
+        @change="typeChange"
+      />
     </view>
     <view class="p-10-15 color-text-333 bg-list-fff m-0-20">
       <view class="p-10-0 color-text-333 mt-15">
         <text class="fs-15 fw-bold color-text-333">分享到：</text>
       </view>
-      <radio-group class="flex-dir-row flex-wrap-wrap" @change="sceneChange">
-        <view class="mt-15 d-flex flex-dir-row items-center color-text-333"><radio value="WXSceneSession" :checked="true" /><text>聊天界面</text></view>
-        <view class="mt-15 d-flex flex-dir-row items-center color-text-333"><radio value="WXSceneTimeline" /><text>朋友圈</text></view>
-        <view class="mt-15 d-flex flex-dir-row items-center color-text-333"><radio value="WXSceneFavorite" :disabled="true" class="color-808080" /><text>微信收藏（暂不支持）</text></view>
-      </radio-group>
+      <enum-data-checkbox
+        :model-value="scene"
+        :items="sceneOptions"
+        mode="default"
+        :show-toast="false"
+        @change="sceneChange"
+      />
     </view>
 
     <view class="p-0-15 mt-15">
@@ -46,14 +50,17 @@
 </template>
 
 <script setup lang="ts">
+  const typeOptions = [{ value: '0', text: '图文' }, { value: '1', text: '纯文字' }, { value: '2', text: '纯图片' }]
+  const sceneOptions = [{ value: 'WXSceneSession', text: '聊天界面' }, { value: 'WXSceneTimeline', text: '朋友圈' }, { value: 'WXSceneFavorite', text: '微信收藏（暂不支持）', disabled: true }]
+
   const scene = ref('WXSceneSession')
   const type = ref(0)
 
-  const typeChange = (e : UniRadioGroupChangeEvent) => {
-    type.value = parseInt(e.detail.value)
+  const typeChange = (value : string) => {
+    type.value = parseInt(value)
   }
-  const sceneChange = (e : UniRadioGroupChangeEvent) => {
-    scene.value = e.detail.value
+  const sceneChange = (value : string) => {
+    scene.value = value
   }
 
   const title = ref('share')
