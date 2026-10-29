@@ -13,6 +13,9 @@ const PAGE_PATH = pagePath('save-file')
 
 const DEMO_ROOT = 'fsm-save-file-demo'
 
+// 与 save-file.uvue 演示临时文件内容一致的多行专用文本（含转义符与空白字符）
+const SAVE_FILE_CONTENT = '测试saveFile API的写入功能。\n\t制表符缩进行\n回车换行：\r\n下一行\n反斜杠 \\ 双引号 " 单引号 \'\n空格[  ]全角空格[　]不间断空格[ ]\n混合内容：中文English123!@#'
+
 describe('FileSystemManager.saveFile', () => {
   if (isUnsupported) {
     unsupportedTest()
@@ -67,7 +70,7 @@ describe('FileSystemManager.saveFile', () => {
   it('reads a file after saveFile succeeds', async () => {
     await callMethodAndWait(page, 'saveFileAndRead')
     expect(await readData(page, 'lastResult')).toEqual('success')
-    expect(await readData(page, 'saveReadRet')).toEqual('ok：测试saveFile API的写入功能。')
+    expect(await readData(page, 'saveReadRet')).toEqual(`ok：${SAVE_FILE_CONTENT}`)
   })
 
   it('saves synchronously and returns the saved path', async () => {

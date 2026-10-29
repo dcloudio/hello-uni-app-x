@@ -1,5 +1,6 @@
 const {
   isAndroid,
+  isHarmony,
   isUnsupported,
   pagePath,
   launchPage,
@@ -68,7 +69,9 @@ describe('FileSystemManager.readFile', () => {
     await setPageData(page, { rootPath: initialRoot, filePath: `${DEMO_ROOT}/missing.txt`, encoding: 'utf-8' })
     await callMethodAndWait(page, 'readFile')
     expect(await readData(page, 'lastResult')).toEqual('fail')
-    expect((await readData(page, 'lastFailError')).errCode).toEqual(1300002)
+    // harmony 平台对不存在的文件返回 1300022（invalid argument），其余平台返回 1300002（file not found）
+    const expectedCodes = isHarmony ? [1300002, 1300022] : [1300002]
+    expect(expectedCodes).toContain((await readData(page, 'lastFailError')).errCode)
   })
 
   it('reads an ArrayBuffer file', async () => {

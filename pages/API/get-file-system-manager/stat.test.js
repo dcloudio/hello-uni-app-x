@@ -54,7 +54,7 @@ describe('FileSystemManager.stat', () => {
     expect(pathsInResult).toContain('/1.txt')
     expect(pathsInResult).toContain('/m/asset.ico')
     if (!isIOS) {
-      expect(stats.find(item => item.path === '/1.txt').size).toEqual(' + L.stat.bytes + ')
+      expect(stats.find(item => item.path === '/1.txt').size).toEqual(197)
       expect(stats.find(item => item.path === '/m/asset.ico').size).toEqual(4286)
     }
   })
