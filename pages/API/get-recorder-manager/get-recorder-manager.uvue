@@ -16,12 +16,13 @@
       <button class="ml-30 mr-30 mt-10" size="default" @click="registeronInterruptionEnd">注册onInterruptionEnd</button>
       <view class="ml-30 mr-30 mt-10 mb-10 uni-list pos-relative d-flex flex-dir-column border-b-1-solid-c8c7cc-dark-3a3a3c bg-transparent">
         <text class="mb-10"> 请选择录音格式：</text>
-        <radio-group class="d-flex flex-dir-row flex-wrap-wrap" @change="radioChange">
-          <view class="d-flex flex-dir-row items-center mr-15" v-for="(item, index) in items" :key="item.value">
-            <radio :value="item.value" :checked="index === current" />
-            <text>{{ item.name }}</text>
-          </view>
-        </radio-group>
+        <enum-data-checkbox
+          :model-value="items[current]?.value"
+          :items="items"
+          mode="default"
+          :show-toast="false"
+          @change="radioChange"
+        />
       </view>
       <button class="ml-30 mr-30 mt-10" size="default" :disabled="disableStartBtn" id="btn-startRecord"
         @click="startRecord()">开始录制</button>
@@ -93,9 +94,9 @@
     // #endif
   ] as ItemType[])
 
-  const radioChange = (e: UniRadioGroupChangeEvent) => {
+  const radioChange = (value : string) => {
     for (let i = 0; i < items.value.length; i++) {
-      if (items.value[i].value === e.detail.value) {
+      if (items.value[i].value === value) {
         current.value = i;
         break;
       }

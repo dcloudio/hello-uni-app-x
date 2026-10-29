@@ -69,12 +69,13 @@
               @change="sliderChange(item.key, $event as UniSliderChangeEvent)" />
           </view>
           <view class="mt-10" v-else-if="item.type == 'string'">
-            <radio-group class="flex-dir-row" @change="radioChange(item.key, $event as RadioGroupChangeEvent)">
-              <view class="d-flex flex-dir-row items-center u-ml-10" v-for="(item2, index2) in item.value" :key="index2">
-                <radio :value="item2" />
-                <text>{{ item2 }}</text>
-              </view>
-            </radio-group>
+            <enum-data-checkbox
+              :model-value="data.currentPageStyle[item.key] as string"
+              :items="createEnumItems(item.value as string[])"
+              mode="default"
+              :show-toast="false"
+              @change="radioChange(item.key, $event as string)"
+            />
           </view>
         </view>
       </template>
@@ -92,6 +93,8 @@
 </template>
 
 <script setup lang="ts">
+  import { createEnumItems } from '@/components/enum-data-checkbox/enum-data-checkbox-types'
+
   import ComponentCheckPage from './component-check-page.uvue'
   import { PageStyleItem, PageStyleArray } from './page-style.ts';
 
@@ -183,8 +186,8 @@
   }
 
   /// get-set-page-style
-  const radioChange = (key : string, e : RadioGroupChangeEvent) => {
-    setStyleValue(key, e.detail.value);
+  const radioChange = (key : string, value : string) => {
+    setStyleValue(key, value);
   }
   const sliderChange = (key : string, e : UniSliderChangeEvent) => {
     setStyleValue(key, e.detail.value);

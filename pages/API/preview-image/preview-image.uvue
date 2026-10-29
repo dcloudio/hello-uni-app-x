@@ -3,30 +3,36 @@
       <!-- #ifndef MP-ALIPAY -->
       <view>
         <text class="mt-16 ml-8 mb-16 fw-bold color-text-333">图片指示器样式</text>
-        <radio-group class="flex-dir-row flex-wrap-wrap d-flex bg-list-fff" @change="onIndicatorChanged">
-          <view class="m-8" v-for="(item, index) in indicator" :key="item.value">
-            <view class="d-flex flex-dir-row items-center">
-              <radio :disabled="isWeb" :checked="index == 0" :value="item.value" />
-              <text>{{ item.name }}</text>
-            </view>
-          </view>
-        </radio-group>
+        <enum-data-checkbox
+          :model-value="currentIndicator"
+          :items="indicator"
+          mode="default"
+          :disabled="isWeb"
+          :show-toast="false"
+          @change="onIndicatorChanged"
+        />
       </view>
       <view>
-        <checkbox-group @change="onCheckboxChange" class="mt-16 ml-8">
-          <view class="d-flex flex-dir-row items-center mr-15"><checkbox :disabled="isWeb" :checked="isLoop" /><text>循环播放</text></view>
-        </checkbox-group>
+        <enum-data-checkbox
+          :model-value="isLoop ? ['loop'] : []"
+          :items="loopOptions"
+          mode="default"
+          multiple
+          :disabled="isWeb"
+          :show-toast="false"
+          @change="onCheckboxChange"
+        />
       </view>
       <view>
         <text class="mt-16 ml-8 mb-16 fw-bold color-text-333">长按行为</text>
-        <radio-group class="flex-dir-row flex-wrap-wrap d-flex bg-list-fff mb-16" @change="onLongPressCheckboxChange">
-          <view class="m-8" v-for="(item, index) in longPressAction" :key="item.value">
-            <view class="d-flex flex-dir-row items-center">
-              <radio :disabled="isWeb" :checked="index == 1" :value="item.value" />
-              <text>{{ item.name }}</text>
-            </view>
-          </view>
-        </radio-group>
+        <enum-data-checkbox
+          :model-value="isLongPress ? '1' : '0'"
+          :items="longPressAction"
+          mode="default"
+          :disabled="isWeb"
+          :show-toast="false"
+          @change="onLongPressCheckboxChange"
+        />
       </view>
       <!-- #endif -->
       <view class="bg-list-fff">
@@ -53,6 +59,8 @@
 </template>
 
 <script setup lang="ts">
+  const loopOptions = [{ value: 'loop', text: '循环播放' }]
+
   type Indicator = "number" | "default" | "none"
   type ItemType = {
     value : Indicator,
@@ -166,16 +174,16 @@
     })
   }
 
-  const onIndicatorChanged = (e : UniRadioGroupChangeEvent) => {
-    currentIndicator.value = e.detail.value as Indicator
+  const onIndicatorChanged = (value : Indicator) => {
+    currentIndicator.value = value as Indicator
   }
 
-  const onCheckboxChange = (_ : UniCheckboxGroupChangeEvent) => {
-    isLoop.value = !isLoop.value
+  const onCheckboxChange = (values : string[]) => {
+    isLoop.value = values.includes('loop')
   }
 
-  const onLongPressCheckboxChange = (e: UniRadioGroupChangeEvent) => {
-    isLongPress.value = (e.detail.value == "1")
+  const onLongPressCheckboxChange = (value : string) => {
+    isLongPress.value = (value == "1")
   }
 
   const onImageLoadError = (index : number, error : UniImageErrorEvent) => {
