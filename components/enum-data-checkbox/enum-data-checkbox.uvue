@@ -59,16 +59,7 @@ const localdata = computed(() => {
 })
 
 const displayMode = computed(() : string => props.mode != '' ? props.mode : (props.compact ? 'default' : 'list'))
-const labelClass = computed(() : string => {
-  const classes : string[] = []
-  if (props.itemClass != '') {
-    classes.push(props.itemClass)
-  }
-  if (props.compact) {
-    classes.push('compact-item')
-  }
-  return classes.join(' ')
-})
+const labelClass = computed(() : string => [props.itemClass, props.compact ? 'compact-item' : ''].join(' ').trim())
 const textClass = computed(() : string => displayMode.value == 'list' ? 'uni-data-checkbox_label-text-right' : '')
 
 function getCheckedValue(items : Array<ItemType>) : any {
@@ -79,13 +70,17 @@ function getCheckedValue(items : Array<ItemType>) : any {
   return checked == null ? null : checked.value
 }
 
-const checkedValue = computed(() => getCheckedValue(props.items))
-
 function isSameSelection(left : any, right : any) : boolean {
   if (Array.isArray(left) && Array.isArray(right)) {
     return left.length == right.length && left.every((value : any) : boolean => right.includes(value))
   }
   return left === right
+}
+
+function keepAvailable(value : any, values : any[], fallback : any = null) : any {
+  return Array.isArray(value)
+    ? value.filter((item : any) : boolean => values.includes(item))
+    : (values.includes(value) ? value : fallback)
 }
 
 function setCurrent(value : any) {
@@ -94,55 +89,35 @@ function setCurrent(value : any) {
 }
 
 watch(() => props.modelValue, (value : any) => {
-  setCurrent(value == null ? checkedValue.value : value)
+  setCurrent(value == null ? getCheckedValue(props.items) : value)
 }, { deep: true, immediate: true })
 
 // checked 仍可用于外部控制；仅修改文案、禁用状态或重建等价数组时不重置用户选择。
-watch(checkedValue, (value : any, previous : any) => {
+watch(() => ({
+  values: props.items.map((item : ItemType) => item.value),
+  checked: getCheckedValue(props.items)
+}), (options, previous) => {
   if (props.modelValue != null) return
-  const values = props.items.map((item : ItemType) => item.value)
-  // 删除选项只清理失效值，不恢复用户已取消的其他默认项。
-  const remaining = Array.isArray(previous)
-    ? previous.filter((item : any) : boolean => values.includes(item))
-    : (values.includes(previous) ? previous : null)
-  if (!isSameSelection(value, remaining)) {
-    setCurrent(value)
-  }
-}, { deep: true })
-
-watch(() => props.items.map((item : ItemType) => item.value), (values : any[]) => {
-  if (props.modelValue != null) return
-  if (props.multiple && Array.isArray(current.value)) {
-    const remaining = current.value.filter((value : any) : boolean => values.includes(value))
-    if (!isSameSelection(remaining, current.value)) setCurrent(remaining)
-  } else if (!values.includes(current.value)) {
-    setCurrent(checkedValue.value)
-  }
+  const previousChecked = keepAvailable(previous.checked, options.values)
+  const value = isSameSelection(options.checked, previousChecked)
+    ? keepAvailable(current.value, options.values, options.checked)
+    : options.checked
+  if (!isSameSelection(value, current.value)) setCurrent(value)
 }, { deep: true })
 
 function _change(event : any) {
   if (props.disabled) return
   const value = event.detail.value
-  if (props.multiple) {
-    setCurrent(value)
-    emit('update:modelValue', value)
-    emit('change', value)
-    return
-  }
-  const selected = props.items.find((item : ItemType) : boolean => {
-    return item.value.toString() == value.toString()
-  })
-  if (selected != null) {
-    if (selected.disabled === true) return
-    setCurrent(selected.value)
-    emit('update:modelValue', selected.value)
-    emit('change', selected.value)
-    if (props.showToast) {
-      uni.showToast({
-        icon: 'none',
-        title: '当前选中:' + (selected.name ?? selected.text ?? selected.label ?? selected.value.toString()),
-      })
-    }
+  const selected = event.detail.data
+  if (!props.multiple && (selected == null || Array.isArray(selected) || selected.disabled === true)) return
+  setCurrent(value)
+  emit('update:modelValue', value)
+  emit('change', value)
+  if (!props.multiple && props.showToast) {
+    uni.showToast({
+      icon: 'none',
+      title: '当前选中:' + selected.text,
+    })
   }
 }
 
