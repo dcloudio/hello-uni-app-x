@@ -1,18 +1,18 @@
 <template>
-  <view class="flex-1 page">
+  <view class="flex-1">
     <scroll-view @click="hideKeyboard" @touchmove="onUserScroll" @touchend="onUserScrollEnd" :show-scrollbar="false" :scroll-with-animation="true" class="flex-1 pb-10" :bounces="false">
-      <list-view class="flex-1" ref="messageView" @scrolltoupper="clearData" @scrolltolower="loadData" :scroll-with-animation="true"
-        :show-scrollbar="false" style="transform: scale(1, -1)" @scroll="onListScroll">
-        <list-item class="p-10-12" v-for="(item, index) in messageList" @longpress="listItemLongPress(index)" :key="'listItem' + index"
-          :id="'listItem' + item.id" style="transform: scale(1, -1);" type="0">
+      <list-view class="flex-1 scale-y-neg-1" ref="messageView" @scrolltoupper="clearData" @scrolltolower="loadData" :scroll-with-animation="true"
+        :show-scrollbar="false" @scroll="onListScroll">
+        <list-item class="p-10-12 scale-y-neg-1" v-for="(item, index) in messageList" @longpress="listItemLongPress(index)" :key="'listItem' + index"
+          :id="'listItem' + item.id" type="0">
           <view class="flex-dir-row item" :class="{self: item.self}">
             <image :fade-show="true" :src="item.avatar"
               :style="{width: avatarWidth + 'px',height: avatarWidth + 'px',borderRadius: avatarWidth + 'px'}"></image>
-            <view :id="'listItemContent' + item.id" class="d-flex flex-dir-row flex-row min-w-0 flex-shrink-1 overflow-hidden radius-7 items-center content" :class="{'self-content': item.self}">
+            <view :id="'listItemContent' + item.id" class="d-flex flex-dir-row min-w-0 flex-shrink-1 overflow-hidden radius-7 items-center content" :class="{'self-content': item.self}">
               <view v-if="item.type == 'rich-text'" class="max-w-540rpx min-w-0 overflow-hidden">
                 <rich-text-msg :nodes="item.content" />
               </view>
-              <text v-else class="d-flex fs-13 lh-20 content-text" :class="{'self-content-text': item.self}">
+              <text v-else class="d-flex fs-13 lh-20 content-text color-text-666" :class="{'self-content-text': item.self}">
                 {{ item.content }}
               </text>
             </view>
@@ -20,12 +20,12 @@
             </view>
           </view>
         </list-item>
-        <list-item class="h-30 justify-center items-center loading">
+        <list-item class="h-30 justify-center items-center scale-y-neg-1">
           <loading v-if="load" style="border-color:#999;"></loading>
         </list-item>
       </list-view>
     </scroll-view>
-    <view class="flex-dir-row flex-wrap-wrap border-t-width-1 border-t-style-solid w-full bg-list-fff input-box">
+    <view class="flex-dir-row flex-wrap-wrap border-t-width-1 border-t-style-solid w-full bg-list-fff input-box u-p-10">
       <textarea class="flex-1 h-30 p-5-10 color-333 input-el" v-model="message" placeholder="发消息体验流式回复" :adjust-position="false"
         :hold-keyboard="true" :auto-height="true" @keyboardheightchange="onKeyboardheightchange"
       />
@@ -479,16 +479,10 @@
   }
 
   .content-text {
-    color: var(--text-color, #666666);
     opacity: 0.78;
   }
 
-  .loading {
-    transform: scale(1, -1)
-  }
-
   .input-box {
-    padding: 10px;
     padding-bottom: 5px;
     border-top-color: var(--border-color, #e5e5e5);
   }
