@@ -19,22 +19,24 @@
               @change="sliderChange(item.key, $event as UniSliderChangeEvent)" />
           </view>
           <view class="mt-10" v-else-if="item.type == 'string'">
-            <radio-group class="flex-dir-row" @change="radioChange(item.key, $event as RadioGroupChangeEvent)">
-              <view class="u-ml-10 color-text-333" v-for="(item2, index2) in item.value" :key="index2">
-                <radio :value="item2" :checked="currentPageStyle[item.key] == item2" />
-                <text>{{ item2 }}</text>
-              </view>
-            </radio-group>
+            <enum-data-checkbox
+              :model-value="currentPageStyle[item.key] as string"
+              :items="createEnumItems(item.value as string[])"
+              mode="default"
+              :show-toast="false"
+              @change="radioChange(item.key, $event as string)"
+            />
           </view>
         </view>
       </template>
       <text class="mt-10 fw-bold color-text-333">choose close dialogPage animationType</text>
-      <radio-group class="flex-dir-row flex-wrap-wrap" @change="handleChooseAnimationType">
-        <view class="u-ml-10 mt-10 color-text-333" v-for="item in closeAnimationTypeList" :key="item">
-          <radio :value="item" :checked="closeAnimationType == item" />
-          <text>{{ item }}</text>
-        </view>
-      </radio-group>
+      <enum-data-checkbox
+        :model-value="closeAnimationType"
+        :items="closeAnimationOptions"
+        mode="default"
+        :show-toast="false"
+        @change="handleChooseAnimationType"
+      />
       <button class="mt-10" @click="closeThisDialog">
         closeThisDialog
       </button>
@@ -43,6 +45,9 @@
 </template>
 
 <script setup lang="ts">
+  import { createEnumItems } from '@/components/enum-data-checkbox/enum-data-checkbox-types'
+  const closeAnimationOptions = computed(() => createEnumItems(closeAnimationTypeList))
+
   const currentPage = getCurrentInstance()?.proxy?.$page
 
   import { PageStyleItem, PageStyleArray } from './page-style.ts';
@@ -96,8 +101,8 @@
     getPageStyle()
   }
 
-  function radioChange(key : string, e : RadioGroupChangeEvent) {
-    setStyleValue(key, e.detail.value);
+  function radioChange(key : string, value : string) {
+    setStyleValue(key, value);
   }
 
   function sliderChange(key : string, e : UniSliderChangeEvent) {
@@ -108,8 +113,8 @@
     setStyleValue(key, value);
   }
 
-  function handleChooseAnimationType(e : RadioGroupChangeEvent){
-    closeAnimationType.value = e.detail.value as CloseAnimationType
+  function handleChooseAnimationType(value : CloseAnimationType){
+    closeAnimationType.value = value as CloseAnimationType
   }
 
   function closeThisDialog() {

@@ -62,16 +62,20 @@
       openDialog with input
     </button>
     <text class="mt-15 fw-bold color-text-333">choose open dialogPage animationType</text>
-    <radio-group class="flex-dir-row flex-wrap-wrap mb-20" @change="handleOpenAnimationType">
-      <view class="u-ml-10 mt-15 color-text-333 d-flex flex-dir-row items-center" v-for="item in data.openAnimationTypeList" :key="item">
-        <radio :value="item" :checked="data.openAnimationType == item" />
-        <text>{{ item }}</text>
-      </view>
-    </radio-group>
+    <enum-data-checkbox
+      :model-value="data.openAnimationType"
+      :items="openAnimationOptions"
+      mode="default"
+      :show-toast="false"
+      @change="handleOpenAnimationType"
+    />
   </view>
 </template>
 
 <script setup lang="ts">
+  import { createEnumItems } from '@/components/enum-data-checkbox/enum-data-checkbox-types'
+  const openAnimationOptions = computed(() => createEnumItems(data.openAnimationTypeList))
+
   import {
     state,
     setLifeCycleNum
@@ -375,8 +379,8 @@
   const openDialog3 = () => {
     uni.openDialogPage({ url: '/pages/API/dialog-page/dialog-3', animationType: data.openAnimationType })
   }
-  const handleOpenAnimationType = (e : RadioGroupChangeEvent) => {
-    data.openAnimationType = e.detail.value as OpenAnimationType
+  const handleOpenAnimationType = (value : OpenAnimationType) => {
+    data.openAnimationType = value as OpenAnimationType
   }
   const openDialogWithRelativePath = () => {
     uni.openDialogPage({

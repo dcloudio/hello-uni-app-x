@@ -8,15 +8,15 @@
         <text class="color-text-333">{{ title }}</text>
       </template>
     </uni-nav-bar>
-    <view class="items-center h-60">
+    <view class="items-center">
       <text class="color-text-333">输入框上推示例</text>
-      <radio-group class="d-flex flex-dir-row items-center" @change="ChangeView">
-        <view class="d-flex flex-dir-row items-center"><radio value="0" :checked="true" /><text>scroll-view</text></view>
-        <view class="d-flex flex-dir-row items-center"><radio value="1" /><text>list-view</text></view>
-        <!-- #ifndef MP -->
-        <view class="d-flex flex-dir-row items-center"><radio value="2" /><text>web-view</text></view>
-        <!-- #endif -->
-      </radio-group>
+      <enum-data-checkbox
+        :model-value="data.indexView.toString()"
+        :items="viewOptions"
+        mode="default"
+        :show-toast="false"
+        @change="ChangeView"
+      />
     </view>
     <scroll-view v-if="data.indexView==0" class="flex-1 bg-page-f5f5f5 p-5-0 scroll-view" :refresher-enabled="false">
       <view v-for="item in 10">
@@ -42,6 +42,14 @@
 </template>
 
 <script setup lang="ts">
+  const viewOptions = [
+    { value: '0', text: 'scroll-view' },
+    { value: '1', text: 'list-view' },
+    // #ifndef MP
+    { value: '2', text: 'web-view' },
+    // #endif
+  ]
+
   /**
    * @description: 演示软键盘弹起时，scroll-view、list-view、web-view 等容器中的输入框避让与底部输入框位置调整效果。
    * @logic: 页面通过切换不同容器场景，对比输入框获取焦点后的页面表现，并在底部输入框中监听键盘高度变化实现手动避让。
@@ -105,8 +113,8 @@
     })
   }
 
-  function ChangeView(e:UniRadioGroupChangeEvent){
-    data.indexView = parseInt(e.detail.value)
+  function ChangeView(value : string){
+    data.indexView = parseInt(value)
   }
 
   function onInputBlur(event:UniInputBlurEvent) {

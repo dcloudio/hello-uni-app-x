@@ -19,7 +19,7 @@ const props = defineProps({
   },
   modelValue: {
     type: [Array, String, Number],
-    default: ''
+    default: null
   },
   multiple: {
     type: Boolean,
@@ -41,20 +41,24 @@ const props = defineProps({
   itemClass: {
     type: String,
     default: ''
+  },
+  showToast: {
+    type: Boolean,
+    default: true
   }
 })
 
-const current = ref<any>('')
+const current = ref<any>(null)
 
 const localdata = computed(() => {
   return props.items.map((item : ItemType) => ({
     text: item.name ?? item.text ?? item.label ?? item.value.toString(),
     value: item.value,
-    selected: item.checked === true
+    disabled: props.disabled || item.disabled === true
   }))
 })
 
-const mode = computed(() : string => props.mode != '' ? props.mode : (props.compact ? 'default' : 'list'))
+const displayMode = computed(() : string => props.mode != '' ? props.mode : (props.compact ? 'default' : 'list'))
 const labelClass = computed(() : string => {
   const classes : string[] = []
   if (props.itemClass != '') {
@@ -65,28 +69,62 @@ const labelClass = computed(() : string => {
   }
   return classes.join(' ')
 })
-const textClass = computed(() : string => props.compact ? '' : 'uni-data-checkbox_label-text-right')
+const textClass = computed(() : string => displayMode.value == 'list' ? 'uni-data-checkbox_label-text-right' : '')
 
-function getInitialValue(items : Array<ItemType>) : any {
+function getCheckedValue(items : Array<ItemType>) : any {
   if (props.multiple) {
     return items.filter((item : ItemType) : boolean => item.checked === true).map((item : ItemType) => item.value)
   }
   const checked = items.find((item : ItemType) : boolean => item.checked === true)
-  return checked == null ? '' : checked.value
+  return checked == null ? null : checked.value
 }
 
-watch(() => props.items, (items : Array<ItemType>) => {
-  current.value = props.modelValue === '' ? getInitialValue(items) : props.modelValue
-}, { deep: true, immediate: true })
+const checkedValue = computed(() => getCheckedValue(props.items))
+
+function isSameSelection(left : any, right : any) : boolean {
+  if (Array.isArray(left) && Array.isArray(right)) {
+    return left.length == right.length && left.every((value : any) : boolean => right.includes(value))
+  }
+  return left === right
+}
+
+function setCurrent(value : any) {
+  // 数组复制让底层组件能感知父页面 push/splice 产生的模型更新。
+  current.value = Array.isArray(value) ? value.slice() : value
+}
 
 watch(() => props.modelValue, (value : any) => {
-  current.value = value === '' ? getInitialValue(props.items) : value
-})
+  setCurrent(value == null ? checkedValue.value : value)
+}, { deep: true, immediate: true })
+
+// checked 仍可用于外部控制；仅修改文案、禁用状态或重建等价数组时不重置用户选择。
+watch(checkedValue, (value : any, previous : any) => {
+  if (props.modelValue != null) return
+  const values = props.items.map((item : ItemType) => item.value)
+  // 删除选项只清理失效值，不恢复用户已取消的其他默认项。
+  const remaining = Array.isArray(previous)
+    ? previous.filter((item : any) : boolean => values.includes(item))
+    : (values.includes(previous) ? previous : null)
+  if (!isSameSelection(value, remaining)) {
+    setCurrent(value)
+  }
+}, { deep: true })
+
+watch(() => props.items.map((item : ItemType) => item.value), (values : any[]) => {
+  if (props.modelValue != null) return
+  if (props.multiple && Array.isArray(current.value)) {
+    const remaining = current.value.filter((value : any) : boolean => values.includes(value))
+    if (!isSameSelection(remaining, current.value)) setCurrent(remaining)
+  } else if (!values.includes(current.value)) {
+    setCurrent(checkedValue.value)
+  }
+}, { deep: true })
 
 function _change(event : any) {
+  if (props.disabled) return
   const value = event.detail.value
   if (props.multiple) {
-    current.value = value
+    setCurrent(value)
     emit('update:modelValue', value)
     emit('change', value)
     return
@@ -95,13 +133,16 @@ function _change(event : any) {
     return item.value.toString() == value.toString()
   })
   if (selected != null) {
-    current.value = selected.value
+    if (selected.disabled === true) return
+    setCurrent(selected.value)
     emit('update:modelValue', selected.value)
     emit('change', selected.value)
-    uni.showToast({
-      icon: 'none',
-      title: '当前选中:' + (selected.name ?? selected.text ?? selected.label ?? selected.value.toString()),
-    })
+    if (props.showToast) {
+      uni.showToast({
+        icon: 'none',
+        title: '当前选中:' + (selected.name ?? selected.text ?? selected.label ?? selected.value.toString()),
+      })
+    }
   }
 }
 
@@ -116,9 +157,10 @@ function _change(event : any) {
     class="enum-data-item p-0-10"
   >
     <uni-data-checkbox
+      :key="displayMode + (multiple ? '-multiple' : '-single')"
       class="uni-data-checkbox_frame"
-      v-model="current"
-      :mode="mode"
+      :model-value="current"
+      :mode="displayMode"
       :multiple="multiple"
       :localdata="localdata"
       :label-class="labelClass"
@@ -146,13 +188,13 @@ function _change(event : any) {
   background-color: var(--list-background-color, #ffffff);
   border-radius: 5px;
   overflow: hidden;
+  padding: 0 8px;
 }
 
 .uni-data-checkbox_label-text-right {
   flex: 1;
   margin-left: 12px;
   text-align: right;
-  color: var(--text-color, #333333);
 }
 
 .compact-item {
