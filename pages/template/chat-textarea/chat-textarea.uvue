@@ -1,13 +1,13 @@
 <template>
 	<view class="flex-1 flex-dir-column chat-textarea-box">
-    <view class="border-b-width-1 border-b-style-solid chat-header">
+    <view class="border-b-width-1 border-b-style-solid chat-header bg-list-fff">
       <text class="fs-17 fw-700 lh-24 chat-title">@ 提及演示</text>
       <text class="mt-4 fs-13 lh-18 chat-subtitle">在输入框中敲 @ 选择联系人</text>
     </view>
 
     <scroll-view class="flex-1 p-12-16 message-area" direction="vertical" :show-scrollbar="false" @click="tapList">
-      <view class="p-14-16 radius-10 flex-dir-column hint-card">
-        <text class="fs-14 fw-700 mb-8 hint-title">使用说明</text>
+      <view class="p-14-16 radius-10 flex-dir-column bg-list-fff">
+        <text class="fs-14 fw-700 mb-8 color-text-333">使用说明</text>
         <text class="fs-13 lh-22 hint-item">· 在下方输入框输入 @ 唤起联系人列表</text>
         <text class="fs-13 lh-22 hint-item">· 点击联系人即可插入 @提及</text>
         <text class="fs-13 lh-22 hint-item">· 删除 @ 后列表会自动收起</text>
@@ -15,31 +15,31 @@
           @change="onAnimationSwitchChange"></boolean-data>
       </view>
       <view class="mt-16 preview-label">
-        <text class="fs-12 preview-label-text"></text>
+        <text class="fs-12 color-chat-muted-bbb"></text>
       </view>
     </scroll-view>
 
     <view class="pos-fixed top-0 right-0 bottom-0 user-list-mask left-0" v-if="showUserList" @click="closeUserList"></view>
-    <view class="pos-fixed right-0 bottom-0 flex-dir-column z-index-999 user-list-panel left-0" :class="{ 'user-list-panel-show': showUserList }">
+    <view class="pos-fixed right-0 bottom-0 flex-dir-column z-index-999 user-list-panel left-0 bg-list-fff" :class="{ 'user-list-panel-show': showUserList }">
       <view class="flex-dir-row items-center justify-between border-b-width-1 border-b-style-solid user-list-header">
-        <text class="fs-15 fw-700 user-list-title">选择联系人</text>
-        <text class="fs-12 user-list-count">{{ userList.length }} 人</text>
+        <text class="fs-15 fw-700 color-text-333">选择联系人</text>
+        <text class="fs-12 color-chat-muted-bbb">{{ userList.length }} 人</text>
       </view>
       <scroll-view class="flex-1 user-list-scroll" direction="vertical" :show-scrollbar="false">
         <view class="flex-dir-row items-center border-b-width-1 border-b-style-solid user-list-item" v-for="item in userList" :key="item.id" @click="insertAt(item.id)">
           <view class="w-36 h-36 radius-18 items-center justify-center" :style="{ backgroundColor: getAvatarColor(item.name) }">
             <text class="fs-15 fw-700 color-fff">{{ item.name.substring(0, 1) }}</text>
           </view>
-          <text class="flex-1 ml-12 fs-15 user-name">{{ item.name }}</text>
+          <text class="flex-1 ml-12 fs-15 color-text-333">{{ item.name }}</text>
         </view>
       </scroll-view>
     </view>
 
     <view class="foot-box">
       <view class="flex-dir-row items-center justify-between p-0-15">
-        <view class="flex-1 radius-8 flex-dir-row items-center input-wrapper" @click="onEditorTap">
+        <view class="flex-1 radius-8 flex-dir-row items-center input-wrapper bg-list-fff" @click="onEditorTap">
           <editor
-            class="flex-1 fs-15 preview-editor"
+            class="flex-1 fs-15 preview-editor color-text-333"
             id="editor-props-demo"
             :type="editorKeyboardType"
             placeholder="输入消息，敲 @ 提及联系人"
@@ -294,14 +294,16 @@
 </script>
 
 <style>
+.color-chat-muted-bbb {
+  color: var(--chat-muted-color, #bbbbbb);
+}
+
 .chat-textarea-box {
   --chat-page-background: #ededed;
-  --chat-surface-background: #ffffff;
   --chat-border-color: #ebebeb;
   --chat-divider-color: #f0f0f0;
   --chat-item-divider-color: #f5f5f5;
   --chat-title-color: #1a1a1a;
-  --chat-text-color: #333333;
   --chat-subtitle-color: #999999;
   --chat-secondary-color: #666666;
   --chat-muted-color: #bbbbbb;
@@ -310,7 +312,6 @@
 
 .chat-header {
   padding: 16px 16px 12px;
-  background-color: var(--chat-surface-background, #ffffff);
   border-bottom-color: var(--chat-border-color, #ebebeb);
 }
 
@@ -326,24 +327,12 @@
   background-color: var(--chat-page-background, #ededed);
 }
 
-.hint-card {
-  background-color: var(--chat-surface-background, #ffffff);
-}
-
-.hint-title {
-  color: var(--chat-text-color, #333333);
-}
-
 .hint-item {
   color: var(--chat-secondary-color, #666666);
 }
 
 .preview-label {
   padding: 0 4px;
-}
-
-.preview-label-text {
-  color: var(--chat-muted-color, #bbbbbb);
 }
 
 .user-list-mask {
@@ -353,7 +342,6 @@
 
 .user-list-panel {
   max-height: 280px;
-  background-color: var(--chat-surface-background, #ffffff);
   border-top-left-radius: 16px;
   border-top-right-radius: 16px;
   transform: translateY(100%);
@@ -371,14 +359,6 @@
   border-bottom-color: var(--chat-divider-color, #f0f0f0);
 }
 
-.user-list-title {
-  color: var(--chat-text-color, #333333);
-}
-
-.user-list-count {
-  color: var(--chat-muted-color, #bbbbbb);
-}
-
 .user-list-scroll {
   max-height: 220px;
 }
@@ -386,10 +366,6 @@
 .user-list-item {
   padding: 10px 16px;
   border-bottom-color: var(--chat-item-divider-color, #f5f5f5);
-}
-
-.user-name {
-  color: var(--chat-text-color, #333333);
 }
 
 .foot-box {
@@ -400,12 +376,10 @@
   min-height: 44px;
   max-height: 120px;
   padding: 8px 14px;
-  background-color: var(--chat-surface-background, #ffffff);
 }
 
 .preview-editor {
   min-height: 28px;
-  color: var(--chat-text-color, #333333);
 }
 
 .emoji-toggle {
@@ -450,12 +424,10 @@
 @media (prefers-color-scheme: dark) {
   .chat-textarea-box {
     --chat-page-background: #1a1a1a;
-    --chat-surface-background: #2d2d2d;
     --chat-border-color: rgba(255, 255, 255, 0.1);
     --chat-divider-color: rgba(255, 255, 255, 0.1);
     --chat-item-divider-color: rgba(255, 255, 255, 0.1);
     --chat-title-color: #ffffff;
-    --chat-text-color: #ffffff;
     --chat-subtitle-color: #a0a0a0;
     --chat-secondary-color: #b8b8b8;
     --chat-muted-color: #a0a0a0;
