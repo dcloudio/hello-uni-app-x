@@ -196,19 +196,6 @@ describe('component-native-waterflow', () => {
     expect(image).toSaveImageSnapshot();
   })
 
-  // 仅新增用例使用，避免初始化和清理影响原有测试。
-  async function withFreshWaterflowPage(run) {
-    try {
-      page = await program.reLaunch('/pages/component/waterflow/waterflow')
-      await page.waitFor('#waterflow')
-      await run()
-    } finally {
-      // 即使用例断言失败，也恢复页面的默认状态。
-      page = await program.reLaunch('/pages/component/waterflow/waterflow')
-      await page.waitFor('#waterflow')
-    }
-  }
-
   async function expectNumericAttribute(element, name, value) {
     // 不把 null / 空字符串转换成 0，属性读不到时必须失败。
     await page.waitFor(async () => {
@@ -217,7 +204,9 @@ describe('component-native-waterflow', () => {
     expect(String(await element.attribute(name))).toBe(String(value))
   }
 
-  it('max-cross-axis-extent 开启限制宽度，关闭恢复布局', () => withFreshWaterflowPage(async () => {
+  it('max-cross-axis-extent 开启限制宽度，关闭恢复布局', async () => {
+    page = await program.reLaunch('/pages/component/waterflow/waterflow')
+    await page.waitFor('#waterflow')
     const waterflow = await page.$('#waterflow')
     // 单列确保初始 item 宽度超过 150px，不依赖设备的默认列宽。
     await page.setData({ data: { cross_axis_count: 1 } })
@@ -247,10 +236,12 @@ describe('component-native-waterflow', () => {
     await expectNumericAttribute(waterflow, 'max-cross-axis-extent', 0)
     await page.waitFor(async () => Math.abs((await item.size()).width - originalWidth) <= 1)
     expect(Math.abs((await item.size()).width - originalWidth)).toBeLessThanOrEqual(1)
-  }))
+  })
 
-  // 只检查组件属性绑定，不模拟下拉手势，不声称覆盖原生拖动效果。
-  it('refresher-threshold 开关绑定 45 → 80 → 45', () => withFreshWaterflowPage(async () => {
+  // 只检查组件属性绑定，不模拟下拉手势
+  it('refresher-threshold 开关绑定 45 → 80 → 45', async () => {
+    page = await program.reLaunch('/pages/component/waterflow/waterflow')
+    await page.waitFor('#waterflow')
     const waterflow = await page.$('#waterflow')
     await page.setData({ data: {
       refresher_enabled_boolean: true,
@@ -261,9 +252,11 @@ describe('component-native-waterflow', () => {
     await expectNumericAttribute(waterflow, 'refresher-threshold', 80)
     await page.setData({ data: { refresher_threshold_boolean: false } })
     await expectNumericAttribute(waterflow, 'refresher-threshold', 45)
-  }))
+  })
 
-  it('refresher-max-drag-distance 开启设置 200，关闭恢复默认', () => withFreshWaterflowPage(async () => {
+  it('refresher-max-drag-distance 开启设置 200，关闭恢复默认', async () => {
+    page = await program.reLaunch('/pages/component/waterflow/waterflow')
+    await page.waitFor('#waterflow')
     const waterflow = await page.$('#waterflow')
     await page.setData({ data: {
       refresher_enabled_boolean: true,
@@ -279,5 +272,5 @@ describe('component-native-waterflow', () => {
       return await waterflow.attribute('refresher-max-drag-distance') === originalValue
     })
     expect(await waterflow.attribute('refresher-max-drag-distance')).toBe(originalValue)
-  }))
+  })
 })
