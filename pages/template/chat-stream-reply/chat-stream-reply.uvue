@@ -7,11 +7,11 @@
           <view class="flex-dir-row" :class="{self: item.self}">
             <image :fade-show="true" :src="item.avatar"
               :style="{width: avatarWidth + 'px',height: avatarWidth + 'px',borderRadius: avatarWidth + 'px'}"></image>
-            <view :id="'listItemContent' + item.id" class="d-flex flex-dir-row min-w-0 flex-shrink-1 overflow-hidden radius-7 items-center content bg-list-fff" :class="{'self-content': item.self}">
+            <view :id="'listItemContent' + item.id" class="d-flex flex-dir-row min-w-0 flex-shrink-1 overflow-hidden radius-7 items-center content" :class="item.self ? 'bg-3c99ff' : 'bg-list-fff'">
               <view v-if="item.type == 'rich-text'" class="max-w-540rpx min-w-0 overflow-hidden">
                 <rich-text-msg :nodes="item.content" />
               </view>
-              <text v-else class="d-flex fs-13 lh-20 content-text color-text-666" :class="{'self-content-text': item.self}">
+              <text v-else class="d-flex fs-13 lh-20" :class="item.self ? 'color-fff opacity-1' : 'color-text-666 opacity-0_78'">
                 {{ item.content }}
               </text>
             </view>
@@ -28,7 +28,7 @@
       <textarea class="flex-1 h-30 p-5-10 color-333 input-el bg-eee" v-model="message" placeholder="发消息体验流式回复" :adjust-position="false"
         :hold-keyboard="true" :auto-height="true" @keyboardheightchange="onKeyboardheightchange"
       />
-      <text class="u-ml-10 fs-12 radius-4 mt-2 p-0-10 h-26 send-msg color-999" :class="{active: message.length > 0}" @click="send">发送</text>
+      <text class="u-ml-10 fs-12 radius-4 mt-2 p-0-10 h-26 send-msg color-999" :class="{'active bg-3c99ff': message.length > 0}" @click="send">发送</text>
       <view class="w-full">
         <view v-if="keyboardIsShow" :style="{height: maxKeyboardHeight}"></view>
         <!-- Android 端的键盘高度不包括底部安全区，其他包括 -->
@@ -475,10 +475,6 @@
     padding: 9px 11px 9px 11px;
   }
 
-  .content-text {
-    opacity: 0.78;
-  }
-
   .input-box {
     padding-bottom: 5px;
     border-top-color: var(--border-color, #e5e5e5);
@@ -489,18 +485,10 @@
   }
   .active {
     color: #fff;
-    background-color: #3c99ff;
     border-color: #3c99ff;
   }
   .self {
     flex-direction: row-reverse;
-  }
-  .self-content {
-    background-color: #3c99ff;
-  }
-  .self-content-text {
-    color: #fff;
-    opacity: 1;
   }
 
   @media (prefers-color-scheme: dark) {
@@ -516,7 +504,6 @@
 
     .active {
       color: #ffffff;
-      background-color: #3c99ff;
       border-color: #3c99ff;
     }
   }
