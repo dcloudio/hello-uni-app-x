@@ -3,6 +3,8 @@
     <view class="p-0-15">
       <view class="flex-dir-column u-p-15 items-center">
         <text class="color-text-333 lh-22">位置信息</text>
+        <text v-if="data.chooseLocationComplete" class="fs-12 color-text-333 mt-15">chooseLocation complete 已触发</text>
+        <text v-if="data.chooseLocationFail" class="fs-12 color-text-333 mt-15">chooseLocation fail 已触发</text>
         <text v-if="!data.hasLocation" class="fs-15 fw-bold color-text-333 mt-15">未选择位置</text>
         <view v-if="data.hasLocation" class="items-center">
           <text class="mt-15">{{data.locationName}}</text>
@@ -49,6 +51,8 @@
     hoverLocation: boolean
     hoverKeyword: boolean
     hoverPayload: boolean
+    chooseLocationComplete: boolean
+    chooseLocationFail: boolean
   }
 
   const data = reactive({
@@ -63,7 +67,9 @@
     dialogPagesNum: -1,
     hoverLocation: false,
     hoverKeyword: false,
-    hoverPayload: false
+    hoverPayload: false,
+    chooseLocationComplete: false,
+    chooseLocationFail: false
   } as DataType)
 
   const formatLocation = (longitude: number, latitude: number): Location => {
@@ -124,6 +130,8 @@
   }
 
   const chooseLocation = () => {
+    data.chooseLocationComplete = false
+    data.chooseLocationFail = false
     let chooseLocationOptions = {
       success: (res) => {
         console.log('chooseLocation success', res)
@@ -131,6 +139,14 @@
         data.location = formatLocation(res.longitude, res.latitude)
         data.locationName = res.name
         data.locationAddress = res.address
+      },
+      fail: (res) => {
+        console.log('chooseLocation fail', res)
+        data.chooseLocationFail = true
+      },
+      complete: (res) => {
+        console.log('chooseLocation complete', res)
+        data.chooseLocationComplete = true
       }
     } as ChooseLocationOptions
     if (data.hoverLocation) {

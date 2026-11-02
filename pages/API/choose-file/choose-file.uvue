@@ -25,6 +25,13 @@
       <button class="m-4" type="primary" @tap="playAudio">选择文件(audio) 并播放</button>
       <button class="m-4" type="primary" @tap='chooseAll'>选择文件(all) 单选</button>
       <button class="m-4" type="primary" @tap='chooseAllMul'>选择文件(all) 多选</button>
+      <!-- #ifdef APP-HARMONY || WEB || MP -->
+      <button class="m-4" type="primary" @tap="chooseFileWithExtension">选择文件（extension: png）</button>
+      <button class="m-4" type="primary" @tap="chooseFileWithSourceType">选择文件（sourceType: album）</button>
+      <!-- #endif -->
+      <!-- #ifdef WEB || MP -->
+      <button class="m-4" type="primary" @tap="chooseFileWithSizeType">选择文件（sizeType: original）</button>
+      <!-- #endif -->
 
       <view style="height: 4px;"></view>
 </template>
@@ -241,4 +248,50 @@
       }
     })
   }
+
+  // #ifdef APP-HARMONY || WEB || MP
+  const chooseFileWithExtension = () => {
+    uni.chooseFile({
+      type: 'all',
+      extension: ['png'],
+      success: (res) => {
+        console.log(res)
+        log.value += getPath(res.tempFiles) + '\n\n'
+      },
+      complete: (res) => {
+        console.log(res)
+      }
+    })
+  }
+
+  const chooseFileWithSourceType = () => {
+    uni.chooseFile({
+      type: 'all',
+      sourceType: ['album'],
+      success: (res) => {
+        console.log(res)
+        log.value += getPath(res.tempFiles) + '\n\n'
+      },
+      complete: (res) => {
+        console.log(res)
+      }
+    })
+  }
+  // #endif
+
+  // #ifdef WEB || MP
+  const chooseFileWithSizeType = () => {
+    uni.chooseFile({
+      type: 'image',
+      sizeType: ['original'],
+      success: (res) => {
+        console.log(res)
+        log.value += getPath(res.tempFiles) + '\n\n'
+      },
+      complete: (res) => {
+        console.log(res)
+      }
+    })
+  }
+  // #endif
 </script>
