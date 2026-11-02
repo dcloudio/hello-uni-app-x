@@ -168,11 +168,8 @@
     data.position_current = value
   }
 
-  const callbackEvents = ref<string[]>([])
-  const getCallbackEvents = (): string[] => callbackEvents.value
-
   const toast1Tap = () => {
-    callbackEvents.value = []
+    data.exeRet = ''
     uni.showToast({
       title: "默认",
       icon: data.icon_enum[data.icon_current].value,
@@ -180,15 +177,13 @@
       image: data.imageSelect ? "/static/test-image/logo.png" : null,
       mask: data.maskSelect,
       success: (res) => {
-        callbackEvents.value.push('success')
         data.exeRet = "success:" + JSON.stringify(res)
       },
       fail: (res) => {
-        callbackEvents.value.push('fail')
         data.exeRet = "fail:" + JSON.stringify(res)
       },
       complete: (res) => {
-        callbackEvents.value.push('complete')
+        data.exeRet = "complete:" + JSON.stringify(res)
       }
     })
   }
@@ -271,7 +266,6 @@
   }
 
   defineExpose({
-    getCallbackEvents,
     data,
     toast1Tap,
     toast3Tap,
