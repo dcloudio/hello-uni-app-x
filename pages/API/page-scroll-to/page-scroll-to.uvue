@@ -6,6 +6,7 @@
   <button type="default" class="btn-scrollToElement" @click="scrollToElement">
     scrollToElement
   </button>
+  <button type="default" @click="scrollToElementWithOffset">scrollToElement（offsetTop: -50）</button>
   <view class="bg-list-fff pos-relative d-flex flex-dir-column border-b-1-solid-c8c7cc-dark-3a3a3c" v-for="(_, index) in 10" :key="index">
     <view class="pos-relative d-flex flex-dir-row justify-between items-center h-100 list-item color-text-333">{{ index }}</view>
   </view>
@@ -18,13 +19,26 @@
 <script setup lang="ts">
   const title = ref('pageScrollTo')
 
+  const callbackEvents = ref<string[]>([])
+  const getCallbackEvents = (): string[] => callbackEvents.value
+
   const scrollTo = () => {
+    callbackEvents.value = []
     uni.pageScrollTo({
       scrollTop: 100,
       duration: 300,
       success: () => {
+        callbackEvents.value.push('success')
         console.log('success')
       },
+      fail: (res) => {
+        callbackEvents.value.push('fail')
+        console.log('pageScrollTo fail', res)
+      },
+      complete: (res) => {
+        callbackEvents.value.push('complete')
+        console.log('pageScrollTo complete', res)
+      }
     })
   }
 
@@ -38,7 +52,23 @@
     })
   }
 
+  const scrollToElementWithOffset = () => {
+    uni.pageScrollTo({
+      selector: '.custom-element',
+      offsetTop: -50,
+      duration: 300,
+      fail: (res) => {
+        console.log('pageScrollTo fail', res)
+      },
+      complete: (res) => {
+        console.log('pageScrollTo complete', res)
+      }
+    })
+  }
+
   defineExpose({
+    scrollToElementWithOffset,
+    getCallbackEvents,
     scrollTo
   })
 

@@ -174,7 +174,11 @@
     uni.offLocationChange(null)
   }
 
+  const completeCounts = reactive({ foreground: 0, background: 0 })
+  const getCompleteCounts = () => completeCounts
+
   const startLocationUpdate = () => {
+    completeCounts.foreground = 0
     // #ifdef APP
     if (data.providerList.length == 0) {
       uni.showToast({
@@ -193,6 +197,10 @@
     }
     // #endif
     uni.startLocationUpdate({
+      complete: (res) => {
+        completeCounts.foreground++
+        console.log('startLocationUpdate complete', res)
+      },
       provider: currentProvider.id,
       type: types.value[data.currentSelectedType].value,
       success: () => {
@@ -216,6 +224,7 @@
   }
 
   const startLocationUpdateBackground = () => {
+    completeCounts.background = 0
     // #ifdef APP
     if (data.providerList.length == 0) {
       uni.showToast({
@@ -234,6 +243,10 @@
     }
     // #endif
     uni.startLocationUpdateBackground({
+      complete: (res) => {
+        completeCounts.background++
+        console.log('startLocationUpdateBackground complete', res)
+      },
       provider: currentProvider.id,
       type: types.value[data.currentSelectedType].value,
       success: () => {
@@ -279,6 +292,7 @@
   })
 
   defineExpose({
+    getCompleteCounts,
     data,
     stopLocationUpdate
   })
