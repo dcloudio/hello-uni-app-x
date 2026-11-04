@@ -108,4 +108,10 @@ describe('Radio.uvue', () => {
       expect(await radio.attribute('radio-active-class')).toContain('radio-active')
     })
   }
+  if (isVapor && !isMP) it('radio class attributes', async () => {
+    const el = await page.$('#radio-vapor')
+    expect(await el.attribute('icon-class')).toContain('custom-radio-icon')
+    expect(await el.attribute('radio-class')).toContain('custom-radio')
+  })
+
 })
