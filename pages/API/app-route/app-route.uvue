@@ -11,6 +11,7 @@
       <view class="p-5-0 mt-15">
         <button type="primary" @click="navigateToTarget">普通跳转</button>
         <button @click="navigateToRewriteTarget">重写下一次跳转</button>
+        <button @click="navigateToRewritePreserveQueryTarget">重写并保留原参数</button>
         <button @click="startListen">开始监听</button>
         <button @click="stopListen">停止监听</button>
         <button @click="clearRecords">清空记录</button>
@@ -106,6 +107,7 @@
   }
 
   const stopListen = () => {
+    uni.offBeforeAppRoute(rewritePreserveQueryCallback)
     if (!data.isListening) {
       return
     }
@@ -136,6 +138,39 @@
     rewriteNextRoute = true
   }
 
+  const rewritePreserveQueryCallback = (event : BeforeAppRouteEvent) => {
+    if (event.openType != 'navigateTo' || event.path != TARGET_PATH) {
+      return
+    }
+    uni.offBeforeAppRoute(rewritePreserveQueryCallback)
+    uni.rewriteRoute({
+      url: `${TARGET_URL}?from=rewrite`,
+      preserveQuery: true,
+      success: (result) => {
+        data.rewriteRouteResult = result.errMsg
+      },
+      fail: (error) => {
+        data.rewriteRouteResult = error.errMsg
+      }
+    })
+  }
+
+  const enableRewritePreserveQuery = () => {
+    uni.offBeforeAppRoute(rewritePreserveQueryCallback)
+    uni.onBeforeAppRoute(rewritePreserveQueryCallback)
+  }
+
+  const navigateToRewritePreserveQueryTarget = () => {
+    rewriteNextRoute = false
+    enableRewritePreserveQuery()
+    uni.navigateTo({
+      url: `${TARGET_URL}?from=source&preserved=hello`,
+      fail: () => {
+        uni.offBeforeAppRoute(rewritePreserveQueryCallback)
+      }
+    })
+  }
+
   const navigateToRewriteTarget = () => {
     enableRewriteNextRoute()
     uni.navigateTo({
@@ -160,6 +195,8 @@
     stopListen,
     clearRecords,
     enableRewriteNextRoute,
+    enableRewritePreserveQuery,
+    navigateToRewritePreserveQueryTarget,
     navigateToTarget,
     navigateToRewriteTarget
   })
