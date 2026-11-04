@@ -249,7 +249,7 @@ describe('uni-bluetooth 真机接口自动化（未初始化/正常/连接/负�
 
 	beforeAll(async () => {
 		await grantAndroidPermissions()
-	page = await program.reLaunch('/pages/API/ble/ble')
+	page = await program.reLaunch('/pages/API/bluetooth-benchmark/bluetooth-benchmark')
 		await page.waitFor(3000)
 	})
 
