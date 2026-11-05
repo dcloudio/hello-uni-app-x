@@ -5,9 +5,11 @@ const isHarmony = platformInfo.startsWith('harmony')
 const isApp = isAndroid || isIOS || isHarmony
 const isSafari = platformInfo.indexOf('safari') > -1
 const isMP = platformInfo.startsWith('mp')
+const isVapor = process.env.UNI_APP_X_DOM2 === "true"
 
 describe('API-intersection-observer', () => {
-	if (isApp || isSafari || isMP) {
+	// Android 蒸汽模式已支持；iOS/Harmony 暂不支持，Safari/MP 也不支持
+	if ((isApp && !(isAndroid && isVapor)) || isSafari || isMP) {
 	  it('not support', () => {
 	    expect(1).toBe(1)
 	  })
