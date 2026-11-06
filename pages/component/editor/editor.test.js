@@ -130,6 +130,21 @@ describe('editor.uvue', () => {
     })
   }
 
+  async function expectWebSelectionStyle(item) {
+    const headHTML = await page.windowProperty('document.head.innerHTML')
+    const styleText = headHTML.replace(/\s/g, '')
+    const targetRule = /\[data-uni-selection-style="[^"]+"\]::selection/
+    if (!item.color) {
+      expect(headHTML).not.toMatch(targetRule)
+      return
+    }
+    expect(headHTML).toMatch(targetRule)
+    expect(styleText).toContain(`color:${item.color.replace(/\s/g, '')};`)
+    expect(styleText).toContain(
+      `background-color:${item.backgroundColor.replace(/\s/g, '')};`
+    )
+  }
+
   async function getInserImageSize() {
     await waitForData('data.insertImageWidth', value => value > 0, 2000)
     await waitForData('data.insertImageHeight', value => value > 0, 2000)
@@ -172,17 +187,31 @@ describe('editor.uvue', () => {
     await screenshot('editor-theme-custom-color')
   })
 
-  if (!isWeb && !isMP) {
-    it('::selection 样式切换和恢复默认截图', async () => {
+  if (!isMP) {
+    it('::selection 样式切换和恢复默认', async () => {
       const cases = [
         { index: 0, name: 'editor-selection-default' },
-        { index: 1, name: 'editor-selection-static' },
-        { index: 2, name: 'editor-selection-variable' }
+        {
+          index: 1,
+          name: 'editor-selection-static',
+          color: 'rgb(255, 0, 0)',
+          backgroundColor: 'rgb(255, 255, 0)'
+        },
+        {
+          index: 2,
+          name: 'editor-selection-variable',
+          color: 'rgb(255, 255, 255)',
+          backgroundColor: 'rgba(0, 122, 255, 0.65)'
+        }
       ]
       for (const item of cases) {
         await page.callMethod('onSelectionStyleChange', item.index)
         await waitForData('data.selectionStyleIndex', value => value === item.index, 1000)
         expect(await page.data('data.selectionStyleIndex')).toBe(item.index)
+        if (isWeb) {
+          await expectWebSelectionStyle(item)
+          continue
+        }
         await page.callMethod('clearEditor')
         await page.callMethod('insertSampleText')
         await page.waitFor(100)
@@ -191,6 +220,9 @@ describe('editor.uvue', () => {
       }
       await page.callMethod('onSelectionStyleChange', 0)
       await waitForData('data.selectionStyleIndex', value => value === 0, 1000)
+      if (isWeb) {
+        await expectWebSelectionStyle(cases[0])
+      }
     })
   }
 

@@ -6,7 +6,6 @@ const isWeb = platformInfo.startsWith('web')
 const isIos = platformInfo.startsWith('ios')
 const isHarmony = platformInfo.startsWith('harmony')
 const isAndroid = platformInfo.startsWith('android')
-const isApp = isAndroid || isIos || isHarmony
 const isAppWebView = process.env.UNI_AUTOMATOR_APP_WEBVIEW == 'true'
 
 const PAGE_PATH = '/pages/component/rich-text/rich-text'
@@ -114,17 +113,46 @@ describe('rich-text-test', () => {
     await page.waitFor(500)
   }
 
-  if (isApp && !isAppWebView) {
-    it('rich-text ::selection 样式切换和恢复默认截图', async () => {
+  async function expectWebSelectionStyle(item) {
+    const headHTML = await page.windowProperty('document.head.innerHTML')
+    const styleText = headHTML.replace(/\s/g, '')
+    const targetRule = /\[data-uni-selection-style="[^"]+"\]::selection/
+    if (!item.color) {
+      expect(headHTML).not.toMatch(targetRule)
+      return
+    }
+    expect(headHTML).toMatch(targetRule)
+    expect(styleText).toContain(`color:${item.color.replace(/\s/g, '')};`)
+    expect(styleText).toContain(
+      `background-color:${item.backgroundColor.replace(/\s/g, '')};`
+    )
+  }
+
+  if (!isAppWebView) {
+    it('rich-text ::selection 样式切换和恢复默认', async () => {
       const cases = [
         { index: 0, name: 'rich-text-selection-default' },
-        { index: 1, name: 'rich-text-selection-static' },
-        { index: 2, name: 'rich-text-selection-variable' }
+        {
+          index: 1,
+          name: 'rich-text-selection-static',
+          color: 'rgb(255, 0, 0)',
+          backgroundColor: 'rgb(255, 255, 0)'
+        },
+        {
+          index: 2,
+          name: 'rich-text-selection-variable',
+          color: 'rgb(255, 255, 255)',
+          backgroundColor: 'rgba(0, 122, 255, 0.65)'
+        }
       ]
       for (const item of cases) {
         await page.callMethod('onSelectionStyleChange', item.index)
         await page.waitFor(300)
         expect(await page.data('data.selectionStyleIndex')).toBe(item.index)
+        if (isWeb) {
+          await expectWebSelectionStyle(item)
+          continue
+        }
         await longPressSelectionStyleRichText()
         const image = await program.screenshot(deviceShotOptions)
         expect(image).toSaveImageSnapshot({
@@ -136,6 +164,9 @@ describe('rich-text-test', () => {
       await page.callMethod('onSelectionStyleChange', 0)
       await page.waitFor(300)
       expect(await page.data('data.selectionStyleIndex')).toBe(0)
+      if (isWeb) {
+        await expectWebSelectionStyle(cases[0])
+      }
     })
 
     it('rich-text user-select true', async () => {
