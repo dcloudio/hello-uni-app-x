@@ -1,3 +1,5 @@
+jest.setTimeout(35000)
+
 const PAGE_PATH = '/pages/component/editor/editor'
 const platformInfo = process.env.uniTestPlatformInfo.toLocaleLowerCase()
 const isWeb = platformInfo.startsWith('web') || platformInfo.startsWith('h5')
@@ -95,11 +97,11 @@ describe('editor.uvue', () => {
     await page.waitFor(600)
   }
 
-  async function longPressEditor(offsetX = 50, offsetY = 20) {
+  async function longPressEditor(offsetX = 60, offsetY = 20) {
     const point = await getEditorTapPoint(offsetX, offsetY)
     await program.tap({
       ...point,
-      duration: 3000
+      duration: 2000
     })
     await page.waitFor(500)
   }
@@ -151,28 +153,6 @@ describe('editor.uvue', () => {
     await resetEditorProps()
   })
 
-  it('::selection 样式切换和恢复默认截图', async () => {
-    const cases = [
-      { index: 0, name: 'editor-selection-default' },
-      { index: 1, name: 'editor-selection-static' },
-      { index: 2, name: 'editor-selection-variable' }
-    ]
-    for (const item of cases) {
-      await page.callMethod('onSelectionStyleChange', item.index)
-      await waitForData('data.selectionStyleIndex', value => value === item.index, 3000)
-      expect(await page.data('data.selectionStyleIndex')).toBe(item.index)
-      await page.callMethod('clearEditor')
-      await page.callMethod('insertSampleText')
-      await page.waitFor(500)
-      await longPressEditor()
-      await screenshot(item.name)
-    }
-    await page.callMethod('onSelectionStyleChange', 0)
-    await waitForData('data.selectionStyleIndex', value => value === 0, 3000)
-  })
-
-  return
-
   it('placeholder 截图', async () => {
     const readyCount = await page.data('data.readyCount')
     await page.callMethod('onPlaceholderChange', '自动化测试 editor placeHolder 修改')
@@ -201,16 +181,16 @@ describe('editor.uvue', () => {
       ]
       for (const item of cases) {
         await page.callMethod('onSelectionStyleChange', item.index)
-        await waitForData('data.selectionStyleIndex', value => value === item.index, 3000)
+        await waitForData('data.selectionStyleIndex', value => value === item.index, 1000)
         expect(await page.data('data.selectionStyleIndex')).toBe(item.index)
         await page.callMethod('clearEditor')
         await page.callMethod('insertSampleText')
-        await page.waitFor(500)
+        await page.waitFor(100)
         await longPressEditor()
         await screenshot(item.name)
       }
       await page.callMethod('onSelectionStyleChange', 0)
-      await waitForData('data.selectionStyleIndex', value => value === 0, 3000)
+      await waitForData('data.selectionStyleIndex', value => value === 0, 1000)
     })
   }
 
