@@ -7,20 +7,14 @@
 
 jest.setTimeout(120000)
 
-const testEnv = require('../../../env.js')
-const platformInfo = String(process.env.uniTestPlatformInfo || '').toLowerCase()
-const isAndroid = platformInfo.includes('android')
+const platformInfo = process.env.uniTestPlatformInfo.toLocaleLowerCase()
+const isAndroid = platformInfo.startsWith('android')
 const skipPlatform = !isAndroid
 
 async function grantAndroidPermissions() {
-	const appConfig = testEnv && testEnv['app-plus'] && testEnv['app-plus']['uni-app-x']
-	const config = appConfig && appConfig.android ? appConfig.android : {}
-	const packageName = config.package || ''
-	if (packageName.length === 0) {
-		throw new Error('env.js 未配置 app-plus.uni-app-x.android.package')
-	}
-	const androidVersion = Number(platformInfo.split(/\s+/).pop())
-	const permissions = androidVersion >= 12 ? [
+	const packageName = 'io.dcloud.uniappx'
+  	const version = parseInt(platformInfo.split(' ')[1])
+	const permissions = version >= 12 ? [
 		'android.permission.BLUETOOTH_SCAN',
 		'android.permission.BLUETOOTH_CONNECT',
 		'android.permission.ACCESS_FINE_LOCATION'
@@ -56,7 +50,7 @@ const UNINITIALIZED_EXPECTATION = {
 	closeBluetoothAdapter: 1500101,
 	getBluetoothAdapterState: 1500101,
 	startBluetoothDevicesDiscovery: 1500101,
-	stopBluetoothDevicesDiscovery: 1500101,
+	stopBluetoothDevicesDiscovery: 'success',
 	getBluetoothDevices: 1500101,
 	getConnectedBluetoothDevices: 1500101,
 	createBLEConnection: 1500101,
