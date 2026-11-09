@@ -1,12 +1,13 @@
 const container = 'list-view'
 const platform = (process.env.uniTestPlatformInfo || process.env.UNI_OS_NAME || '').toLowerCase()
+const isIos = platform.startsWith('ios')
 const describeApp = /^(android|ios|harmony)/.test(platform) ? describe : describe.skip
 const properties = [
-  ['bounces', 'changeBounces', true],
   ['showScrollbar', 'changeShowScrollbar', true],
   ['scrollEnabled', 'changeScrollEnabled', true],
   ['pagingEnabled', 'changePagingEnabled', false]
 ]
+if (isIos) properties.unshift(['bounces', 'changeBounces', true])
 const methodIds = [
   ['scroll-to', ['scroll-to']],
   ['scroll-into-view', ['scroll-into-view']],
@@ -113,8 +114,8 @@ describeApp(`ScrollViewContext / ${container}`, () => {
     expect(green).toBeGreaterThanOrEqual(7)
   }
 
-  it('四个属性开关测试顶部容器，刷新和二级面板分别共用容器', async () => {
-    expect((await page.$$('switch')).length).toBe(4)
+  it('属性开关测试顶部容器，刷新和二级面板分别共用容器', async () => {
+    expect((await page.$$('switch')).length).toBe(properties.length)
     expect(await page.$('#property-scroll')).not.toBeNull()
     for (const [id, buttons] of methodIds) {
       expect(await page.$(`#${id}`)).not.toBeNull()

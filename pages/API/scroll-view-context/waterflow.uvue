@@ -7,12 +7,14 @@
       </view>
     </flow-item>
   </waterflow>
+  <!-- #ifdef APP-IOS -->
   <boolean-data
     id="property-bounces"
-    title="bounces（边界回弹）"
+    title="bounces（边界回弹，仅 iOS）"
     :value="data.bounces"
     @change="changeBounces"
   />
+  <!-- #endif -->
   <boolean-data
     id="property-showScrollbar"
     title="showScrollbar（显示滚动条）"
@@ -108,17 +110,21 @@
   import { getScrollViewContext } from './scroll-view-context'
 
   const data = reactive({
+    // #ifdef APP-IOS
     bounces: true,
+    // #endif
     showScrollbar: true,
     scrollEnabled: true,
     pagingEnabled: false
   })
 
+  // #ifdef APP-IOS
   async function changeBounces(value: boolean) {
     const context = await getScrollViewContext('#property-scroll')
     context.bounces = value
     data.bounces = context.bounces
   }
+  // #endif
 
   async function changeShowScrollbar(value: boolean) {
     const context = await getScrollViewContext('#property-scroll')
@@ -171,7 +177,9 @@
 
   defineExpose({
     data,
+    // #ifdef APP-IOS
     changeBounces,
+    // #endif
     changeShowScrollbar,
     changeScrollEnabled,
     changePagingEnabled,
