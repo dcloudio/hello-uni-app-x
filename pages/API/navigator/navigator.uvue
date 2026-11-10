@@ -36,6 +36,9 @@
           <text class="label">onUnload触发时间戳:</text>
           <text>见控制台</text>
         </view>
+        <!-- #ifdef APP-HARMONY || WEB || MP-WEIXIN || MP-ALIPAY -->
+        <text>子页面事件返回：{{ eventReply }}</text>
+        <!-- #endif -->
         <view class="p-5-0">
           <button @tap="navigateTo" class="mt-10">
             跳转新页面，并传递数据
@@ -142,9 +145,21 @@
     })
   }
 
+  const eventReply = ref('')
+  const getEventReply = (): string => eventReply.value
+
   const navigateTo = () => {
+    eventReply.value = ''
     uni.navigateTo({
       url: '/pages/API/navigator/new-page/new-page-1?data=Hello',
+      // #ifdef APP-HARMONY || WEB || MP-WEIXIN || MP-ALIPAY
+      events: {
+        reply: (message: string) => {
+          eventReply.value = message
+          console.log('navigateTo events reply', message)
+        }
+      },
+      // #endif
       success(result) {
         console.log('navigateTo success', result.errMsg)
         // 自动化测试
@@ -434,6 +449,13 @@
       url: '/pages/API/navigator/new-page/onLoad-call-api'
     })
   }
+
+  defineExpose({
+    getEventReply,
+    navigateTo,
+    getLifeCycleNum,
+    setLifeCycleNumWrapper,
+  })
 
 </script>
 
