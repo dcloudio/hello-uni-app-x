@@ -4,6 +4,8 @@ const isVapor = process.env.UNI_APP_X_DOM2 === 'true'
 const isAppWebView = process.env.UNI_AUTOMATOR_APP_WEBVIEW === 'true'
 const PAGE_PATH = '/pages/CSS/media-query/media-query'
 const COMPONENT_ONLY_PATH = '/pages/CSS/media-query/component-only'
+// Chrome 对比例交叉乘积的等值和 min/max 使用 1/64 绝对容差，严格比较不使用。
+const RATIO_PRECISION = 1 / 64
 
 jest.setTimeout(60000)
 
@@ -56,6 +58,11 @@ describe('css-media-query', () => {
       'orientation-boolean': true,
       'not-portrait': width > height,
       'landscape-width': width > height && width >= 600,
+      'aspect-ratio': Math.abs(width - height) <= RATIO_PRECISION,
+      'min-aspect-ratio': width >= height - RATIO_PRECISION,
+      'max-aspect-ratio': width <= height + RATIO_PRECISION,
+      'range-aspect-ratio': width > height && width * 9 <= height * 16 + RATIO_PRECISION,
+      'aspect-ratio-boolean': true,
       'min-width': width >= 600,
       'max-width': width <= 600,
       'min-height': height >= 500,
@@ -79,6 +86,7 @@ describe('css-media-query', () => {
     await expectMatch('component-width', width >= 600)
     await expectMatch('component-height', height >= 500)
     await expectMatch('component-portrait', height >= width)
+    await expectMatch('component-aspect-ratio', width >= height - RATIO_PRECISION)
   }
 
   async function setComponentVisible(visible) {
@@ -126,7 +134,7 @@ describe('css-media-query', () => {
     }
   })
 
-  it('首次加载应用方向、宽高、范围和组合条件', async () => {
+  it('首次加载应用方向、宽高、宽高比、范围和组合条件', async () => {
     await expectPageRules()
   })
 
@@ -138,7 +146,7 @@ describe('css-media-query', () => {
     await expectComponentRules()
   })
 
-  it('旋转后页面和组件按实际视口更新方向、宽高及组合条件', async () => {
+  it('旋转后页面和组件按实际视口更新方向、宽高、宽高比及组合条件', async () => {
     await setComponentVisible(true)
     for (const orientation of ['portrait', 'landscapeLeft', 'portrait']) {
       await rotate(orientation)
