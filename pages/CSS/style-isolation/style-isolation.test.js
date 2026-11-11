@@ -24,7 +24,7 @@ describe('style-isolation', () => {
 
   it('externalClasses 与内部类名字符串拼接后可更新样式', async () => {
     const container = await page.$('#external-class-concat-case')
-    const scope = isMpWeixin ? await page.$('#external-class-concat-component') : container
+    const scope = isMpWeixin ? await page.$('.external-class-concat-component') : container
     expect(scope).not.toBeNull()
     const box = await scope.$('.box')
     expect(box).not.toBeNull()
