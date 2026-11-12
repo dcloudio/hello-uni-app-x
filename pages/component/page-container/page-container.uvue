@@ -190,18 +190,18 @@
       <view class="uni-title uni-common-mt">
         <text class="uni-title-text"> 动画时长 </text>
       </view>
-      <input-data defaultValue="300" title="duration：动画时长（毫秒，非负整数）" type="number"
-        @confirm="confirmContainerDuration"></input-data>
-      <text class="slider-down-info example-note">当前动画时长 {{ containerDuration }}ms。输入非负整数后打开弹层查看效果；无效输入不生效。</text>
-      <button class="mt-5" @click="durationContainerShow = true">打开属性示例弹层</button>
+      <slider id="duration-slider" :value="exampleData.containerDuration" :min="0" :max="2000" :step="100"
+        @changing="changeContainerDuration" @change="changeContainerDuration"></slider>
+      <text class="uni-info uni-btn-v">duration：{{ exampleData.containerDuration }}ms（0–2000ms）</text>
+      <button class="mt-5" @click="exampleData.durationContainerShow = true">打开属性示例弹层</button>
     </view>
 
-    <page-container id="duration-test-container" :show="durationContainerShow" position="bottom"
-      :duration="containerDuration" @afterleave="durationContainerShow = false">
+    <page-container id="duration-test-container" :show="exampleData.durationContainerShow" position="bottom"
+      :duration="exampleData.containerDuration" @afterleave="exampleData.durationContainerShow = false">
       <view class="container">
         <text class="container-title">动画时长测试</text>
-        <text class="container-content">当前动画时长：{{ containerDuration }}ms</text>
-        <button type="primary" @click="durationContainerShow = false">关闭容器</button>
+        <text class="container-content">当前动画时长：{{ exampleData.containerDuration }}ms</text>
+        <button type="primary" @click="exampleData.durationContainerShow = false">关闭容器</button>
       </view>
     </page-container>
 
@@ -209,29 +209,29 @@
       <view class="uni-title uni-common-mt">
         <text class="uni-title-text"> z-index 重叠对比 </text>
       </view>
-      <text class="slider-down-info example-note">A 打开后自动打开 B。B=100 时 A 在上，B=300 时 B 在上。</text>
-      <button id="open-z-index-low" :disabled="zIndexAShow || zIndexBShow" @click="openZIndexExample(100)">打开 A=200、B=100</button>
-      <button id="open-z-index-high" class="mt-5" :disabled="zIndexAShow || zIndexBShow" @click="openZIndexExample(300)">打开 A=200、B=300</button>
-      <text id="z-index-hit-result">最近点击：{{ zIndexHit }}</text>
+      <text class="uni-info uni-btn-v">A 打开后自动打开 B。B=100 时 A 在上，B=300 时 B 在上。</text>
+      <button id="open-z-index-low" :disabled="exampleData.zIndexAShow || exampleData.zIndexBShow" @click="openZIndexExample(100)">打开 A=200、B=100</button>
+      <button id="open-z-index-high" class="mt-5" :disabled="exampleData.zIndexAShow || exampleData.zIndexBShow" @click="openZIndexExample(300)">打开 A=200、B=300</button>
+      <text id="z-index-hit-result">最近点击：{{ exampleData.zIndexHit }}</text>
     </view>
 
-    <page-container id="z-index-layer-a" :show="zIndexAShow" position="bottom" :overlay="false" :z-index="200"
+    <page-container id="z-index-layer-a" :show="exampleData.zIndexAShow" position="bottom" :overlay="false" :z-index="200"
       custom-style="width: 85%; left: 0; right: auto;" @afterenter="openZIndexLayerB" @afterleave="closeZIndexExample">
-      <view class="z-index-card z-index-card-a" @click="zIndexHit = 'A（蓝色）'">
-        <text class="z-index-card-title">A（蓝色）z-index=200</text>
-        <text class="z-index-card-text">点击两层重叠空白区域，测试弹层响应</text>
-        <text class="z-index-card-text">最近点击：{{ zIndexHit }}</text>
-        <button size="mini" @click.stop="toggleZIndexLayerB">切换 B 层级（当前 {{ zIndexBValue }}）</button>
+      <view class="uni-container z-index-card-a" @click="exampleData.zIndexHit = 'A（蓝色）'">
+        <text class="uni-h3 z-index-card-text">A（蓝色）z-index=200</text>
+        <text class="uni-common-mb z-index-card-text">点击两层重叠空白区域，测试弹层响应</text>
+        <text class="uni-common-mb z-index-card-text">最近点击：{{ exampleData.zIndexHit }}</text>
+        <button size="mini" @click.stop="toggleZIndexLayerB">切换 B 层级（当前 {{ exampleData.zIndexBValue }}）</button>
         <button class="mt-5" size="mini" @click.stop="closeZIndexExample">关闭两层</button>
       </view>
     </page-container>
-    <page-container id="z-index-layer-b" :show="zIndexBShow" position="bottom" :overlay="false" :z-index="zIndexBValue"
-      custom-style="width: 85%; left: auto; right: 0;" @afterleave="closeZIndexExample">
-      <view class="z-index-card z-index-card-b" @click="zIndexHit = 'B（橙色）'">
-        <text class="z-index-card-title">B（橙色）z-index={{ zIndexBValue }}</text>
-        <text class="z-index-card-text">点击两层重叠空白区域，测试弹层响应</text>
-        <text class="z-index-card-text">最近点击：{{ zIndexHit }}</text>
-        <button size="mini" @click.stop="toggleZIndexLayerB">切换 B 层级（当前 {{ zIndexBValue }}）</button>
+    <page-container id="z-index-layer-b" :show="exampleData.zIndexBShow" position="bottom" :overlay="false" :z-index="exampleData.zIndexBValue"
+      custom-style="width: 85%; left: auto; right: 0;" @afterenter="exampleData.zIndexBReady = true" @afterleave="closeZIndexExample">
+      <view class="uni-container z-index-card-b" @click="exampleData.zIndexHit = 'B（橙色）'">
+        <text class="uni-h3 z-index-card-text">B（橙色）z-index={{ exampleData.zIndexBValue }}</text>
+        <text class="uni-common-mb z-index-card-text">点击两层重叠空白区域，测试弹层响应</text>
+        <text class="uni-common-mb z-index-card-text">最近点击：{{ exampleData.zIndexHit }}</text>
+        <button size="mini" @click.stop="toggleZIndexLayerB">切换 B 层级（当前 {{ exampleData.zIndexBValue }}）</button>
         <button class="mt-5" size="mini" @click.stop="closeZIndexExample">关闭两层</button>
       </view>
     </page-container>
@@ -240,14 +240,14 @@
       <view class="uni-title uni-common-mt">
         <text class="uni-title-text"> 弹层生命周期事件 </text>
       </view>
-      <button id="open-event-container" :disabled="eventContainerShow" @click="openEventContainer">打开事件测试弹层</button>
-      <text class="slider-down-info example-note">打开后关闭弹层，查看事件顺序；重新打开会清空记录。</text>
-      <text class="slider-down-info example-note">预期：beforeenter → enter → afterenter → beforeleave → leave → afterleave</text>
-      <text class="slider-down-info example-note">点击遮罩额外触发 clickoverlay。</text>
-      <text id="container-event-log">{{ eventContainerLog.join(' → ') }}</text>
+      <button id="open-event-container" :disabled="exampleData.eventContainerShow" @click="openEventContainer">打开事件测试弹层</button>
+      <text class="uni-info uni-btn-v">打开后关闭弹层，查看事件顺序；重新打开会清空记录。</text>
+      <text class="uni-info uni-btn-v">预期：beforeenter → enter → afterenter → beforeleave → leave → afterleave</text>
+      <text class="uni-info uni-btn-v">点击遮罩额外触发 clickoverlay。</text>
+      <text id="container-event-log">{{ exampleData.eventContainerLog.join(' → ') }}</text>
     </view>
 
-    <page-container id="event-test-container" :show="eventContainerShow" position="bottom" :duration="500"
+    <page-container id="event-test-container" :show="exampleData.eventContainerShow" position="bottom" :duration="500"
       @clickoverlay="recordContainerEvent('clickoverlay')"
       @beforeenter="recordContainerEvent('beforeenter')"
       @enter="recordContainerEvent('enter')"
@@ -257,8 +257,8 @@
       @afterleave="onEventContainerAfterLeave">
       <view class="container">
         <text class="container-title">生命周期事件测试</text>
-        <text class="container-content">{{ eventContainerLog.join(' → ') }}</text>
-        <button id="close-event-container" type="primary" @click="eventContainerShow = false">关闭并观察退出事件</button>
+        <text class="container-content">{{ exampleData.eventContainerLog.join(' → ') }}</text>
+        <button id="close-event-container" type="primary" @click="closeEventContainer">关闭并观察退出事件</button>
       </view>
     </page-container>
 
@@ -548,51 +548,64 @@
     showStackedPop3.value = false
   }
 
-  // 新增属性与事件示例
-  const zIndexAShow = ref(false)
-  const zIndexBShow = ref(false)
-  const zIndexBValue = ref(100)
-  const zIndexHit = ref('尚未点击')
+  // zIndex、duration属性与事件示例
+  // 自动化读取使用 reactive，避免 ref 状态无法访问。
+  const exampleData = reactive({
+    zIndexAShow: false,
+    zIndexBShow: false,
+    zIndexBReady: false,
+    zIndexBValue: 100,
+    zIndexHit: '尚未点击',
+    eventContainerShow: false,
+    eventContainerLog: [] as string[],
+    durationContainerShow: false,
+    containerDuration: 300,
+  })
   const openZIndexExample = (value : number) => {
-    zIndexBValue.value = value
-    zIndexHit.value = '尚未点击'
-    zIndexAShow.value = true
+    exampleData.zIndexBReady = false
+    exampleData.zIndexBValue = value
+    exampleData.zIndexHit = '尚未点击'
+    exampleData.zIndexAShow = true
   }
   const openZIndexLayerB = () => {
-    if (zIndexAShow.value) zIndexBShow.value = true
+    if (exampleData.zIndexAShow) exampleData.zIndexBShow = true
   }
   const toggleZIndexLayerB = () => {
-    zIndexBValue.value = zIndexBValue.value == 100 ? 300 : 100
+    exampleData.zIndexBValue = exampleData.zIndexBValue == 100 ? 300 : 100
   }
   const closeZIndexExample = () => {
-    zIndexAShow.value = false
-    zIndexBShow.value = false
+    exampleData.zIndexAShow = false
+    exampleData.zIndexBShow = false
   }
 
-  const eventContainerShow = ref(false)
-  const eventContainerLog = ref<string[]>([])
   const openEventContainer = () => {
-    eventContainerLog.value = []
-    eventContainerShow.value = true
+    exampleData.eventContainerLog = []
+    exampleData.eventContainerShow = true
+  }
+  const closeEventContainer = () => {
+    exampleData.eventContainerShow = false
   }
   const recordContainerEvent = (name : string) => {
-    eventContainerLog.value.push(name)
+    exampleData.eventContainerLog.push(name)
     console.log('page-container lifecycle:', name)
   }
   const onEventContainerAfterLeave = () => {
     recordContainerEvent('afterleave')
-    eventContainerShow.value = false
+    exampleData.eventContainerShow = false
   }
 
-  const durationContainerShow = ref(false)
-  const containerDuration = ref(300)
-  const confirmContainerDuration = (value : number) => {
-    if (Number.isFinite(value) && value >= 0 && Math.floor(value) == value) {
-      containerDuration.value = value
-    }
+  const changeContainerDuration = (event : UniSliderChangeEvent) => {
+    exampleData.containerDuration = event.detail.value
   }
 
   defineExpose({
+    exampleData,
+    changeContainerDuration,
+    openZIndexExample,
+    toggleZIndexLayerB,
+    closeZIndexExample,
+    openEventContainer,
+    closeEventContainer,
     data,
     showContainer,
     navigateBack
@@ -715,9 +728,6 @@
       border-bottom-color: #2d2d2d;
     }
   }
-  .z-index-card {
-    padding: 16px;
-  }
   .z-index-card-a {
     height: 320px;
     background-color: #cce5ff;
@@ -726,18 +736,7 @@
     height: 260px;
     background-color: #ffd6a3;
   }
-  .z-index-card-title {
-    color: #222222;
-    font-size: 18px;
-    margin-bottom: 10px;
-  }
   .z-index-card-text {
     color: #222222;
-    margin-bottom: 10px;
-  }
-  .example-note {
-    margin-top: 5px;
-    margin-bottom: 5px;
-    line-height: 18px;
   }
 </style>
