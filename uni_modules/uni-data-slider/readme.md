@@ -25,4 +25,4 @@ const percent = ref(0)
 
 默认在 `change` 时回写数字。开启 `live` 后，拖动的 `changing` 事件也会回写；最终 `change` 仍回写并转发。两种模式都会转发原始 `change`、`changing` 事件，不通过 watch 维护副本。
 
-其他原生属性和监听器透传到 slider。页面使用 `ref` 绑定，数值校正和交互行为遵循原生 slider。可以独立用于参数配置；需要校验时置于 `uni-forms` 内并绑定表单模型和字段名。
+仅支持显式声明的属性和事件，不通过 `$attrs` 自动透传。页面使用 `ref` 绑定，数值校正和交互行为遵循原生 slider。可以独立用于参数配置；需要校验时置于 `uni-forms` 内并绑定表单模型和字段名。

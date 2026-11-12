@@ -25,7 +25,7 @@ const description = ref('')
 | disabled | Boolean | `false` | 是否禁用 |
 
 - `update:modelValue` 回传字符串，`input` 回传原始 `UniInputEvent`。
-- 其他原生属性和监听器（如 maxlength、focus、blur、confirm）透传给 input。
+- 仅支持显式声明的属性和事件，不通过 `$attrs` 自动透传。需要其他原生能力时，在组件中补充对应的 Props、绑定或事件转发。
 - 数据使用 `ref`。组件不镜像一份本地状态，也不自行转换为数字。
 - 可以独立用于参数配置；参与表单校验时置于 `uni-forms` 内并提供 `name` 与表单模型。
 - 在其他项目使用时，需提供 `--text-color`、`--border-color` 的主题值；缺失时使用亮色 fallback。

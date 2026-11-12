@@ -25,8 +25,8 @@ const colors = ref(['black', 'white', 'gray', 'red', 'green', 'blue'])
 | disabled | Boolean | `false` | 是否禁用 |
 
 - `update:modelValue` 回传字符串，`selectchange` 转发底层组合框选中的字符串。
-- 未声明的组合框属性与监听器透传到底层组件。默认单选的行为和主题样式由 `uni-combobox` 负责。
+- 仅支持显式声明的属性和事件，不通过 `$attrs` 自动透传。默认单选的行为和主题样式由 `uni-combobox` 负责。
 - 使用 `control-id` 定位表单项，避免覆盖底层组合框用于计算弹层位置和宽度的内部 ID。
-- 转发 `input` 作用域插槽及其 `value`、`input`、`focus`、`disabled` 参数。仅提供该插槽时才启用底层的可输可选模式，未提供时保持默认单选模式。
+- 逐项绑定并转发 `input` 作用域插槽的 `value`、`input`、`focus`、`disabled` 参数，不使用对象形式的 `v-bind`。仅提供该插槽时才启用底层的可输可选模式，未提供时保持默认单选模式。
 - 页面绑定值与选项数组使用 `ref`，组件不镜像一份本地状态。
 - 可以独立用于参数配置；参与表单校验时置于 `uni-forms` 内并提供 `name` 与表单模型。

@@ -20,6 +20,6 @@ const enabled = ref(false)
 | controlId | String | `''` | 原生 switch 的 ID |
 | disabled | Boolean | `false` | 是否禁用 |
 
-`change` 时先通过 `update:modelValue` 回写布尔值，再转发原始 `UniSwitchChangeEvent`。其他原生属性和监听器透传到 switch。组件没有额外本地状态，页面使用 `ref` 绑定。
+`change` 时先通过 `update:modelValue` 回写布尔值，再转发原始 `UniSwitchChangeEvent`。仅支持显式声明的属性和事件，不通过 `$attrs` 自动透传。组件没有额外本地状态，页面使用 `ref` 绑定。
 
 可以独立用于参数配置；参与表单校验时置于 `uni-forms` 内并提供 `name` 与表单模型。样式由原生 switch 与 uni-forms 的主题规则负责。
