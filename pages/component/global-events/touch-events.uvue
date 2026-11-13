@@ -1,8 +1,8 @@
 <template>
-  <scroll-view class="flex-1">
+  <scroll-view style="flex: 1">
     <page-head title="拖拽图标测试相关事件"></page-head>
     <!-- #ifndef MP-ALIPAY -->
-    <view class="p-0-15 mt-15 bottom-20">
+    <view class="uni-padding-wrap uni-common-mt" style="bottom: 20px;">
       <navigator url="/pages/component/global-events/touch-events-case" hover-class="none">
         <button type="default">
           stopPropagation / preventDefault
@@ -10,23 +10,33 @@
       </navigator>
     </view>
     <!-- #endif -->
-    <view class="w-full flex-dir-column items-center">
-      <view class="w-300 u-h-300 items-center justify-center border-style-solid" @touchstart="onViewTouchStart">
-        <image class="w-100 h-100" id="icon" src="../image/logo.png" @touchstart="onTouchStart" @touchcancel="onTouchCancel"
+    <view class="container">
+      <view class="view-box" @touchstart="onViewTouchStart">
+        <image class="icon" id="icon" src="../image/logo.png" @touchstart="onTouchStart" @touchcancel="onTouchCancel"
           @touchmove="onTouchMove" @touchend="onTouchEnd"></image>
       </view>
 
     </view>
     <view v-if="touchEvent !== null">
-      <text class="mt-10 fs-18">touches: </text>
+      <text class="title1">touches: </text>
       <template v-for="(touch, index) in touchEvent!.touches" :key="index">
-        <text class="u-mt-5 fs-16">touch[{{ index }}]:</text>
+        <text class="title2">touch[{{ index }}]:</text>
         <text>identifier: {{touch.identifier}}</text>
         <text>pageX: {{ touch.pageX }}, pageY: {{ touch.pageY }}</text>
         <text>clientX: {{ touch.clientX }}, clientY: {{ touch.clientY }}</text>
         <text>screenX: {{ touch.screenX }}, screenY: {{ touch.screenY }}</text>
       </template>
     </view>
+    <view v-if="showBottomTouchTest" id="bottom-touch-test"
+      style="position: fixed; left: 0; right: 0; bottom: 0; height: var(--uni-safe-area-inset-bottom);"
+      @touchstart="recordBottomTouch('touchstart')" @touchend="recordBottomTouch('touchend')"
+      @touchcancel="recordBottomTouch('touchcancel')" @tap="recordBottomTouch('tap')" />
+    <view v-if="showTouchEndTest" id="touch-end-coordinate-test"
+      style="position: fixed; left: 20px; right: 20px; top: 100px; height: 180px; background-color: #cfe4ff;"
+      @touchstart="recordTouchEndCoordinates($event, 'start')"
+      @touchmove="recordTouchEndCoordinates($event, 'move')"
+      @touchend="recordTouchEndCoordinates($event, 'end')"
+      @touchcancel="recordTouchEndCoordinates($event, 'cancel')" />
   </scroll-view>
 </template>
 
@@ -45,6 +55,107 @@ const lastY = ref(0)
 const dragTouchId = ref(-1)
 const touchEvent = ref(null as TouchEvent | null)
 const icon = ref(null as UniElement | null)
+const showBottomTouchTest = ref(false)
+const showTouchEndTest = ref(false)
+type TouchCoordinateSample = {
+  identifier: number,
+  screenX: number,
+  screenY: number,
+  clientX: number,
+  clientY: number,
+  pageX: number,
+  pageY: number
+}
+let coordinateStart : TouchCoordinateSample | null = null
+let coordinateMove : TouchCoordinateSample | null = null
+let coordinateEnd : TouchCoordinateSample | null = null
+let coordinateMoveCount = 0
+let coordinateEndCount = 0
+let coordinateCancelled = false
+let coordinateActiveAtEnd = -1
+
+function setTouchEndTest(enabled : boolean) {
+  coordinateStart = null
+  coordinateMove = null
+  coordinateEnd = null
+  coordinateMoveCount = 0
+  coordinateEndCount = 0
+  coordinateCancelled = false
+  coordinateActiveAtEnd = -1
+  showTouchEndTest.value = enabled
+}
+
+function recordTouchEndCoordinates(event : TouchEvent, phase : string) {
+  if (phase == 'move') {
+    event.preventDefault()
+  }
+  if (phase == 'cancel') {
+    coordinateCancelled = true
+    return
+  }
+  if (event.changedTouches.length != 1 ||
+      (phase == 'start' && event.touches.length != 1)) {
+    coordinateCancelled = true
+    return
+  }
+  const touch = event.changedTouches[0]
+  const start = coordinateStart
+  if (phase != 'start' && (start == null || touch.identifier != start.identifier)) {
+    coordinateCancelled = true
+    return
+  }
+  // 保存数值快照，避免原生触点对象在后续事件中更新。
+  const sample : TouchCoordinateSample = {
+    identifier: touch.identifier,
+    screenX: touch.screenX,
+    screenY: touch.screenY,
+    clientX: touch.clientX,
+    clientY: touch.clientY,
+    pageX: touch.pageX,
+    pageY: touch.pageY
+  }
+  if (phase == 'start') {
+    coordinateStart = sample
+  } else if (phase == 'move') {
+    coordinateMove = sample
+    coordinateMoveCount++
+  } else if (phase == 'end') {
+    coordinateEnd = sample
+    coordinateEndCount++
+    coordinateActiveAtEnd = event.touches.length
+  }
+}
+
+function getTouchEndTestResult() {
+  return {
+    start: coordinateStart,
+    lastMove: coordinateMove,
+    end: coordinateEnd,
+    moveCount: coordinateMoveCount,
+    endCount: coordinateEndCount,
+    cancelled: coordinateCancelled,
+    activeAtEnd: coordinateActiveAtEnd
+  }
+}
+
+function getTouchEndTestRect() : DOMRect | null {
+  return uni.getElementById('touch-end-coordinate-test')?.getBoundingClientRect()
+}
+let bottomTouchEvents : string[] = []
+
+function setBottomTouchTest(enabled : boolean) {
+  bottomTouchEvents = []
+  showBottomTouchTest.value = enabled
+}
+
+function recordBottomTouch(type : string) {
+  bottomTouchEvents.push(type)
+}
+
+function getBottomTouchEvents() : string[] {
+  return bottomTouchEvents.slice()
+}
+
 const data = reactive({
   touchTargets: "",
   touchTargetsCount: 0,
@@ -139,6 +250,42 @@ onReady(() => {
 })
 
 defineExpose({
-  data
+  data,
+  setBottomTouchTest,
+  getBottomTouchEvents,
+  setTouchEndTest,
+  getTouchEndTestResult,
+  getTouchEndTestRect
 })
 </script>
+
+<style>
+  .container {
+    width: 100%;
+    flex-direction: column;
+    align-items: center;
+  }
+
+  .view-box {
+    width: 300px;
+    height: 300px;
+    align-items: center;
+    justify-content: center;
+    border-style: solid;
+  }
+
+  .icon {
+    width: 100px;
+    height: 100px;
+  }
+
+  .title1 {
+    margin-top: 10px;
+    font-size: 18px;
+  }
+
+  .title2 {
+    margin-top: 5px;
+    font-size: 16px;
+  }
+</style>
