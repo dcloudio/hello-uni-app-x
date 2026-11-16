@@ -1,4 +1,5 @@
 <script setup lang="ts">
+  import { isEditableAttribute } from './types'
   import type { ComponentSyntax, TemplateAttribute, TemplateDescription, TemplateValue, TemplateModel, TemplateChange, TemplateControl } from './types'
 
   defineOptions({ name: 'ComponentTemplate', styleIsolation: 'app', inheritAttrs: false })
@@ -22,7 +23,16 @@
     controlPrefix: 'component-template', title: '', controls: () => ({}), colorOptions: () => []
   })
   const emit = defineEmits<{ change: [change: TemplateChange] }>()
-  const properties = computed(() => (props.syntax.attributes ?? []).filter((item) => !item.name.startsWith('[event]')))
+  const properties = computed(() => {
+    const attributes = (props.syntax.attributes ?? []).filter(isEditableAttribute)
+    const grouped: TemplateAttribute[] = []
+    for (const type of ['switch', 'slider', 'combobox', 'input']) {
+      for (const attribute of attributes) {
+        if (typeOf(attribute) == type) grouped.push(attribute)
+      }
+    }
+    return grouped
+  })
 
   function description(value: TemplateDescription | undefined): string {
     return typeof value == 'string' ? value : (value?.value ?? '')
@@ -37,6 +47,7 @@
   }
 
   function typeOf(attribute: TemplateAttribute): 'input' | 'switch' | 'slider' | 'combobox' {
+    if (attribute.values != null && attribute.values.length > 0) return 'combobox'
     const type = attribute.docType ?? attribute.type ?? ''
     if (type == 'boolean') return 'switch'
     if (type == 'number') return 'slider'
@@ -44,11 +55,8 @@
     return 'input'
   }
 
-  function enumItems(attribute: TemplateAttribute) {
-    return (attribute.values ?? []).map((item) => ({ value: item.name, text: description(item.description) || item.name }))
-  }
-
   function optionsOf(attribute: TemplateAttribute): string[] {
+    if (attribute.values != null && attribute.values.length > 0) return attribute.values.map((item) => item.name)
     const current = String(valueOf(attribute))
     return current == '' || props.colorOptions.includes(current) ? props.colorOptions : [current].concat(props.colorOptions)
   }
@@ -67,19 +75,16 @@
   <text v-if="description(syntax.description) != ''" class="uni-comment">{{ description(syntax.description) }}</text>
   <slot name="preview"></slot>
   <slot name="actions"></slot>
-  <template v-for="attribute in properties" :key="attribute.name">
-    <text class="uni-h4">{{ attribute.name }}</text>
-    <view :id="id(attribute.name + '-example')" class="component-template-card">
-      <text class="uni-comment">{{ description(attribute.description) }}</text>
-      <enum-data-checkbox v-if="attribute.values != null && attribute.values.length > 0" :id="id(attribute.name)"
-        :title="attribute.name" :model-value="valueOf(attribute)" :items="enumItems(attribute)" :show-toast="false"
-        @update:modelValue="updateValue(attribute.name, $event)" />
-      <form-item v-else :type="typeOf(attribute)" :control-id="id(attribute.name)" :label="attribute.name"
+  <view v-if="properties.length > 0" :id="id('properties')" class="component-template-card">
+    <view v-for="(attribute, index) in properties" :key="attribute.name" :id="id(attribute.name + '-example')"
+      class="component-template-field" :class="index == properties.length - 1 ? 'component-template-field-last' : ''">
+      <text v-if="description(attribute.description) != ''" class="uni-h4">{{ description(attribute.description) }}</text>
+      <form-item :type="typeOf(attribute)" :control-id="id(attribute.name)" :label="attribute.name"
         :model-value="valueOf(attribute)" :options="optionsOf(attribute)" :min="controlOf(attribute).min"
         :max="controlOf(attribute).max" :step="controlOf(attribute).step" :live="controlOf(attribute).live"
         @update:modelValue="updateValue(attribute.name, $event)" />
     </view>
-  </template>
+  </view>
   <slot name="events"></slot>
 </template>
 
@@ -87,7 +92,17 @@
   .component-template-card {
     padding: 10px 14px;
     margin-bottom: 8px;
+    margin-top: 8px;
     border-radius: 10px;
     background-color: var(--list-background-color, #ffffff);
+  }
+
+  .component-template-field {
+    padding: 2px 0 6px;
+    border-bottom: 1px solid var(--border-color, rgba(0, 0, 0, 0.06));
+  }
+
+  .component-template-field-last {
+    border-bottom-width: 0;
   }
 </style>

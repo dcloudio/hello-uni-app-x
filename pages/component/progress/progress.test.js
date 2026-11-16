@@ -1,6 +1,6 @@
 const syntax = require('./progress-syntax.json')
 const platform = process.env.UNI_PLATFORM || ''
-const attributes = syntax.attributes.filter(item => !item.name.startsWith('[event]'))
+const attributes = syntax.attributes.filter(item => !item.name.startsWith('[event]') && !Object.keys(item).includes('deprecated'))
 const platformInfo = process.env.uniTestPlatformInfo.toLocaleLowerCase()
 const isMP = platformInfo.startsWith('mp')
 const isWeb = platformInfo.startsWith('web')
@@ -160,6 +160,7 @@ describe('Progress component-template', () => {
   }
 
   it('syntax controls share one preview and preserve automation examples', async () => {
+    expect(await page.$('#progress-properties')).not.toBeNull()
     for (const attribute of attributes) {
       expect(await page.$('#progress-' + attribute.name + '-example')).not.toBeNull()
       expect(await page.$('#progress-' + attribute.name)).not.toBeNull()
@@ -171,6 +172,13 @@ describe('Progress component-template', () => {
     expect(await page.$('#progress-event-activeend-run')).not.toBeNull()
     expect(await page.$('#progress-event-activeend-log')).not.toBeNull()
     expect(await page.$('#progress-event-activeend-preview')).toBeNull()
+  })
+
+  it('does not generate deprecated attribute controls', async () => {
+    for (const attribute of syntax.attributes.filter(item => Object.keys(item).includes('deprecated'))) {
+      expect(await page.$('#progress-' + attribute.name)).toBeNull()
+      expect(await page.$('#progress-' + attribute.name + '-example')).toBeNull()
+    }
   })
 
   for (const attribute of attributes.filter(item => item.defaultValue != null && !unsupported(item.name))) {
