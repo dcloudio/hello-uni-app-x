@@ -1,10 +1,11 @@
 <script setup lang="ts">
   import { state, setEventCallbackNum } from '@/store/index.ts'
   import progressSyntax from './progress-syntax.json'
-  import { createTemplateModel } from '@/components/component-template/types'
+  import { createTemplateModel, resetTemplateModel, updateTemplateModel, filterSyntaxAttributes } from '@/components/component-template/types'
   import type { TemplateValue, TemplateChange, TemplateControl } from '@/components/component-template/types'
 
-  const syntax = ref(progressSyntax)
+  const syntax = ref(filterSyntaxAttributes(progressSyntax))
+  const supportsActiveend = computed(() => syntax.value.attributes?.some((attribute) => attribute.name == '[event]activeend') === true)
 
   interface ProgressProperties {
     [name: string]: TemplateValue;
@@ -20,7 +21,7 @@
     'active-mode': string;
   }
 
-  const progressProps = ref(createTemplateModel(syntax.value) as ProgressProperties)
+  const progressProps = createTemplateModel(syntax.value) as ProgressProperties
   const colorOptions = ref(['black', 'white', 'gray', 'red', 'green', 'blue'])
   const controls = ref<{ [name: string]: TemplateControl }>({
     duration: { min: 1, max: 100, step: 1, live: true },
@@ -32,19 +33,19 @@
   const previewLogs = ref<{ [name: string]: string }>({})
 
   function updateProgressProperty(change: TemplateChange) {
-    progressProps.value[change.name] = change.value
+    updateTemplateModel(progressProps, change)
   }
 
   function resetProgressProps() {
-    progressProps.value = createTemplateModel(syntax.value) as ProgressProperties
+    resetTemplateModel(progressProps, syntax.value)
     previewLogs.value = {}
   }
 
   async function runPreviewAnimation() {
-    progressProps.value.active = true
-    progressProps.value.percent = 0
+    progressProps.active = true
+    progressProps.percent = 0
     await nextTick()
-    progressProps.value.percent = 70
+    progressProps.percent = 70
   }
 
   function onPreviewActiveEnd(event: UniProgressActiveendEvent) {
@@ -126,8 +127,10 @@
     <template #events>
       <text class="uni-h4">事件</text>
       <view class="uni-card">
-        <button id="progress-event-activeend-run" @click="runPreviewAnimation">触发 activeend</button>
-        <text id="progress-event-activeend-log" class="uni-log">{{ previewLogs.activeend ?? '尚未触发' }}</text>
+        <template v-if="supportsActiveend">
+          <button id="progress-event-activeend-run" @click="runPreviewAnimation">触发 activeend</button>
+          <text id="progress-event-activeend-log" class="uni-log">{{ previewLogs.activeend ?? '尚未触发' }}</text>
+        </template>
         <text class="uni-comment">可触摸上方进度条，查看通用触摸与点击事件。</text>
         <text id="progress-general-log" class="uni-log">{{ previewLogs.general ?? '尚未触发通用事件' }}</text>
       </view>

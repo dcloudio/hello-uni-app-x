@@ -92,7 +92,7 @@
 
 ## 数据和事件
 
-- 页面传给封装组件的绑定值、候选选项列表都使用 `ref` 定义。不要把这些配置值混入已有的 `reactive data`，也不要为了使用组件新增一份同步状态。
+- 页面传给封装组件的候选项、控件配置使用 ref；属性模型直接使用 createTemplateModel 返回的 reactive，不再 ref 包装。不要为了使用组件新增同步副本，也不要修改原有自动化 data。
 - `form-item` 以 `modelValue` 为数据来源，用户操作后触发 `update:modelValue`；不要通过 watch 和内部 ref 镜像同一个值。原有的 `enum-data-checkbox` 为兼容未绑定模型时的 checked 初始化，保留原有内部 ref。
 - `form-item type="input"` 的 `v-model` 始终为字符串；即使选择数字键盘，也不自动转为 number。有限范围的数值配置优先使用 slider。
 - 事件参数按下表读取，不要把所有封装组件的事件都当作 `event.detail.value`：
@@ -138,19 +138,23 @@
 
 ### 语法数据业务组件
 
-需要根据语法生成属性控制区时，使用 `component-template`，页面通过 ref 持有属性值、数值范围、候选项等数据，并通过插槽提供真实预览：
+需要根据语法生成属性控制区时，使用 component-template。页面持有 reactive 属性模型，通过插槽提供真实预览：
 
 ```html
 <script setup lang="ts">
   import progressSyntax from './progress-syntax.json'
-  import { createTemplateModel } from '@/components/component-template/types'
-  const syntax = ref(progressSyntax)
-  const properties = ref(createTemplateModel(syntax.value))
+  import { createTemplateModel, resetTemplateModel, updateTemplateModel, filterSyntaxAttributes } from '@/components/component-template/types'
+  const syntax = ref(filterSyntaxAttributes(progressSyntax))
+  const properties = createTemplateModel(syntax.value)
   const controls = ref({ percent: { min: 0, max: 100, step: 1, live: true } })
   const colors = ref(['black', 'white', 'gray', 'red', 'green', 'blue'])
 
   function updateProperty(change) {
-    properties.value[change.name] = change.value
+    updateTemplateModel(properties, change)
+  }
+
+  function resetProperties() {
+    resetTemplateModel(properties, syntax.value)
   }
 </script>
 
@@ -161,17 +165,36 @@
       <!-- 页面按原生组件声明显式绑定所需属性，完整绑定见 progress 页面。 -->
       <progress id="progress-preview" :percent="Number(properties.percent)" />
     </template>
+    <template #actions>
+      <button @click="resetProperties">重置属性</button>
+    </template>
   </component-template>
 </template>
 ```
 
-component-template 的 model-value 必须来自页面。模板只读取这个对象并生成属性控件，修改时通过 change 回传 `{ name, value }`；页面在处理函数中更新自己的 ref。字段级事件避免连续修改多个属性时互相覆盖，模板不得通过内部 ref、watch 副本或 props 对象突变保存属性值。
+component-template 的 model-value 必须来自页面。模板只读取对象并通过 change 回传 `{ name, value }`；页面使用 updateTemplateModel 更新自己的 reactive，不使用 .value。模板不得通过内部副本或 props 对象突变保存属性值。
 
-`createTemplateModel` 是无状态初始化函数，供页面按 JSON 默认值创建属性对象，不由模板隐式初始化数据。页面提供 controls（min、max、step、live）和 color-options；模板不得硬编码 percent、duration 等组件专用规则。
+createTemplateDefaults 返回普通默认值对象；createTemplateModel 将其包装为 reactive。resetTemplateModel 原地删除旧键并合入新默认值，保留 proxy 身份，语法变化后也不残留旧字段。不要重新赋值替换模型，也不需要逐字段重置。页面提供 controls（min、max、step、live）和 color-options，模板不硬编码组件专用规则。
+
+### 兼容性过滤
+
+filterSyntaxAttributes、默认值初始化和模板渲染共用同一套规则：
+
+- deprecated 字段存在即排除；事件也检查兼容性，但不会生成普通属性输入框。
+- 每条属性或事件的 uniPlatform 必须同时具备 App Android、iOS、Harmony 和 Web 支持信息。
+- 各目标优先读取 unixVaporVer。只有该字段为 undefined 时回退 unixVer；Vapor 为 x、空值或无有效值时不允许回退。最终为 x、缺失或空值时排除。
+- 其他非空值按“不为 x”的要求通过，包括版本号、√、-。这不是按当前 SDK 版本比较，也不能据此确认原生运行支持。
+- 不以 uniVer、hostVer 或组件级信息猜测缺失的属性兼容性。小程序不参与这项四目标共同支持判断。
+- values 无独立 uniPlatform 时沿用属性；显式声明时按同一规则过滤。所有候选均被排除时不生成该属性。原默认候选被移除时改用剩余第一项，否则保留显式默认值（包括 false、0、空字符串）。
+- 返回新的语法对象，不修改源 JSON；重复过滤结果保持一致。
+
+按此规则，progress 的 border-radius、font-size 因 Web 标为 x 不再生成控制项，activeend 因 Web 标为 x 不再生成事件按钮；原有 progress-default 固定测试实例及用例继续保留。
 
 preview 插槽中的真实组件完全由页面定义和显式绑定，多个属性共同作用于同一个预览。actions 插槽用于页面的重置等操作，events 插槽用于页面的事件运行按钮、回调处理和日志；这些数据与方法也都留在页面。
 
-数字使用 slider，布尔值使用 switch，颜色使用 combobox；存在 `values` 时直接生成 enum-data-checkbox，候选值和说明从语法 JSON 派生。旧 color 与 activeColor 的优先级由页面绑定与原生组件行为决定，模板不处理具体组件的属性关系。
+数字使用 slider，布尔值使用 switch，颜色使用 combobox；非空标量 values 使用 combobox，候选来自 values[].name。默认值缺失时取第一项，否则使用类型基础默认值。存在默认值可判定的 number/string、boolean/string 联合按实际值类型生成；数组、对象、回调和类型不明的联合不能静默转为字符串。嵌套 values 描述的是数据结构，不是普通枚举。
+
+复杂属性不加入自动默认模型，模板显示说明，页面通过 properties 插槽增加专用控件和数据；events 插槽负责原生事件与回调，模板不能仅依据事件名称生成业务逻辑。完整目录检查见 component-template语法库审查报告.md；审查脚本为 components/component-template/audit.cjs。
 
 页面上供既有自动化使用的固定示例必须保留。progress 页面的 progress-default、progress-plain、progress-plain-second、progress-blue、设置/清除按钮，以及对应的 data、页面方法和事件计数均保留原有契约；不能因为引入模板而删除。模板预览和这些自动化示例使用独立状态。
 
@@ -181,7 +204,7 @@ preview 插槽中的真实组件完全由页面定义和显式绑定，多个属
 - `progress-activeColor`：该属性的控制项。
 - `progress-preview`：页面 preview 插槽中，所有属性共同驱动的真实 progress。
 
-progress 页面的事件按钮和日志 ID 仍为 progress-event-activeend-run、progress-event-activeend-log。页面在 preview 插槽中监听 activeend 并更新页面日志，在 events 插槽中显示结果；component-template 不认识 activeend，也不转发任何原生事件。
+事件能力通过兼容性过滤后，页面才生成相应按钮和日志。例如 activeend 可用时使用 progress-event-activeend-run、progress-event-activeend-log；component-template 不认识具体事件，也不转发原生事件。
 
 progress 示例直接导入 `pages/component/progress/progress-syntax.json`，该文件是语法库 `uvue/progress.json` 的完整本地副本。同步时整体更新并检查 JSON 相等，不再手工维护精简 TS 属性表；默认值、values、valueSet、说明和 uniPlatform 均保留。
 
@@ -205,7 +228,7 @@ progress 示例直接导入 `pages/component/progress/progress-syntax.json`，�
 
 - 重构完成后进行两轮 review：第一轮检查目录、依赖、命名、样式归属和旧调用兼容；第二轮检查 v-model、事件、外部值更新、禁用状态及平台条件分支，并修复发现的问题。
 - `page.$` 和 `page.$$` 只使用稳定的 ID 选择器，页面中新增的交互控件应有唯一 ID。
-- 逐项测试“控制项 change → 页面 ref → 插槽内真实组件”的映射，并检查页面从外部更新、重置属性时控件同步刷新。模板中不允许直接出现 progress 等被测原生节点。原有 progress-default 等固定示例及其自动化测试必须保留。
+- 逐项测试“控制项 change → 页面 reactive → 插槽内真实组件”的映射，并验证 reset 保留 proxy 身份、删除旧键、恢复默认值，且控件同步刷新。模板不得包含被测原生节点；progress-default 等固定示例必须保留。
 - 控件修改后测试应验证事件传递和 v-model 回写，例如 slider 触发 `change` 后控件值和预览属性同步；不要只通过 `setData` 验证页面状态。模拟触发事件不等于设备上的真实拖动验证。
 - 对 slider 分别检查默认模式与 `live` 模式；对 combobox 检查默认单选、下拉面板的宽度、位置和选择回写。
 - 模板测试等待异步属性更新后再断言，通过 `*-reset` 按钮恢复状态，并验证多个属性能组合生效。固定示例测试继续使用原有页面 data 和暴露方法；模板控制项不应修改这些测试数据。

@@ -1,6 +1,20 @@
 const syntax = require('./progress-syntax.json')
 const platform = process.env.UNI_PLATFORM || ''
-const attributes = syntax.attributes.filter(item => !item.name.startsWith('[event]') && !Object.keys(item).includes('deprecated'))
+function isSupportedTarget(target) {
+  const version = target?.unixVaporVer !== undefined ? target.unixVaporVer : target?.unixVer
+  return typeof version === 'string' && version.trim() !== '' && version.trim().toLowerCase() !== 'x'
+}
+function supportedOnAnyTarget(item) {
+  const metadata = item.uniPlatform
+  function collect(value) {
+    if (value == null) return []
+    return [value.web, value.harmony, ...Object.values(value.app || {}), ...Object.values(value.mp || {}), ...collect(value.uniPlatform)]
+  }
+  const targets = collect(metadata)
+  return targets.length === 0 || targets.some(isSupportedTarget)
+}
+const attributes = syntax.attributes.filter(item => !item.name.startsWith('[event]') && !Object.keys(item).includes('deprecated') && supportedOnAnyTarget(item))
+const supportsActiveend = syntax.attributes.some(item => item.name === '[event]activeend' && supportedOnAnyTarget(item))
 const platformInfo = process.env.uniTestPlatformInfo.toLocaleLowerCase()
 const isMP = platformInfo.startsWith('mp')
 const isWeb = platformInfo.startsWith('web')
@@ -169,8 +183,13 @@ describe('Progress component-template', () => {
     for (const id of ['progress-preview', 'progress-default', 'progress-plain', 'progress-plain-second', 'progress-blue']) {
       expect(await page.$('#' + id)).not.toBeNull()
     }
-    expect(await page.$('#progress-event-activeend-run')).not.toBeNull()
-    expect(await page.$('#progress-event-activeend-log')).not.toBeNull()
+    if (supportsActiveend) {
+      expect(await page.$('#progress-event-activeend-run')).not.toBeNull()
+      expect(await page.$('#progress-event-activeend-log')).not.toBeNull()
+    } else {
+      expect(await page.$('#progress-event-activeend-run')).toBeNull()
+      expect(await page.$('#progress-event-activeend-log')).toBeNull()
+    }
     expect(await page.$('#progress-event-activeend-preview')).toBeNull()
   })
 
@@ -178,6 +197,12 @@ describe('Progress component-template', () => {
     for (const attribute of syntax.attributes.filter(item => Object.keys(item).includes('deprecated'))) {
       expect(await page.$('#progress-' + attribute.name)).toBeNull()
       expect(await page.$('#progress-' + attribute.name + '-example')).toBeNull()
+    }
+  })
+
+  it('excludes attributes unsupported on every declared target', async () => {
+    for (const attribute of syntax.attributes.filter(item => !item.name.startsWith('[event]') && !supportedOnAnyTarget(item))) {
+      expect(await page.$('#progress-' + attribute.name)).toBeNull()
     }
   })
 
@@ -189,7 +214,7 @@ describe('Progress component-template', () => {
   }
 
   for (const [name, value] of [['percent', 65], ['stroke-width', 8], ['border-radius', 5], ['font-size', 18], ['duration', 10]]) {
-    const test = unsupported(name) ? it.skip : it
+    const test = !attributes.some(item => item.name === name) || unsupported(name) ? it.skip : it
     test(name + ' updates the shared preview without changing legacy examples', async () => {
       const control = await page.$('#progress-' + name)
       const preview = await page.$('#progress-preview')
@@ -210,14 +235,15 @@ describe('Progress component-template', () => {
     expect(await read(preview, 'show-info')).toBe('true')
   })
 
-  it('activeend handler displays the shared preview event detail', async () => {
+  const eventTest = supportsActiveend ? it : it.skip
+  eventTest('activeend handler displays the shared preview event detail', async () => {
     await (await page.$('#progress-preview')).trigger('activeend', { curPercent: 70 })
     const log = await page.$('#progress-event-activeend-log')
     await page.waitFor(async () => (await log.text()).includes('curPercent=70'))
     expect(await log.text()).toContain('activeend')
   })
 
-  it('page actions update the slotted preview and generated controls together', async () => {
+  eventTest('page actions update the slotted preview and generated controls together', async () => {
     await (await page.$('#progress-event-activeend-run')).tap()
     const preview = await page.$('#progress-preview')
     const percent = await page.$('#progress-percent')
@@ -226,7 +252,7 @@ describe('Progress component-template', () => {
     expect(await (await page.$('#progress-default')).attribute('percent')).toBe('0')
   })
 
-  const animationTest = unsupported('[event]activeend') ? it.skip : it
+  const animationTest = !supportsActiveend || unsupported('[event]activeend') ? it.skip : it
   animationTest('plays the shared preview and receives native activeend', async () => {
     await (await page.$('#progress-event-activeend-run')).tap()
     const log = await page.$('#progress-event-activeend-log')
