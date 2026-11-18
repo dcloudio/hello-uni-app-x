@@ -48,7 +48,7 @@ describe('label.uvue', () => {
     await labelText.tap()
     expect(await getData('checkboxForValue')).toEqual(['for1'])
   })
-  if (isApp) {
+  if (isApp || isWeb) {
     it('disabled：禁用文字联动不影响复选框直接操作', async () => {
       const checkbox = await page.$('#label-disabled-checkbox')
       const labelText = await page.$('#label-disabled-example')
