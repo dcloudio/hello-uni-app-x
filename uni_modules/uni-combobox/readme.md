@@ -2,9 +2,12 @@
 
 ## 用途和场景
 
-uni-combobox 用于从候选列表中单选一个值，交互形态类似原生 select。适合省市区、年级、状态等选项数量有限、需要展开浮层选择的场景。
+uni-combobox 是可输入可选择的组合组件。其弹出层悬浮在组件下方，区域有限，适合等选项数量较少、可输入的场景。
 
-默认是单选模式，只能选择不能输入。通过 `input` 具名插槽传入 input 组件后，切换为可输入、可选择的组合模式。
+默认是单选模式，只能选择不能输入。此时交互形态类似HTML的select标签。
+
+通过 `input` 具名插槽传入 input 组件后，切换为可输入、可选择的组合模式。
+通过插槽传入 input，可以避免在本组件中封装太多 input 的属性、事件，方便使用者使用所有 input 功能。
 
 ## 使用方式（职责分工）
 
@@ -12,7 +15,10 @@ uni-combobox 用于从候选列表中单选一个值，交互形态类似原生 
   - 渲染选择框、占位文字、右侧箭头与候选浮层。
   - 计算浮层位置，下方空间不足且上方更充足时自动向上展开；浮层通过 `teleport` 渲染到页面层，不受组件尺寸裁剪。
   - 默认只读选择；组合模式下按输入内容过滤候选并高亮匹配项。
-  - 关闭交互：点击组件外部、页面滚动、按 Esc、返回键（App/MP）都会关闭浮层。
+  - 同一页面最多展开一个组合框。打开另一个组合框时，当前浮层会自动关闭。
+  - 点击浮层和触发器以外的区域会关闭浮层。Web 端键盘焦点移到组件外时也会关闭。
+  - 小程序点击另一个组合框的触发器可直接切换，点击空白处由透明遮罩关闭浮层。
+  - 页面滚动、按 Esc、返回键（App/MP）也会关闭浮层。
   - web 端键盘交互：`Tab` 聚焦后可用 `ArrowUp`/`ArrowDown` 移动高亮项、`Enter` 选中、`Esc` 关闭。
   - 候选项为空时的提示文案跟随应用语言（简体中文、繁体中文、英文、法文、拉丁文）。
 - 使用者负责：
@@ -32,7 +38,7 @@ const options : string[] = ['一年级', '二年级', '三年级']
 const value = ref('')
 ```
 
-普通单选模式下点击组件任意位置都会打开完整候选列表，点击候选项即选中并关闭浮层。
+普通单选模式下点击主体或右侧箭头打开完整候选列表，再次点击关闭浮层；点击候选项即选中并关闭浮层。
 
 ## 组合模式（可输入、可选择）
 
@@ -42,6 +48,7 @@ const value = ref('')
     <input
       :value="value"
       :disabled="disabled"
+      :confirm-hold="true"
       placeholder="选择或输入城市"
       @input="input"
       @focus="focus"
@@ -50,7 +57,9 @@ const value = ref('')
 </uni-combobox>
 ```
 
-输入时会打开候选浮层，并按包含关系过滤候选项。点击右侧箭头打开时展示完整候选列表，并高亮当前输入匹配项。禁用后不可输入、展开或选择候选项。
+点击输入框时打开候选浮层，已展开时再次点击保持展开，方便调整光标。输入时按包含关系过滤候选项。点击右侧箭头切换浮层开关，打开时展示完整候选列表，并高亮当前输入匹配项。禁用后不可输入、展开或选择候选项。
+
+组合模式下的输入组件需设置 `confirm-hold`（Web 端 `confirm-hold`、App 端 `confirm-hold`）。Web 端内置 input 组件默认 `confirm-hold` 为 `false`，会在按回车时触发确认并主动失焦（`input.blur()`）；开启后回车不再失焦，用键盘选中候选后焦点仍保留在输入框中。该行为在输入组件内部于 `keyup` 阶段执行，`keydown` 中的 `preventDefault()` 无法阻止，因此必须由输入组件自身开启。
 
 ## 自定义样式
 
@@ -68,6 +77,7 @@ const value = ref('')
   option-text-highlight-class="demo-option-highlight"
   option-row-highlight-class="demo-option-row-highlight"
   result-text-class="demo-result-text"
+  placeholder-class="demo-placeholder-text"
 />
 ```
 
@@ -78,7 +88,8 @@ const value = ref('')
 - `option-text-class`：候选项文字。
 - `option-text-highlight-class`：高亮候选项文字。
 - `option-row-highlight-class`：高亮候选项整行。
-- `result-text-class`：单选模式结果文字。
+- `result-text-class`：单选模式的结果文字和占位文字。
+- `placeholder-class`：仅在单选模式未选中任何值时应用于占位文字。使用 `input` 插槽时，在插槽内的输入组件上设置 `placeholder-class`。
 
 浮层的定位、最大高度等布局由组件内部控制，外部样式类不应覆盖这些属性。
 
