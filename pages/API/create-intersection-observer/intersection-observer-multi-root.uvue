@@ -41,7 +41,7 @@
 	</view>
 </template>
 
-<script setup lang="uts">
+<script setup lang="ts">
 	const outerTop = ref(0)
 	const innerTop = ref(0)
 	const innerScrollTop = ref(0)
@@ -63,11 +63,18 @@
 		innerTop.value = Math.round(event.detail.scrollTop)
 	}
 
-	// list-view 不支持 scrollTo，自动化测试通过 scroll-top 控制内层滚动位置
-	function jest_scrollInner(y : number) {
-		innerScrollTop.value = y > 0 ? y - 1 : 1
-		nextTick(() => {
-			innerScrollTop.value = y
+	// list-view 不支持 scrollTo，自动化测试通过 scroll-top 控制内层滚动位置。
+	// 返回 Promise，待目标值真正写入后 resolve，保证测试端 await page.callMethod 具备完成语义。
+	function jest_scrollInner(y : number) : Promise<void> {
+		return new Promise<void>((resolve, _reject) => {
+			// 先写入一个不同的值，避免 list-view 忽略与上次相同的 scroll-top
+			innerScrollTop.value = y > 0 ? y - 1 : 1
+			nextTick(() => {
+				innerScrollTop.value = y
+				nextTick(() => {
+					resolve()
+				})
+			})
 		})
 	}
 
