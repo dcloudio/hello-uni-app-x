@@ -160,9 +160,12 @@ describe('Storage管理器页面-多类型新增', () => {
     // 验证所有类型都添加成功
     const list = await page.callMethod('getStorageList')
     if (!isMP) {
-      expect(list.length).toBe(types.length)
+      // getStorageList 返回应用的全部存储，只校验本测试创建的数据。
+      const testItems = list.filter(item => item.key.startsWith('test_'))
+      const expectedKeys = types.map(type => `test_${type.toLowerCase()}`)
+      expect(testItems.map(item => item.key).sort()).toEqual(expectedKeys.sort())
       for (const type of types) {
-        const item = list.find(item => item.key === `test_${type.toLowerCase()}`)
+        const item = testItems.find(item => item.key === `test_${type.toLowerCase()}`)
         expect(item).toBeDefined()
         expect(item.type).toBe(type)
       }
