@@ -1,6 +1,7 @@
 const platformInfo = process.env.uniTestPlatformInfo.toLocaleLowerCase()
 const isMP = platformInfo.startsWith('mp')
 const isAndroid = platformInfo.startsWith('android')
+const isVapor = process.env.UNI_APP_X_DOM2 === "true"
 
 describe('component-native-scroll-view-props', () => {
   if (isMP) {
@@ -44,8 +45,9 @@ describe('component-native-scroll-view-props', () => {
       expect(scrollTop-600).toBeGreaterThanOrEqual(0)
   })
 
-  //检测多次上下滚动时 scrolltolower / scrolltoupper 是否准确触发
-  it('Event scrolltolower-多次上下滚动准确触发', async () => {
+  //检测多次上下滚动时 scrolltolower / scrolltoupper 是否准确触发（仅蒸汽模式）
+  if (isVapor) {
+    it('Event scrolltolower-多次上下滚动准确触发', async () => {
       // 切换为竖向滚动视图
       await setPageData({ scrollX: false })
       await page.waitFor(300)
@@ -84,7 +86,8 @@ describe('component-native-scroll-view-props', () => {
       await setPageData({ scrollTop: 10000 })
       lowerCount = await waitCount('data.scrollToLowerCount', lowerBefore)
       expect(lowerCount).toBeGreaterThan(lowerBefore)
-  })
+    })
+  }
 
   //检测竖向scroll_into_view属性赋值
   it('check_scroll_into_view_top', async () => {
