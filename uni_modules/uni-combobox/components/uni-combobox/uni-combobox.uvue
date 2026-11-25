@@ -86,10 +86,10 @@
 			>
 				<text class="uni-combobox-pop__item-text" :class="[optionTextClass, index == highlightedIndex ? optionTextHighlightClass : '']" flatten>{{ item }}</text>
 				<!-- #ifdef uniVersion>=5.36 -->
-				<text v-if="item == currentValue && currentValue != ''" class="uni-combobox-pop__check" flatten>{{'\uEA08'}}</text>
+				<text v-if="item == currentValue && currentValue != ''" class="uni-combobox-pop__check" :class="index == highlightedIndex ? 'uni-combobox-pop__check--highlight' : ''" flatten>{{'\uEA08'}}</text>
 				<!-- #endif -->
 				<!-- #ifdef uniVersion<5.36 -->
-				<text v-if="item == currentValue && currentValue != ''" class="uni-combobox-pop__check" flatten></text>
+				<text v-if="item == currentValue && currentValue != ''" class="uni-combobox-pop__check" :class="index == highlightedIndex ? 'uni-combobox-pop__check--highlight' : ''" flatten></text>
 				<!-- #endif -->
 			</view>
 		</scroll-view>
@@ -685,7 +685,7 @@ function updatePosition(onComplete : (() => void) | null = null) {
 }
 
 // #endif
-// #ifndef APP
+// #ifndef APP || WEB
 function updatePosition() {
 	const element = anchorRef.value
 	if (element == null) {
@@ -791,6 +791,15 @@ function updatePositionThenOpen() {
 // 只观察外部交互，不阻止默认行为或事件传播。
 // #ifdef WEB
 let webInteractionListening = false
+let webPositionFrame : number | null = null
+
+function updatePosition() {
+	const element = anchorRef.value
+	if (isUnmounted || !opened.value || !popupReady.value || element == null) {
+		return
+	}
+	applyPopupRect(element.getBoundingClientRect())
+}
 
 function isWebEventInside(event : Event, element : UniElement | null) : boolean {
 	return element instanceof Node && event.target instanceof Node && element.contains(event.target)
@@ -802,11 +811,24 @@ function onWebOutsideInteraction(event : Event) {
 	}
 }
 
+function scheduleWebPositionUpdate() {
+	if (isUnmounted || !opened.value || !popupReady.value || webPositionFrame != null) {
+		return
+	}
+	// 同一帧内的页面和嵌套容器滚动只测量一次，使用滚动后的触发器坐标。
+	webPositionFrame = window.requestAnimationFrame(() => {
+		webPositionFrame = null
+		updatePosition()
+	})
+}
+
 function onWebOutsideScroll(event : Event) {
 	if (!isWebEventInside(event, popupRef.value)) {
-		closeOptions()
+		scheduleWebPositionUpdate()
 	}
 }
+
+onResize(scheduleWebPositionUpdate)
 // #endif
 
 // #ifdef APP
@@ -932,11 +954,9 @@ function startPageInteractionListeners(page : UniPage) {
 		return
 	}
 	webInteractionListening = true
-	document.addEventListener('pointerdown', onWebOutsideInteraction, { capture: true, passive: true })
+	// 点击后再关闭，避免触摸滚动或拖动滚动条时在按下阶段关闭浮层。
 	document.addEventListener('click', onWebOutsideInteraction, true)
 	document.addEventListener('focusin', onWebOutsideInteraction, true)
-	document.addEventListener('touchmove', onWebOutsideScroll, { capture: true, passive: true })
-	document.addEventListener('wheel', onWebOutsideScroll, { capture: true, passive: true })
 	document.addEventListener('scroll', onWebOutsideScroll, { capture: true, passive: true })
 	// #endif
 	// #ifdef APP
@@ -961,13 +981,14 @@ function startPageInteractionListeners(page : UniPage) {
 function stopPageInteractionListeners() {
 	// #ifdef WEB
 	if (webInteractionListening) {
-		document.removeEventListener('pointerdown', onWebOutsideInteraction, true)
 		document.removeEventListener('click', onWebOutsideInteraction, true)
 		document.removeEventListener('focusin', onWebOutsideInteraction, true)
-		document.removeEventListener('touchmove', onWebOutsideScroll, true)
-		document.removeEventListener('wheel', onWebOutsideScroll, true)
 		document.removeEventListener('scroll', onWebOutsideScroll, true)
 		webInteractionListening = false
+	}
+	if (webPositionFrame != null) {
+		window.cancelAnimationFrame(webPositionFrame)
+		webPositionFrame = null
 	}
 	// #endif
 	// #ifdef APP
@@ -1430,7 +1451,7 @@ onBackPress(() : boolean => {
 	/* #endif */
 }
 
-.uni-combobox-pop__item--highlight .uni-combobox-pop__check {
+.uni-combobox-pop__check--highlight {
 	color: #171717;
 	/* #ifdef uniVersion<5.36 */
 	border-right-color: #171717;
@@ -1533,13 +1554,13 @@ onBackPress(() : boolean => {
 	}
 
 	.uni-combobox-pop__check,
-	.uni-combobox-pop__item--highlight .uni-combobox-pop__check {
+	.uni-combobox-pop__check--highlight {
 		color: #fafafa;
 	}
 
 	/* #ifdef uniVersion<5.36 */
 	.uni-combobox-pop__check,
-	.uni-combobox-pop__item--highlight .uni-combobox-pop__check {
+	.uni-combobox-pop__check--highlight {
 		border-right-color: #fafafa;
 		border-bottom-color: #fafafa;
 	}
