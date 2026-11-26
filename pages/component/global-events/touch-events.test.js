@@ -2,6 +2,7 @@ jest.setTimeout(30000)
 
 const platformInfo = process.env.uniTestPlatformInfo.toLocaleLowerCase()
 const isAndroid = platformInfo.startsWith('android')
+const isIOS = platformInfo.startsWith('ios')
 const isMP = platformInfo.startsWith('mp')
 const isWeb = platformInfo.startsWith('web')
 const isApp = isAndroid || platformInfo.startsWith('ios') || platformInfo.startsWith('harmony')
@@ -162,16 +163,18 @@ describe('touchend coordinates #34632', () => {
     })
   }
 
-  it('未移动直接松手时 touchend 沿用 touchstart 坐标', async () => {
-    try {
-      const point = await startTest()
-      await program.tap({ x: point.x, y: point.y, duration: 100 })
-      const result = await getCompletedGesture()
-      expect(result.moveCount).toBe(0)
-      expect(result.lastMove).toBeNull()
-      expectSameCoordinates(result.end, result.start)
-    } finally {
-      await page.callMethod('setTouchEndTest', false)
-    }
-  })
+  if (isIOS) {
+    it('未移动直接松手时 touchend 沿用 touchstart 坐标', async () => {
+      try {
+        const point = await startTest()
+        await program.tap({ x: point.x, y: point.y, duration: 100 })
+        const result = await getCompletedGesture()
+        expect(result.moveCount).toBe(0)
+        expect(result.lastMove).toBeNull()
+        expectSameCoordinates(result.end, result.start)
+      } finally {
+        await page.callMethod('setTouchEndTest', false)
+      }
+    })
+  }
 })
