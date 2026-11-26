@@ -115,7 +115,7 @@ describe('Storage管理器页面-多类型新增', () => {
     await page.waitFor(300)
     // 获取弹窗元素
     const mask = await page.$('.dialog-mask')
-    const typeItems = await mask.$$('.edit-type-radio')
+    const typeItems = await page.$$('.edit-type-radio')
     // 测试每种类型
     for (let i = 0; i < typeItems.length; i++) {
       await typeItems[i].tap()
@@ -146,7 +146,7 @@ describe('Storage管理器页面-多类型新增', () => {
       const keyInput = await mask.$('.edit-input')
       const valueTextarea = await mask.$('.edit-textarea')
       const saveBtn = await mask.$('.btn-save')
-      const typeRadios = await mask.$$('.edit-type-radio')
+      const typeRadios = await page.$$('.edit-type-radio')
       // 选择类型
       const typeIndex = types.indexOf(type)
       await typeRadios[typeIndex].tap()
