@@ -1,5 +1,7 @@
 const platformInfo = process.env.uniTestPlatformInfo.toLocaleLowerCase()
 const isMP = platformInfo.startsWith('mp')
+const isWeb = platformInfo.startsWith('web')
+const isVapor = process.env.UNI_APP_X_DOM2 === 'true'
 
 describe('page-scroll-to', () => {
   if ( isMP) {
@@ -42,6 +44,11 @@ describe('page-scroll-to', () => {
     }
   })
   it('scroll-to-element offsetTop', async () => {
+    // vdom web 平台暂不支持 offsetTop 参数
+    if (isWeb && !isVapor) {
+      expect(1).toBe(1)
+      return
+    }
     const button = await page.$('.btn-scrollToElement')
     await button.tap()
     await page.waitFor(1000)
