@@ -46,6 +46,13 @@ describe('API-theme-change', () => {
     const systemInfoBefore = await program.callUniMethod('getSystemInfoSync')
     const osThemeBefore = systemInfoBefore.osTheme
 
+    // 前置条件：仅当系统处于浅色主题时该用例才具备回归检测能力。
+    // 深色系统下 osTheme 本应为 dark，即使存在“切 dark 后污染 osTheme”的缺陷，最终断言也会通过，
+    // 因此必须显式校验，避免产生假通过。
+    if (osThemeBefore !== 'light') {
+      throw new Error(`该用例需要系统处于浅色主题，当前 osTheme 为 ${osThemeBefore}，请在浅色系统下运行`)
+    }
+
     await page.callMethod('setAppTheme', 'dark')
     await page.waitFor(500)
     expect(await page.data('data.appTheme')).toBe('dark')
