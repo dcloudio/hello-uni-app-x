@@ -1,10 +1,10 @@
-const PAGE_PATH = '/pages/API/atob-btoa/atob-btoa'
+const PAGE_PATH = '/pages/API/atob/atob'
 const platformInfo = process.env.uniTestPlatformInfo.toLocaleLowerCase()
 const isMP = platformInfo.startsWith('mp')
 const isHarmony = platformInfo.startsWith('harmony')
 
 describe('atob / btoa', () => {
-  if (isMP) {
+  if (isMP || isHarmony) {
     it('not support', () => {
       expect(1).toBe(1)
     })

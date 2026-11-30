@@ -5,12 +5,14 @@
 		style="position: relative;"
 		:class="[
 			fieldClass,
-			disabled ? 'uni-field-default--disabled' : '',
-			plain ? 'uni-combobox__field--plain' : ''
+			disabled ? 'uni-field-disabled' : '',
+			bare ? 'uni-combobox__field--bare' : ''
 		]"
 		@click.stop="onFieldClick"
 		<!-- #ifdef WEB -->
+		:style="webAnchorStyle"
 		:tabindex="disabled ? '-1' : '0'"
+		:aria-disabled="disabled"
 		@keydown="onInputKeydown"
 		<!-- #endif -->
 		<!-- #ifdef MP-ALIPAY -->
@@ -28,24 +30,23 @@
 		</view>
 		<text
 			v-else
-			class="uni-field-result"
+			class="uni-value-default"
 			:class="[
-				resultTextClass,
-				currentValue == '' ? 'uni-field-result--placeholder' : '',
-				disabled ? 'uni-field-result--disabled' : '',
+				valueClass,
+				currentValue == '' ? 'uni-placeholder' : '',
+				disabled ? 'uni-value-disabled' : '',
 				currentValue == '' ? placeholderClass : ''
 			]"
 			flatten
 		>{{ displayText }}</text>
-		<!-- #ifdef uniVersion>=5.36 -->
-		<text class="uni-down-arrow-iconfont" :class="props.arrowClass">{{'\uE601'}}</text>
+		<view class="uni-downarrow-wrap" @click.stop="toggleOptions"
+		<!-- #ifndef WEB -->
+		:aria-disabled="disabled"
 		<!-- #endif -->
-		<!-- #ifdef uniVersion<5.36 -->
-		<view class="uni-combobox__arrow-wrap" @click.stop="toggleOptions">
-			<view class="uni-combobox__arrow" :class="[arrowClass, opened ? 'uni-combobox__arrow--open' : '']" flatten></view>
+		>
+			<view class="uni-down-arrow" :class="[arrowClass,disabled ? 'uni-field-arrow-disabled' : '',]"></view>
 		</view>
-		<!-- #endif -->
-		<view v-if="disabled" class="uni-combobox__disabled-mask"></view>
+		<!-- <view v-if="disabled" class="uni-combobox__disabled-mask"></view> -->
 	</view>
 	<!-- #ifdef WEB || (APP-ANDROID && !VUE3-VAPOR) -->
 	<teleport v-if="opened && popupReady" to="body">
@@ -61,7 +62,7 @@
 			ref="popupRef"
 			<!-- #endif -->
 			class="uni-dropdown"
-			:class="[optionsViewClass, optionsContentClass]"
+			:class="dropdownClass"
 			:style="optionsStyle"
 			:scroll-into-view="scrollIntoViewId"
 			@click.stop
@@ -72,19 +73,21 @@
 				:class="optionTextClass"
 				flatten
 			>{{ emptyText }}</text>
-			<text
+			<view
 				v-for="(item, index) in visibleOptions"
 				:id="getOptionId(index)"
 				:key="item + '_' + index.toString()"
 				class="uni-combobox-pop__item"
 				:class="[
-					optionTextClass,
+					item == currentValue && currentValue != '' ? 'uni-combobox-pop__item--selected' : '',
 					index == highlightedIndex ? 'uni-combobox-pop__item--highlight' : '',
-					index == highlightedIndex ? optionTextHighlightClass : '',
-					index == highlightedIndex ? optionRowHighlightClass : ''
+					index == highlightedIndex ? optionTextHighlightClass : ''
 				]"
 				@click.stop="selectOption(index)"
-			>{{ item }}</text>
+			>
+				<text class="uni-combobox-pop__item-text" :class="[optionTextClass, index == highlightedIndex ? optionTextHighlightClass : '']" style="background-color: transparent;" flatten>{{ item }}</text>
+				<text v-if="item == currentValue && currentValue != ''" class="uni-combobox-pop__check" :class="index == highlightedIndex ? 'uni-combobox-pop__check--highlight' : ''" flatten>{{'\uEA08'}}</text>
+			</view>
 		</scroll-view>
 	</teleport>
 </template>
@@ -118,12 +121,10 @@ defineOptions({
 		'arrow-class',
 		'field-class',
 		'placeholder-class',
-		'options-view-class',
-		'options-content-class',
+		'dropdown-class',
 		'option-text-class',
 		'option-text-highlight-class',
-		'option-row-highlight-class',
-		'result-text-class'
+		'value-class'
 	]
 })
 
@@ -163,7 +164,7 @@ type Props = {
 	 */
 	modelValue? : string,
 	/**
-	 * @description 占位文字
+	 * @description 单选模式下无选中值时的占位文字；使用 input 插槽时请在输入组件上设置
 	 * @default ""
 	 * @uniPlatform {
 	 *   "app": {
@@ -229,7 +230,7 @@ type Props = {
 	 *   "web": {"unixVer": "5.31"}
 	 * }
 	 */
-	plain? : boolean,
+	bare? : boolean,
 	/**
 	 * @description 非弹出区域自定义样式类
 	 * @default ""
@@ -265,7 +266,7 @@ type Props = {
 	 */
 	arrowClass? : string.ClassString,
 	/**
-	 * @description 候选浮层外层自定义样式类
+	 * @description 下拉浮层自定义样式类
 	 * @default ""
 	 * @uniPlatform {
 	 *   "app": {
@@ -280,24 +281,7 @@ type Props = {
 	 *   "web": {"unixVer": "5.31"}
 	 * }
 	 */
-	optionsViewClass? : string.ClassString,
-	/**
-	 * @description 候选浮层内容自定义样式类
-	 * @default ""
-	 * @uniPlatform {
-	 *   "app": {
-	 *     "android": {"unixVaporVer": "5.31"},
-	 *     "ios": {"unixVaporVer": "5.31"},
-	 *     "harmony": {"unixVaporVer": "5.31"}
-	 *   },
-	 *   "mp": {
-	 *     "weixin": {"unixVer": "5.31"},
-	 *     "alipay": {"unixVer": "5.31"}
-	 *   },
-	 *   "web": {"unixVer": "5.31"}
-	 * }
-	 */
-	optionsContentClass? : string.ClassString,
+	dropdownClass? : string.ClassString,
 	/**
 	 * @description 候选项文字自定义样式类
 	 * @default ""
@@ -316,7 +300,7 @@ type Props = {
 	 */
 	optionTextClass? : string.ClassString,
 	/**
-	 * @description 候选项高亮自定义样式类
+	 * @description 候选项高亮自定义样式类，同时作用于选项行和文字，可设置整行背景和文字样式
 	 * @default ""
 	 * @uniPlatform {
 	 *   "app": {
@@ -333,23 +317,6 @@ type Props = {
 	 */
 	optionTextHighlightClass? : string.ClassString,
 	/**
-	 * @description 候选项高亮行自定义样式类
-	 * @default ""
-	 * @uniPlatform {
-	 *   "app": {
-	 *     "android": {"unixVaporVer": "5.31"},
-	 *     "ios": {"unixVaporVer": "5.31"},
-	 *     "harmony": {"unixVaporVer": "5.31"}
-	 *   },
-	 *   "mp": {
-	 *     "weixin": {"unixVer": "5.31"},
-	 *     "alipay": {"unixVer": "5.31"}
-	 *   },
-	 *   "web": {"unixVer": "5.31"}
-	 * }
-	 */
-	optionRowHighlightClass? : string.ClassString,
-	/**
 	 * @description 单选模式结果文字自定义样式类
 	 * @default ""
 	 * @uniPlatform {
@@ -365,7 +332,7 @@ type Props = {
 	 *   "web": {"unixVer": "5.31"}
 	 * }
 	 */
-	resultTextClass? : string.ClassString
+	valueClass? : string.ClassString
 }
 
 const props = withDefaults(defineProps<Props>(), {
@@ -374,15 +341,13 @@ const props = withDefaults(defineProps<Props>(), {
 	placeholder: '',
 	placeholderClass: '',
 	disabled: false,
-	plain: false,
+	bare: false,
 	arrowClass: '',
 	fieldClass: '',
-	optionsViewClass: '',
-	optionsContentClass: '',
+	dropdownClass: '',
 	optionTextClass: '',
 	optionTextHighlightClass: '',
-	optionRowHighlightClass: '',
-	resultTextClass: ''
+	valueClass: ''
 })
 
 const emit = defineEmits<{
@@ -418,6 +383,10 @@ const emit = defineEmits<{
 	 *   },
 	 *   "web": {"unixVer": "5.31"}
 	 * }
+	 */
+	selectChange: [value : string],
+	/**
+	 * @internal
 	 */
 	selectchange: [value : string]
 }>()
@@ -551,9 +520,11 @@ const visibleOptions = computed(() : string[] => {
 	})
 })
 
+// #ifndef WEB
 const optionsStyle = computed(() : string => {
 	return `position: fixed; left: ${popupLeft.value}px; top: ${popupTop.value}px; width: ${popupWidth.value}px; height: ${popupHeight.value}px;`
 })
+// #endif
 
 const scrollIntoViewId = ref<string>('')
 
@@ -612,7 +583,14 @@ function applyPopupRect(rect : DOMRect) {
 	}
 
 	const windowInfo = uni.getWindowInfo()
+	// #ifndef WEB
 	const windowHeight = Math.max(0, windowInfo.windowHeight - keyboardHeight.value)
+	// #endif
+	// #ifdef WEB
+	// getBoundingClientRect 与 body 下的 fixed 浮层都使用浏览器视口坐标。
+	const windowHeight = window.innerHeight
+	webAnchorTop.value = rectTop
+	// #endif
 	const optionHeight = getOptionHeight()
 	const optionCount = Math.max(1, visibleOptions.value.length)
 	const expectedHeight = Math.min(defaultMaxOptionsHeight, optionCount * optionHeight) + popupBorderHeight
@@ -678,7 +656,7 @@ function updatePosition(onComplete : (() => void) | null = null) {
 }
 
 // #endif
-// #ifndef APP
+// #ifndef APP || WEB
 function updatePosition() {
 	const element = anchorRef.value
 	if (element == null) {
@@ -783,7 +761,34 @@ function updatePositionThenOpen() {
 // Web/App 不铺设遮罩，让原始手势直接交给页面滚动容器。
 // 只观察外部交互，不阻止默认行为或事件传播。
 // #ifdef WEB
+// 原生锚定由浏览器处理滚动位移，避免 fixed 浮层依赖主线程坐标更新而晃动。
+const webUseAnchorPositioning = typeof CSS != 'undefined'
+	&& CSS.supports('anchor-name', '--uni-combobox')
+	&& CSS.supports('position-anchor', '--uni-combobox')
+	&& CSS.supports('top', 'anchor(bottom)')
+	&& CSS.supports('width', 'anchor-size(width)')
+const webAnchorName = `--uni-combobox-${instance.uid}`
+const webAnchorStyle = webUseAnchorPositioning ? `anchor-name: ${webAnchorName};` : ''
+const webAnchorTop = ref<number>(0)
+const optionsStyle = computed(() : string => {
+	if (webUseAnchorPositioning) {
+		const top = popupTop.value < webAnchorTop.value
+			? `calc(anchor(top) - ${popupGap}px - ${popupHeight.value}px)`
+			: `calc(anchor(bottom) + ${popupGap}px)`
+		return `position: fixed; position-anchor: ${webAnchorName}; left: anchor(left); top: ${top}; width: anchor-size(width); height: ${popupHeight.value}px;`
+	}
+	return `position: fixed; left: ${popupLeft.value}px; top: ${popupTop.value}px; width: ${popupWidth.value}px; height: ${popupHeight.value}px;`
+})
 let webInteractionListening = false
+let webPositionFrame : number | null = null
+
+function updatePosition() {
+	const element = anchorRef.value
+	if (isUnmounted || !opened.value || !popupReady.value || element == null) {
+		return
+	}
+	applyPopupRect(element.getBoundingClientRect())
+}
 
 function isWebEventInside(event : Event, element : UniElement | null) : boolean {
 	return element instanceof Node && event.target instanceof Node && element.contains(event.target)
@@ -795,11 +800,29 @@ function onWebOutsideInteraction(event : Event) {
 	}
 }
 
+function scheduleWebPositionUpdate() {
+	if (isUnmounted || !opened.value || !popupReady.value || webPositionFrame != null) {
+		return
+	}
+	// 合并尺寸和展开方向检查；原生锚定的滚动位移不依赖本次测量。
+	webPositionFrame = window.requestAnimationFrame(() => {
+		webPositionFrame = null
+		updatePosition()
+	})
+}
+
 function onWebOutsideScroll(event : Event) {
 	if (!isWebEventInside(event, popupRef.value)) {
-		closeOptions()
+		if (webUseAnchorPositioning) {
+			scheduleWebPositionUpdate()
+		} else {
+			// 旧浏览器仍使用坐标定位，不额外延后一帧。
+			updatePosition()
+		}
 	}
 }
+
+onResize(scheduleWebPositionUpdate)
 // #endif
 
 // #ifdef APP
@@ -925,11 +948,9 @@ function startPageInteractionListeners(page : UniPage) {
 		return
 	}
 	webInteractionListening = true
-	document.addEventListener('pointerdown', onWebOutsideInteraction, { capture: true, passive: true })
+	// 点击后再关闭，避免触摸滚动或拖动滚动条时在按下阶段关闭浮层。
 	document.addEventListener('click', onWebOutsideInteraction, true)
 	document.addEventListener('focusin', onWebOutsideInteraction, true)
-	document.addEventListener('touchmove', onWebOutsideScroll, { capture: true, passive: true })
-	document.addEventListener('wheel', onWebOutsideScroll, { capture: true, passive: true })
 	document.addEventListener('scroll', onWebOutsideScroll, { capture: true, passive: true })
 	// #endif
 	// #ifdef APP
@@ -954,13 +975,14 @@ function startPageInteractionListeners(page : UniPage) {
 function stopPageInteractionListeners() {
 	// #ifdef WEB
 	if (webInteractionListening) {
-		document.removeEventListener('pointerdown', onWebOutsideInteraction, true)
 		document.removeEventListener('click', onWebOutsideInteraction, true)
 		document.removeEventListener('focusin', onWebOutsideInteraction, true)
-		document.removeEventListener('touchmove', onWebOutsideScroll, true)
-		document.removeEventListener('wheel', onWebOutsideScroll, true)
 		document.removeEventListener('scroll', onWebOutsideScroll, true)
 		webInteractionListening = false
+	}
+	if (webPositionFrame != null) {
+		window.cancelAnimationFrame(webPositionFrame)
+		webPositionFrame = null
 	}
 	// #endif
 	// #ifdef APP
@@ -1167,6 +1189,7 @@ function selectOption(index : number) {
 	const value = visibleOptions.value[index]
 	emitValue(value)
 	emit('selectchange', value)
+	emit('selectChange', value)
 	closeOptions()
 }
 
@@ -1267,46 +1290,15 @@ onBackPress(() : boolean => {
 </script>
 
 <style>
-/* #ifdef uniVersion>=5.36 */
-.uni-down-arrow-iconfont{
-	font-family: uni-icon;
-	transform: rotate(-90deg);
-	font-weight: bold;
-	font-size: 18px;
-}
-/* #endif */
-/* #ifdef uniVersion>=5.36 && WEB */
-/* .uni-down-arrow-iconfont:hover{
-	background-color: #f5f5f5;
-}
-@media (prefers-color-scheme: dark) {
-	.uni-down-arrow-iconfont:hover{
-		background-color: #1d1d1d;
-	}
-} */
-/* #endif */
 .uni-field-default {
 	position: relative;
 	flex-direction: row;
-	width: 100%;
-	padding: 8px 12px;
-	border: 1px solid #e5e5e5;
-	border-radius: 5px;
-	background-color: #FFFFFF;
 	align-items: center;
-}
-
-.uni-field-default--disabled {
-	background-color: #f7f6f6;
-}
-
-.uni-combobox__disabled-mask {
-	position: absolute;
-	left: 0;
-	top: 0;
-	right: 0;
-	bottom: 0;
-	z-index: 1;
+	min-height: 32px;
+	padding-left: var(--uni-field-padding-left, 8px);
+	border-radius: var(--uni-field-border-radius, 5px);
+	border: 1px solid var(--uni-border,#e5e5e5);
+	background-color: var(--uni-field-fill);
 }
 
 .uni-combobox__input-slot {
@@ -1315,43 +1307,45 @@ onBackPress(() : boolean => {
 	align-items: center;
 }
 
-.uni-field-result {
+.uni-value-default {
 	flex: 1;
 	font-size: 14px;
-	color: #1f2937;
 	text-overflow: ellipsis;
 	white-space: nowrap;
 }
 
-.uni-field-result--disabled {
-	color: #d5d5d5;
+.uni-value-disabled {
+	color: var(--uni-disabled-text,rgba(60, 60, 67, 0.3));
+}
+/* 还是用字体图标更干净 */
+.uni-field-arrow-disabled {
+	border-bottom-color: var(--uni-disabled-text,rgba(60, 60, 67, 0.3)) !important;
+	border-right-color: var(--uni-disabled-text,rgba(60, 60, 67, 0.3)) !important;
 }
 
-.uni-field-result--placeholder {
-	color: #808080;
+.uni-placeholder {
+	color: var(--uni-placeholder-text, rgba(60, 60, 67, 0.30));
 }
-/* #ifdef uniVersion <5.36 */
-.uni-combobox__arrow-wrap {
-	width: 28px;
-	height: 40px;
+.uni-downarrow-wrap {
+	width: 30px;
+	height: 30px;
 	align-items: center;
 	justify-content: center;
 }
 
-.uni-combobox__arrow {
-	width: 6px;
-	height: 6px;
-	border-right: 1px solid #71717a;
-	border-bottom: 1px solid #71717a;
+.uni-down-arrow {
+	width: 8px;
+	height: 8px;
+	border-right: 2px solid var(--uni-text);
+	border-bottom: 2px solid var(--uni-text);
 	transform: rotate(45deg);
 	transition-property: transform;
 	transition-duration: 150ms;
 }
-/* #endif */
 
 /* #ifdef MP */
 /* 触发器在遮罩上方，点击另一个组合框时直接切换。 */
-.uni-field-default:not(.uni-field-default--disabled) {
+.uni-field-default:not(.uni-field-disabled) {
 	z-index: 99;
 }
 
@@ -1379,17 +1373,40 @@ onBackPress(() : boolean => {
 }
 
 .uni-combobox-pop__item {
+	display: flex;
 	width: 100%;
 	height: 36px;
-	padding: 0px 12px; /* 内层设padding,而不是外层设padding,以便让hover效果左右通满*/
+	padding: 0px 12px;
+	flex-direction: row;
+	align-items: center;
+	box-sizing: border-box;
+}
+
+.uni-combobox-pop__item-text {
+	flex: 1;
+	min-width: 0;
 	line-height: 36px;
 	font-size: 14px;
+	overflow: hidden;
 	text-overflow: ellipsis;
 	white-space: nowrap;
 }
 
+.uni-combobox-pop__check {
+	flex-shrink: 0;
+	color: #0a0a0a;
+	margin-left: 8px;
+	font-family: uni-icon;
+	font-size: 16px;
+}
+
+.uni-combobox-pop__check--highlight {
+	color: #171717;
+}
+
+.uni-combobox-pop__item--selected,
 .uni-combobox-pop__item--highlight {
-	background-color: #f4f4f5;
+	background-color: rgba(0, 0, 0, 0.04);
 }
 
 .uni-combobox-pop__empty {
@@ -1398,7 +1415,7 @@ onBackPress(() : boolean => {
 	height: 36px;
 	line-height: 36px;
 	font-size: 14px;
-	color: #71717a;
+	/* color: #71717a; */
 	text-align: center;
 }
 
@@ -1406,6 +1423,8 @@ onBackPress(() : boolean => {
 @media (hover: hover) and (pointer: fine) {
 	.uni-combobox-pop__item {
 		height: 32px;
+	}
+	.uni-combobox-pop__item-text {
 		line-height: 32px;
 	}
 }
@@ -1413,30 +1432,24 @@ onBackPress(() : boolean => {
 .uni-field-default {
 	outline: none;
 	cursor: pointer;
-	transition-property: border-color, box-shadow;
-	transition-duration: 150ms;
+	transition-property: border-color;
+	transition-duration: 200ms;
 }
 
-.uni-field-default--disabled {
-	cursor: not-allowed;
+.uni-field-disabled {
+	pointer-events: none;
 }
 
-.uni-field-default:not(:where(.uni-combobox__field--plain)):focus,
-.uni-field-default:not(:where(.uni-combobox__field--plain)):focus-within {
-	border-color: #496bec;
+.uni-field-default:not(:where(.uni-combobox__field--bare)):focus,
+.uni-field-default:not(:where(.uni-combobox__field--bare)):focus-within {
+	border-color: var(--uni-system-blue,#496bec);
 }
 
-.uni-field-default--disabled:not(:where(.uni-combobox__field--plain)):focus,
-.uni-field-default--disabled:not(:where(.uni-combobox__field--plain)):focus-within {
-	border-color: #e5e5e5;
-	box-shadow: none;
-}
-
-.uni-combobox__arrow-wrap {
+.uni-downarrow-wrap {
 	cursor: pointer;
 }
-
-.uni-combobox__disabled-mask {
+/* disbled属性为true时,cursor变成not-allowed。但因为前面pointer-events: none了，导致这里光标不会变 */
+.uni-downarrow-wrap[aria-disabled='true'] {
 	cursor: not-allowed;
 }
 
@@ -1445,33 +1458,39 @@ onBackPress(() : boolean => {
 }
 
 .uni-combobox-pop__item:hover {
-	background-color: #f4f4f5;
+	background-color: rgba(0, 0, 0, 0.04);
 }
 /* #endif */
 
 @media (prefers-color-scheme: dark) {
+	/* #ifdef uniVersion <5.41 */
 	.uni-field-default {
-		background-color: #3b3b3b;
+		background-color: #2C2C2C;
 		border-color: #373737;
 	}
 
-	.uni-field-default--disabled {
-		background-color: #3b3b3b;
+	.uni-field-disabled {
+		background-color: rgba(255, 255, 255, 0.04);
 	}
 
-	.uni-field-result {
+	.uni-value-default {
 		color: #ffffff;
 	}
 
-	.uni-field-result--disabled {
-		color: #8f8f8f;
+	.uni-value-disabled {
+		color: rgba(255, 255, 255, 0.40);
 	}
 
-	.uni-field-result--placeholder {
-		color: #5f5f5f;
+	.uni-placeholder {
+		color: rgba(255, 255, 255, 0.35);
 	}
 
-	.uni-combobox-pop__item {
+	.uni-combobox-pop__item-text {
+		color: #fafafa;
+	}
+
+	.uni-combobox-pop__check,
+	.uni-combobox-pop__check--highlight {
 		color: #fafafa;
 	}
 
@@ -1479,9 +1498,9 @@ onBackPress(() : boolean => {
 		color: #a1a1aa;
 	}
 
-	.uni-combobox__arrow {
-		border-right-color: #a1a1aa;
-		border-bottom-color: #a1a1aa;
+	.uni-down-arrow {
+		border-right-color: rgba(255, 255, 255, 0.80);
+		border-bottom-color: rgba(255, 255, 255, 0.80);
 	}
 
 	.uni-dropdown {
@@ -1490,28 +1509,29 @@ onBackPress(() : boolean => {
 		box-shadow: 0 6px 18px rgba(0, 0, 0, 0.4);
 	}
 
+	.uni-combobox-pop__item--selected,
 	.uni-combobox-pop__item--highlight {
-		background-color: #27272a;
+		background-color: rgba(255, 255, 255, 0.06);
 	}
-
+	/* #endif */
 	/* #ifdef WEB */
-	.uni-field-default:not(:where(.uni-combobox__field--plain)):focus,
-	.uni-field-default:not(:where(.uni-combobox__field--plain)):focus-within {
-		border-color: #496bec
+	.uni-field-default:not(:where(.uni-combobox__field--bare)):focus,
+	.uni-field-default:not(:where(.uni-combobox__field--bare)):focus-within {
+		border-color: var(--uni-system-blue,#496bec);
 	}
 
-	.uni-field-default--disabled:not(:where(.uni-combobox__field--plain)):focus,
-	.uni-field-default--disabled:not(:where(.uni-combobox__field--plain)):focus-within {
+	/* .uni-field-disabled:not(:where(.uni-combobox__field--bare)):focus,
+	.uni-field-disabled:not(:where(.uni-combobox__field--bare)):focus-within {
 		border-color: #373737;
 		box-shadow: none;
-	}
+	} */
 
 	.uni-combobox-pop__item:hover {
-		background-color: #454545;
+		background-color: rgba(255, 255, 255, 0.06);
 	}
 	/* #endif */
 }
-.uni-combobox__field--plain {
+.uni-combobox__field--bare {
 	border-width: 0;
 	background-color: transparent;
 }

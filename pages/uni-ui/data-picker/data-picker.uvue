@@ -1,24 +1,24 @@
 <template>
   <view class="intro">
     <text class="page-title">uni-data-picker 级联选择</text>
-    <text class="page-desc">支持本地数据、云端数据和自定义插槽；下面示例会把 change、nodeclick、popupopened、popupclosed、inputclick 的触发结果实时显示在页面底部。</text>
+    <text class="page-desc">支持本地数据、云端数据和自定义插槽；下面示例会把 change、nodeclick、popupopened、popupclosed 的触发结果实时显示在页面底部。</text>
   </view>
 
   <text class="uni-h4">单列本地数据</text>
   <text class="section-desc">localdata 传入不含 children 的扁平数组时为单列模式。</text>
   <uni-data-picker placeholder="请选择城市" popup-title="请选择" tab-placeholder="请选择" :localdata="cityList"
     v-model="cityValue" @change="onchange" @nodeclick="onnodeclick" @popupopened="onpopupopened"
-    @popupclosed="onpopupclosed" @inputclick="inputclick"></uni-data-picker>
+    @popupclosed="onpopupclosed"></uni-data-picker>
 
   <text class="uni-h4">多列本地数据</text>
   <text class="section-desc">树形数组通过 children 逐级展开，选中叶子节点后完成选择。</text>
   <uni-data-picker placeholder="请选择班级" popup-title="请选择" tab-placeholder="请选择" :localdata="classDataTree"
     v-model="classValue" @change="onchange" @nodeclick="onnodeclick" @popupopened="onpopupopened"
-    @popupclosed="onpopupclosed" @inputclick="inputclick"></uni-data-picker>
+    @popupclosed="onpopupclosed"></uni-data-picker>
 
-  <text class="uni-h4">只读模式（点击输入框触发 inputclick）</text>
-  <uni-data-picker placeholder="只读状态，不可选择" popup-title="请选择" tab-placeholder="请选择" :localdata="classDataTree"
-    :readonly="true" v-model="classValue" @inputclick="inputclick"></uni-data-picker>
+  <text class="uni-h4">禁用（点击不打开弹层）</text>
+  <uni-data-picker placeholder="禁用状态，不可选择" popup-title="请选择" tab-placeholder="请选择" :localdata="classDataTree"
+    disabled v-model="classValue"></uni-data-picker>
 
   <text class="uni-h4">default-props、split 与 ellipsis</text>
   <text class="section-desc">通过 default-props 映射 name/id 字段，split 自定义层级分隔符，ellipsis 控制已选文字是否省略。</text>
@@ -88,10 +88,6 @@
       <text class="event-label">nodeclick</text>
       <text class="event-value">{{ eventState.nodeClick }}</text>
     </view>
-    <view class="event-row">
-      <text class="event-label">inputclick</text>
-      <text class="event-value">{{ eventState.inputClickCount }} 次</text>
-    </view>
   </view>
 </template>
 
@@ -100,8 +96,7 @@
     lastEvent : string,
     popupState : string,
     changeValue : string,
-    nodeClick : string,
-    inputClickCount : number
+    nodeClick : string
   }
 
   const address = ref('110101')
@@ -120,15 +115,14 @@
     lastEvent: '暂无',
     popupState: '未打开',
     changeValue: '暂无',
-    nodeClick: '暂无',
-    inputClickCount: 0
+    nodeClick: '暂无'
   })
 
-  function buildCityList() : Array<UTSJSONObject> {
+  function buildCityList() : Array<Record<string, any>> {
     const cityNames : Array<string> = ['北京市', '上海市', '广州市', '深圳市', '杭州市', '成都市', '武汉市', '西安市', '南京市', '重庆市']
-    const list : Array<UTSJSONObject> = []
+    const list : Array<Record<string, any>> = []
     cityNames.forEach((name : string, index : number) => {
-      const item : UTSJSONObject = {
+      const item : Record<string, any> = {
         text: name,
         value: `${index + 1}`
       }
@@ -137,18 +131,18 @@
     return list
   }
 
-  function buildClassDataTree() : Array<UTSJSONObject> {
-    const tree : Array<UTSJSONObject> = []
+  function buildClassDataTree() : Array<Record<string, any>> {
+    const tree : Array<Record<string, any>> = []
     for (let i = 1; i <= 10; i++) {
-      const children : Array<UTSJSONObject> = []
+      const children : Array<Record<string, any>> = []
       for (let j = 1; j <= 50; j++) {
-        const child : UTSJSONObject = {
+        const child : Record<string, any> = {
           text: `${i}.${j}班`,
           value: `${i}-${j}`
         }
         children.push(child)
       }
-      const node : UTSJSONObject = {
+      const node : Record<string, any> = {
         text: `${i}年级`,
         value: `${i}-0`,
         children: children
@@ -158,18 +152,18 @@
     return tree
   }
 
-  function buildMappedTree() : Array<UTSJSONObject> {
-    const tree : Array<UTSJSONObject> = []
+  function buildMappedTree() : Array<Record<string, any>> {
+    const tree : Array<Record<string, any>> = []
     for (let i = 1; i <= 3; i++) {
-      const children : Array<UTSJSONObject> = []
+      const children : Array<Record<string, any>> = []
       for (let j = 1; j <= 5; j++) {
-        const child : UTSJSONObject = {
+        const child : Record<string, any> = {
           name: `${i}.${j}班`,
           id: `${i}-${j}`
         }
         children.push(child)
       }
-      const node : UTSJSONObject = {
+      const node : Record<string, any> = {
         name: `${i}年级`,
         id: `${i}-0`,
         children: children
@@ -179,7 +173,7 @@
     return tree
   }
 
-  function nodeText(node : UTSJSONObject) : string {
+  function nodeText(node : Record<string, any>) : string {
     const text = node['text']
     if (text != null) {
       return text as string
@@ -188,7 +182,7 @@
     return name != null ? name as string : ''
   }
 
-  function nodeValue(node : UTSJSONObject) : string {
+  function nodeValue(node : Record<string, any>) : string {
     const value = node['value']
     if (value != null) {
       return value as string
@@ -197,19 +191,19 @@
     return id != null ? id as string : ''
   }
 
-  function formatNodes(nodes : Array<UTSJSONObject>) : string {
+  function formatNodes(nodes : Array<Record<string, any>>) : string {
     if (nodes.length == 0) {
       return '空'
     }
     const parts : Array<string> = []
-    nodes.forEach((node : UTSJSONObject) => {
+    nodes.forEach((node : Record<string, any>) => {
       parts.push(`${nodeText(node)}(${nodeValue(node)})`)
     })
     return parts.join(' / ')
   }
 
   function onnodeclick(e : any) {
-    const node = e as UTSJSONObject
+    const node = e as Record<string, any>
     eventState.lastEvent = 'nodeclick'
     eventState.nodeClick = `${nodeText(node)}(${nodeValue(node)})`
     console.log('nodeclick', node)
@@ -228,16 +222,10 @@
   }
 
   function onchange(e : any) {
-    const nodes = e.detail.value as Array<UTSJSONObject>
+    const nodes = e.detail.value as Array<Record<string, any>>
     eventState.lastEvent = 'change'
     eventState.changeValue = formatNodes(nodes)
     console.log('onchange', nodes)
-  }
-
-  function inputclick(e : any) {
-    eventState.lastEvent = 'inputclick'
-    eventState.inputClickCount += 1
-    console.log('inputclick')
   }
 </script>
 
