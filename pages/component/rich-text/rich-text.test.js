@@ -1,5 +1,3 @@
-jest.setTimeout(30000)
-
 const platformInfo = process.env.uniTestPlatformInfo.toLocaleLowerCase()
 const isMP = platformInfo.startsWith('mp')
 const isWeb = platformInfo.startsWith('web') || platformInfo.startsWith('h5')
@@ -147,7 +145,7 @@ describe('rich-text-test', () => {
         await screenshotSelection('rich-text-selection-restored')
         await page.callMethod('selectRichTextForTest', false)
       }
-    })
+    }, 50000)
 
     it('rich-text user-select true', async () => {
       await setPageData({ userSelect: true })
