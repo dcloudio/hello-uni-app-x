@@ -30,6 +30,7 @@
       </view>
 
       <test-native-view v-if="showFixedTestNativeView" id="fixed-test-native-view" class="fixed-test-native-view"></test-native-view>
+      <native-view @init="onNativeViewInit"></native-view>
     </view>
 </template>
 
@@ -45,6 +46,8 @@ const frameNodeButtonText = ref("native-button")
 // #endif
 const showFixedTestNativeView = ref(true)
 let isLoad = false
+let nativeViewInitTriggered = false
+let nativeViewInitHasElement = false
 let clickCount = 0
 let buttonTapValue = ""
 // #ifdef APP-HARMONY
@@ -65,6 +68,21 @@ function ontap(e : UniNativeViewEvent) {
 function onload() {
   //标记已初始化 用于自动化测试
   isLoad = true
+}
+
+function onNativeViewInit(e : UniNativeViewInitEvent) {
+  nativeViewInitTriggered = true
+  nativeViewInitHasElement = e.detail.element instanceof UniNativeViewElement
+}
+
+//用于自动化测试
+function getNativeViewInitTriggeredTest():boolean {
+  return nativeViewInitTriggered
+}
+
+//用于自动化测试
+function getNativeViewInitHasElementTest():boolean {
+  return nativeViewInitHasElement
 }
 
 //用于自动化测试
@@ -119,6 +137,8 @@ function toggleFixedTestNativeView() {
 }
 
 defineExpose({
+  getNativeViewInitTriggeredTest,
+  getNativeViewInitHasElementTest,
   getIsLoadTest,
   getButtonTapValueTest,
   showFixedTestNativeView,

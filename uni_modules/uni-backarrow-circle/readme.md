@@ -36,7 +36,7 @@ App 端使用一个 `flatten` 子 view 绘制箭头并拍平到圆形背景上�
 <uni-backarrow-circle auto-back />
 ```
 
-请使用 `:auto-back="true"` 传入布尔值。开启自动返回后，组件先触发 `click`，随后调用 `uni.navigateBack({})`，不会等待异步点击处理完成；需要离开确认时，保持默认关闭，在确认后自行调用导航 API。
+请使用 `:auto-back="true"` 传入布尔值。开启自动返回后，组件先触发 `click`，随后调用 `uni.navigateBack({})`，不会等待异步点击处理完成；需要离开确认时，保持默认关闭，在确认后自行调用路由 API。
 
 #### ios-glass
 
@@ -46,15 +46,12 @@ App 端使用一个 `flatten` 子 view 绘制箭头并拍平到圆形背景上�
 <uni-backarrow-circle ios-glass auto-back />
 ```
 
-### 事件
-
-| 事件 | 说明 | 回调参数 |
-| --- | --- | --- |
-| click | 点击时触发；当 `auto-back` 为 `true` 时随后返回上一页 | 无 |
-
 ### 自定义样式
 
-通过根节点的 class 或 style 定制背景、位置等样式，无需 externalClasses。
+通过根节点的 class 或 style 可定制圆形区域样式，包括背景、位置等。
+
+箭头子元素，为了性能通过边框和伪类实现，如使用externalClasses来自定义，需开发者理解组件内部实现。
+所以本组件改为通过 css变量 自定义箭头样式，提供了如下2个css变量。
 
 | CSS 变量 | 默认值 | 说明 |
 | --- | --- | --- |

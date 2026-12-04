@@ -10,19 +10,24 @@
       :vslide-gesture="data.vslideGesture" :vslide-gesture-in-fullscreen="data.vslideGestureInFullscreen"
       :http-cache="data.httpCache" :danmu-list="data.danmuList" @play="onPlay" @pause="onPause"
       @ended="onEnded" @timeupdate="onTimeUpdate" @waiting="onWaiting" @error="onError" @progress="onProgress"
-      @fullscreenclick="onFullScreenClick" @controlstoggle="onControlsToggle" @fullscreenchange="onFullScreenChange">
+      @fullscreenclick="onFullScreenClick" @controlstoggle="onControlsToggle" @fullscreenchange="onFullScreenChange"
+      <!-- #ifdef WEB || MP-WEIXIN -->
+      :auto-pause-if-navigate="autoPauseIfNavigate"
+      @loadedmetadata="onLoadedMetadata"
+      <!-- #endif -->
+    >
 
       <image v-if="data.subCompEnable && data.subCompShow" class="img-fast-backward"
         src="../../../static/test-video/fast-backward.png" @tap.stop="fastBackward"></image>
       <image v-if="data.subCompEnable && data.subCompShow" class="img-fast-forward"
         src="../../../static/test-video/fast-forward.png" @tap.stop="fastForward"></image>
-      <!-- #ifndef MP-ALIPAY -->
+      <!-- #ifndef MP-ALIPAY || WEB -->
       <input v-if="data.subCompEnable && data.subCompShow" id="input-send-danmu" class="input-send-danmu" placeholder="请输入弹幕内容"
         placeholder-style="color: white;" confirm-type="send" @confirm="onSendDanmuConfirm"
         @keyboardheightchange="onSendDanmuKeyboardHeightChange" @blur="onSendDanmuBlur"></input>
       <!-- #endif -->
 
-      <!-- #ifndef MP -->
+      <!-- #ifndef MP || WEB -->
       <template #controls>
         <view v-if="data.subCompControlsShow" class="video-fullscreen_controls">
           <view style="flex-direction: row;justify-content: center;align-items: center;">
@@ -59,24 +64,24 @@
         </navigator>
       </view>
       <!-- #endif -->
-      <!-- #ifndef MP-ALIPAY -->
+      <!-- #ifndef MP-ALIPAY || WEB -->
       <view class="uni-btn-v">
         <button type="primary" @click="openDialogPageVideo">dialogPage 视频格式示例</button>
       </view>
       <!-- #endif -->
-      <!-- #ifndef MP -->
+      <!-- #ifndef MP || WEB -->
       <boolean-data :value="data.subCompControlsEnable" title="全屏后自定义 controls"
         @change="onSubCompControlsEnable"></boolean-data>
       <!-- #endif -->
       <view>
-        <!-- #ifndef MP-ALIPAY -->
-        <boolean-data :value="data.subCompEnable" title="子组件实现快进、快退、发送弹幕功能（全屏后显示）"
-          @change="onSubCompEnableChange"></boolean-data>
-        <!-- #endif -->
-        <!-- #ifdef MP-ALIPAY -->
-        <boolean-data :value="data.subCompEnable" title="子组件实现快进、快退功能（全屏后显示）"
-          @change="onSubCompEnableChange"></boolean-data>
-        <!-- #endif -->
+      <!-- #ifndef MP-ALIPAY || WEB -->
+      <boolean-data :value="data.subCompEnable" title="子组件实现快进、快退、发送弹幕功能（全屏后显示）"
+        @change="onSubCompEnableChange"></boolean-data>
+      <!-- #endif -->
+      <!-- #ifdef MP-ALIPAY -->
+      <boolean-data :value="data.subCompEnable" title="子组件实现快进、快退功能（全屏后显示）"
+        @change="onSubCompEnableChange"></boolean-data>
+      <!-- #endif -->
       </view>
       <view class="uni-title">
         <text class="uni-title-text">API示例</text>
@@ -92,8 +97,8 @@
         <button type="primary" @click="seek(data.pos)">跳转到指定位置</button>
       </view>
       <view class="uni-btn-v">
-        <enum-data title="选择进入全屏时的视频方向" :items="data.directionItemTypes"
-          @change="onRequestFullScreenDirectionChange"></enum-data>
+        <enum-data-checkbox title="选择进入全屏时的视频方向" :items="data.directionItemTypes"
+          @change="onRequestFullScreenDirectionChange"></enum-data-checkbox>
         <button type="primary" @click="requestFullScreen">进入全屏</button>
       </view>
       <view class="uni-btn-v">
@@ -110,7 +115,7 @@
       </view>
       <!-- #endif -->
       <view class="uni-btn-v">
-        <enum-data title="选择倍速" :items="data.rateItemTypes" @change="onPlaybackRateChange"></enum-data>
+        <enum-data-checkbox title="选择倍速" :items="data.rateItemTypes" @change="onPlaybackRateChange"></enum-data-checkbox>
         <button type="primary" @click="playbackRate">设置倍速</button>
       </view>
       <view class="uni-title">
@@ -165,18 +170,24 @@
       <boolean-data title="全屏模式下，设置是否开启亮度与音量调节手势（仅限非 Web 平台）" :value="data.vslideGestureInFullscreen"
         @change="onVslideGestureInFullscreenChange"></boolean-data>
       <!-- #endif -->
-      <enum-data title="视频与video容器大小不一致时的表现" :items="data.objectFitItemTypes"
-        @change="onObjectFitChange"></enum-data>
+      <enum-data-checkbox title="视频与video容器大小不一致时的表现" :items="data.objectFitItemTypes"
+        @change="onObjectFitChange"></enum-data-checkbox>
       <!-- #ifndef APP-HARMONY || MP-ALIPAY -->
       <boolean-data title="设置是否对http、https视频源开启本地缓存（仅 Android、iOS 平台，播放前设置有效）" :value="data.httpCache"
         @change="onHttpCacheChange"></boolean-data>
+      <!-- #endif -->
+      <!-- #ifdef WEB || MP-WEIXIN -->
+      <boolean-data title="跳转页面时自动暂停" :value="autoPauseIfNavigate" @change="onAutoPauseIfNavigateChange"></boolean-data>
+      <navigator url="/pages/component/video/video-format">
+        <button class="uni-btn">跳转页面观察自动暂停</button>
+      </navigator>
       <!-- #endif -->
     </scroll-view>
   </view>
 </template>
 
 <script setup lang="ts">
-  import { ItemType } from '@/components/enum-data/enum-data-types';
+  import { ItemType } from '@/components/enum-data-checkbox/enum-data-checkbox-types';
 
   type RectType = {
     x: number;
@@ -248,6 +259,7 @@
     eventProgress: UTSJSONObject | null;
     eventFullscreenclick: UTSJSONObject | null;
     eventControlstoggle: UTSJSONObject | null;
+    eventLoadedmetadata: UTSJSONObject | null;
     eventParentTouchstart: UTSJSONObject | null;
     eventParentTouchmove: UTSJSONObject | null;
     eventParentTouchend: UTSJSONObject | null;
@@ -354,6 +366,7 @@
     eventProgress: null,
     eventFullscreenclick: null,
     eventControlstoggle: null,
+    eventLoadedmetadata: null,
     eventParentTouchstart: null,
     eventParentTouchmove: null,
     eventParentTouchend: null,
@@ -697,6 +710,23 @@
     fullscreenShowDanmuBtn.value = !data.subCompControlsShow
   })
 
+  // #ifdef WEB || MP-WEIXIN
+  const autoPauseIfNavigate = ref(true)
+
+  const onAutoPauseIfNavigateChange = (value : boolean) => {
+    autoPauseIfNavigate.value = value
+  }
+  const onLoadedMetadata = (event : UniVideoLoadedMetadataEvent) => {
+    console.log('loadedmetadata', event)
+    data.eventLoadedmetadata = {
+      type: event.type,
+      width: event.detail.width,
+      height: event.detail.height,
+      duration: event.detail.duration
+    }
+  }
+  // #endif
+
   // 事件
   const onPlay = (res : UniEvent) => {
     console.log(res.type);
@@ -779,7 +809,8 @@
       data.eventError = {
         "tagName": res.target?.tagName,
         "type": res.type,
-        "errCode": res.detail.errCode
+        "errCode": res.detail.errCode,
+        "errMsg": res.detail.errMsg
       };
     }
   }

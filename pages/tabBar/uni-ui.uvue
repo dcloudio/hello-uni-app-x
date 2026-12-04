@@ -47,8 +47,6 @@
     styleIsolation: 'app'
   })
 
-  const instance = getCurrentInstance()?.proxy
-
   type Page = {
     name : string
     enable ?: boolean
@@ -75,6 +73,13 @@
       pages: [] as Page[]
     },
     {
+      id: 'backarrow-circle',
+      name: 'uni-backarrow-circle 圆形返回按钮',
+      open: false,
+      url: '/pages/uni-ui/backarrow-circle/backarrow-circle',
+      pages: [] as Page[]
+    },
+    {
       id: 'collapse',
       name: 'uni-collapse 折叠面板',
       open: false,
@@ -95,6 +100,20 @@
       name: 'uni-data-checkbox 数据选择器',
       open: false,
       url: '/pages/uni-ui/data-checkbox/data-checkbox',
+      pages: [] as Page[]
+    },
+    {
+      id: 'data-picker',
+      name: 'uni-data-picker 级联选择器',
+      open: false,
+      url: '/pages/uni-ui/data-picker/data-picker',
+      pages: [] as Page[]
+    },
+    {
+      id: 'data-picker-view',
+      name: 'uni-data-picker-view 级联选择器',
+      open: false,
+      url: '/pages/uni-ui/data-picker/data-picker-view',
       pages: [] as Page[]
     },
     {
@@ -139,6 +158,13 @@
       name: 'uni-forms 表单',
       open: false,
       url: '/pages/uni-ui/forms/forms',
+      pages: [] as Page[]
+    },
+    {
+      id: 'icons',
+      name: 'uni-icons 图标',
+      open: false,
+      url: '/pages/uni-ui/icons/icons',
       pages: [] as Page[]
     },
     {
@@ -318,7 +344,11 @@
   }, { immediate: true })
 
   // #ifdef WEB
-  watch(() => (instance as any).$route, (newRoute) => {
+  import { useRouter } from 'vue-router'
+  // Vapor 不支持实例 $route，VDOM/Vapor 统一通过 Router 获取路由。
+  // 直接监听 currentRoute ref，保留路由对象切换时的触发语义，无需深度监听。
+  const { currentRoute } = useRouter()
+  watch(currentRoute, (newRoute) => {
     if (newRoute && newRoute.matched.length) {
       syncActiveGroup(newRoute.path.split('/')[3])
     }

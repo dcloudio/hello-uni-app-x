@@ -1,6 +1,5 @@
 <template>
-  <view class="uni-padding-wrap">
-    <view class="container">
+  <view class="uni-padding-wrap container">
       <page-head :title="title"></page-head>
       <button class="button" @click="setTabBarBadge">{{ !hasSetTabBarBadge ? '设置tab徽标' : '移除tab徽标' }}</button>
       <button class="button" @click="showTabBarRedDot">{{ !hasShownTabBarRedDot ?  '显示红点' : '移除红点'}}</button>
@@ -14,7 +13,6 @@
       <view class="btn-area">
         <!-- <button class="button" type="primary" @click="navigateBack">关闭</button> -->
       </view>
-    </view>
   </view>
 </template>
 

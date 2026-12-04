@@ -31,6 +31,38 @@ describe('text-props', () => {
   })
 
   if(!isWeb && !isMP) {
+    it('single bold character with explicit line-height is not narrower #34587', async () => {
+      try {
+        await setPageData({ singleCharacterAutoTest: true })
+        await page.waitFor('#single-character-explicit-line-height')
+        await page.waitFor(300)
+        const info = await program.callUniMethod('getWindowInfo')
+        const physicalPixelTolerance = 1 + 1e-4
+
+        for (const prefix of ['single-character', 'single-character-flat']) {
+          const explicit = await page.$('#' + prefix + '-explicit-line-height')
+          const reference = await page.$('#' + prefix + '-normal-line-height')
+          expect(explicit).not.toBeNull()
+          expect(reference).not.toBeNull()
+          expect(await explicit.text()).toBe('0')
+          expect(await reference.text()).toBe('0')
+          // size() 读取整数 offset 尺寸，使用 DOMRect 保留亚像素精度。
+          const actualSize = await page.callMethod('getSingleCharacterRectForTest', prefix + '-explicit-line-height')
+          const referenceSize = await page.callMethod('getSingleCharacterRectForTest', prefix + '-normal-line-height')
+          expect(actualSize).not.toBeNull()
+          expect(referenceSize).not.toBeNull()
+          expect(referenceSize.width).toBeGreaterThan(0)
+          expect(Math.abs(actualSize.width - referenceSize.width) * info.pixelRatio)
+            .toBeLessThanOrEqual(physicalPixelTolerance)
+          expect(Math.abs(actualSize.height - 22) * info.pixelRatio)
+            .toBeLessThanOrEqual(physicalPixelTolerance)
+        }
+      } finally {
+        await setPageData({ singleCharacterAutoTest: false })
+        await page.waitFor(100)
+      }
+    })
+
     it('max-lines v-if dynamic text', async () => {
       await setPageData({ autoTest: true, maxLinesText: '' })
       expect(await page.$('#max-lines-v-if-text')).toBeNull()

@@ -11,6 +11,7 @@
     text: string;
     wrapText: string;
     value: string[];
+    customCheckboxValues: string[];
     disabled: boolean;
     checked: boolean;
     color: string;
@@ -64,6 +65,7 @@
     text: '未选中',
     wrapText: 'uni-app x，终极跨平台方案 uts，大一统语言',
     value: [],
+    customCheckboxValues: [],
     disabled: true,
     checked: true,
     color: '#007aff',
@@ -80,6 +82,10 @@
     iconColor_input: "#007aff",
     foreColor_input: '#ff0000'
   } as DataType)
+
+  // #ifdef WEB && VUE3-VAPOR
+  data.color = data.foreColor
+  // #endif
 
   const checkboxChange = (e: UniCheckboxGroupChangeEvent) => {
     // 自动化测试
@@ -101,6 +107,10 @@
 
   const testChange = (e: UniCheckboxGroupChangeEvent) => {
     data.value = e.detail.value
+  }
+
+  const customCheckboxChange = (e: UniCheckboxGroupChangeEvent) => {
+    data.customCheckboxValues = e.detail.value
   }
 
   const checkbox_click = () => {
@@ -190,6 +200,7 @@
       <page-head title="组件属性"></page-head>
       <boolean-data :value="false" title="当前是否选中，可用来设置默认选中" @change="change_checked_boolean"></boolean-data>
       <boolean-data :value="false" title="是否禁用" @change="change_disabled_boolean"></boolean-data>
+      <input-data defaultValue="#007aff" title="checkbox的颜色" type="text" @confirm="confirm_color_input"></input-data>
     </view>
 
     <view>
@@ -271,8 +282,9 @@
         <view class="uni-title uni-common-mt">
           <text class="uni-title-text"> 自定义 checkbox </text>
         </view>
-        <checkbox-group class="uni-row checkbox-group">
-          <checkbox checkbox-class="custom-checkbox" id="checkbox-vapor"> 自定义 checkbox </checkbox>
+        <checkbox-group class="uni-row checkbox-group" @change="customCheckboxChange">
+          <checkbox checkbox-class="custom-checkbox" checkbox-active-class="custom-checkbox-active"
+            value="custom" id="checkbox-vapor"> 自定义 checkbox </checkbox>
         </checkbox-group>
       </view>
       <!-- #endif -->
@@ -298,7 +310,6 @@
     <!-- #ifndef MP-ALIPAY -->
     <!-- #ifdef !VUE3-VAPOR || (VUE3-VAPOR && MP) -->
     <view>
-      <input-data defaultValue="#007aff" title="checkbox的颜色" type="text" @confirm="confirm_color_input"></input-data>
       <input-data defaultValue="#ffffff" title="checkbox默认的背景颜色" type="text"
         @confirm="confirm_backgroundColor_input"></input-data>
       <input-data defaultValue="#d1d1d1" title="checkbox默认的边框颜色" type="text"
@@ -363,6 +374,10 @@
   .custom-checkbox {
     background-color: #e1e1e180;
     border-color: #ffffff;
+  }
+  .custom-checkbox-active {
+    background-color: #cce8ff;
+    border-color: #007aff;
   }
   /* #endif */
 </style>

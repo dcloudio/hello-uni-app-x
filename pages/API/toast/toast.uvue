@@ -1,8 +1,8 @@
 <template>
   <page-head :title="data.title"></page-head>
   <view class="uni-padding-wrap">
-    <enum-data :items="iconOptions" title="设置icon" item-class="radio-icon"
-      @change="radioChangeIcon"></enum-data>
+    <enum-data-checkbox :items="iconOptions" title="设置icon" item-class="radio-icon"
+      @change="radioChangeIcon"></enum-data-checkbox>
     <boolean-data :value="data.imageSelect" title="是否显示自定义图标"
       @change="change_image_boolean"></boolean-data>
     <boolean-data :value="data.maskSelect" title="是否显示透明蒙层-屏蔽点击事件"
@@ -17,8 +17,8 @@
       <button type="default" @tap="hideToast" id="btn-toast-hide">点击隐藏toast</button>
     </view>
     <!-- #ifdef APP || WEB -->
-    <enum-data :items="positionOptions" title="设置position" item-class="radio-position"
-      @change="radioChangePosition"></enum-data>
+    <enum-data-checkbox :items="positionOptions" title="设置position" item-class="radio-position"
+      @change="radioChangePosition"></enum-data-checkbox>
     <button class="uni-btn uni-common-mb" type="default" @tap="toast2Tap" id="btn-toast-position">点击弹出设置position的toast</button>
     <!-- #endif -->
     <!-- #ifdef APP-HARMONY || APP-ANDROID || WEB -->
@@ -39,7 +39,7 @@
 </template>
 
 <script setup lang="ts">
-  import { ItemType } from '@/components/enum-data/enum-data-types'
+  import { ItemType } from '@/components/enum-data-checkbox/enum-data-checkbox-types'
 
   type IconItemType = {
     value : "success" | "error" | "fail" | "exception" | "loading" | "none";
@@ -169,6 +169,7 @@
   }
 
   const toast1Tap = () => {
+    data.exeRet = ''
     uni.showToast({
       title: "默认",
       icon: data.icon_enum[data.icon_current].value,
@@ -176,12 +177,14 @@
       image: data.imageSelect ? "/static/test-image/logo.png" : null,
       mask: data.maskSelect,
       success: (res) => {
-        // console.log('success:',res)
         data.exeRet = "success:" + JSON.stringify(res)
       },
       fail: (res) => {
         data.exeRet = "fail:" + JSON.stringify(res)
       },
+      complete: (res) => {
+        data.exeRet = "complete:" + JSON.stringify(res)
+      }
     })
   }
 
@@ -203,14 +206,20 @@
   }
 
   // #ifdef APP-HARMONY || APP-ANDROID || WEB
+  let title1 = '系统toast'
+  let title2 = '原生toast'
+  // #ifdef WEB
+  title1 = '页面toast；uni-app x，是下一代 uni-app，是一个基于vue、js/ts/uts、css和原生渲染的跨平台开发框架。uni-app x 四年磨一剑，在2026年推出蒸汽模式后，终于实现了跨平台框架的终极愿景：即跨平台，又做到了比原生更快的渲染速度'
+  title2 = '应用toast；uni-app x，是下一代 uni-app，是一个基于vue、js/ts/uts、css和原生渲染的跨平台开发框架。uni-app x 四年磨一剑，在2026年推出蒸汽模式后，终于实现了跨平台框架的终极愿景：即跨平台，又做到了比原生更快的渲染速度'
+  // #endif
   const toast4Tap = () => {
     uni.showToast({
-      title: '系统toast',
+      title: title1,
       position: 'bottom',
       duration: 5000
     })
     uni.showToast({
-      title: '原生toast',
+      title: title2,
       icon: 'none',
       duration: 5000,
       success: (res) => {

@@ -1,5 +1,4 @@
 <template>
-  <view class="route-page">
     <page-head title="应用路由事件"></page-head>
     <view class="uni-padding-wrap">
       <view class="uni-list-cell-padding status-box">
@@ -12,6 +11,7 @@
       <view class="uni-btn-v uni-common-mt">
         <button type="primary" @click="navigateToTarget">普通跳转</button>
         <button @click="navigateToRewriteTarget">重写下一次跳转</button>
+        <button @click="navigateToRewritePreserveQueryTarget">重写并保留原参数</button>
         <button @click="startListen">开始监听</button>
         <button @click="stopListen">停止监听</button>
         <button @click="clearRecords">清空记录</button>
@@ -38,7 +38,6 @@
         <text class="event-text">{{ data.rewriteRouteResult }}</text>
       </view>
     </view>
-  </view>
 </template>
 
 <script setup lang="ts">
@@ -53,6 +52,7 @@
     appRouteEvents : string[]
     lastNavigateToBeforePath : string
     lastNavigateToAppRoutePath : string
+    rewriteRouteCompleteCount : number
     rewriteRouteResult : string
   }
 
@@ -64,6 +64,7 @@
     appRouteEvents: [] as string[],
     lastNavigateToBeforePath: '',
     lastNavigateToAppRoutePath: '',
+    rewriteRouteCompleteCount: 0,
     rewriteRouteResult: ''
   } as DataType)
 
@@ -93,6 +94,9 @@
         },
         fail: (error) => {
           data.rewriteRouteResult = error.errMsg
+        },
+        complete: () => {
+          data.rewriteRouteCompleteCount++
         }
       })
     }
@@ -108,6 +112,7 @@
   }
 
   const stopListen = () => {
+    uni.offBeforeAppRoute(rewritePreserveQueryCallback)
     if (!data.isListening) {
       return
     }
@@ -125,6 +130,7 @@
     data.lastNavigateToBeforePath = ''
     data.lastNavigateToAppRoutePath = ''
     data.rewriteRouteResult = ''
+    data.rewriteRouteCompleteCount = 0
   }
 
   const navigateToTarget = () => {
@@ -136,6 +142,42 @@
 
   const enableRewriteNextRoute = () => {
     rewriteNextRoute = true
+  }
+
+  const rewritePreserveQueryCallback = (event : BeforeAppRouteEvent) => {
+    if (event.openType != 'navigateTo' || event.path != TARGET_PATH) {
+      return
+    }
+    uni.offBeforeAppRoute(rewritePreserveQueryCallback)
+    uni.rewriteRoute({
+      url: `${TARGET_URL}?from=rewrite`,
+      preserveQuery: true,
+      success: (result) => {
+        data.rewriteRouteResult = result.errMsg
+      },
+      fail: (error) => {
+        data.rewriteRouteResult = error.errMsg
+      },
+      complete: () => {
+        data.rewriteRouteCompleteCount++
+      }
+    })
+  }
+
+  const enableRewritePreserveQuery = () => {
+    uni.offBeforeAppRoute(rewritePreserveQueryCallback)
+    uni.onBeforeAppRoute(rewritePreserveQueryCallback)
+  }
+
+  const navigateToRewritePreserveQueryTarget = () => {
+    rewriteNextRoute = false
+    enableRewritePreserveQuery()
+    uni.navigateTo({
+      url: `${TARGET_URL}?from=source&preserved=hello`,
+      fail: () => {
+        uni.offBeforeAppRoute(rewritePreserveQueryCallback)
+      }
+    })
   }
 
   const navigateToRewriteTarget = () => {
@@ -162,6 +204,8 @@
     stopListen,
     clearRecords,
     enableRewriteNextRoute,
+    enableRewritePreserveQuery,
+    navigateToRewritePreserveQueryTarget,
     navigateToTarget,
     navigateToRewriteTarget
   })

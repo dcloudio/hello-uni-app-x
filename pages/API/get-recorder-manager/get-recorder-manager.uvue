@@ -15,13 +15,14 @@
       <button class="btnstyle" size="default" @click="registeronInterruptionBegin">注册onInterruptionBegin</button>
       <button class="btnstyle" size="default" @click="registeronInterruptionEnd">注册onInterruptionEnd</button>
       <view class="uni-list">
-        <text style="margin-bottom: 10px"> 请选择录音格式：</text>
-        <radio-group class="record-format-group" @change="radioChange">
-          <view class="record-format-item" v-for="(item, index) in items" :key="item.value">
-            <radio :value="item.value" :checked="index === current" />
-            <text>{{ item.name }}</text>
-          </view>
-        </radio-group>
+        <text style="margin-bottom: 10px" > 请选择录音格式：</text>
+        <enum-data-checkbox
+          :model-value="items[current]?.value"
+          :items="items"
+          mode="default"
+          :show-toast="false"
+          @change="radioChange"
+        />
       </view>
       <button class="btnstyle" size="default" :disabled="disableStartBtn" id="btn-startRecord"
         @click="startRecord()">开始录制</button>
@@ -93,9 +94,9 @@
     // #endif
   ] as ItemType[])
 
-  const radioChange = (e: UniRadioGroupChangeEvent) => {
+  const radioChange = (value : string) => {
     for (let i = 0; i < items.value.length; i++) {
-      if (items.value[i].value === e.detail.value) {
+      if (items.value[i].value === value) {
         current.value = i;
         break;
       }

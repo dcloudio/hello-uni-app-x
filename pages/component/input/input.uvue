@@ -103,6 +103,9 @@
         <view class="input-wrapper">
           <input id="uni-input-disable" class="uni-input" :disabled="true" value="禁用状态 input" />
         </view>
+        <view class="input-wrapper">
+          <input class="uni-flex-item" :disabled="true" value="默认 color 的禁用状态 input" />
+        </view>
       </view>
 
       <view>
@@ -430,6 +433,15 @@
         </view>
       </view>
 
+      <view>
+        <view class="uni-title">
+          <text class="uni-title-text">onLoad 中延迟设置 value（验证 input 能否 watch 到 props 变化）</text>
+        </view>
+        <view class="input-wrapper">
+          <input id="uni-input-onload-value" class="uni-input" :value="data.onLoadInputValue" />
+        </view>
+      </view>
+
       <!-- #ifndef MP-ALIPAY -->
       <!-- 保证这个示例在页面底部，添加新的示例时请放在上面 -->
       <view>
@@ -492,6 +504,7 @@
   type DataType = {
     title: string;
     firstInputFocus: boolean;
+    onLoadInputValue: string;
     showClearIcon: boolean;
     inputClearValue: string;
     showPassword: boolean;
@@ -542,6 +555,7 @@
   const data = reactive({
     title: 'input',
     firstInputFocus: false,
+    onLoadInputValue: 'onload-init-value',
     showClearIcon: false,
     inputClearValue: '',
     showPassword: true,
@@ -753,6 +767,13 @@
     data.showTypeNoneAndFocusCase = checked
   }
 
+  // 验证 onLoad 阶段延迟设置 input 的 value，input 组件能否 watch 到 props 变化
+  onLoad(() => {
+    setTimeout(() => {
+      data.onLoadInputValue = 'onload-changed-value'
+    }, 50)
+  })
+
   defineExpose({
     data,
     triggerFocusOrBlur,
@@ -793,7 +814,7 @@
   .placeholder-class{
     font-size: 30px;
   }
-  
+
   .input-vertical-center-wrapper {
     position: relative;
     height: 32px;

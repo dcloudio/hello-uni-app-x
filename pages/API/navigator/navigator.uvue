@@ -1,5 +1,4 @@
 <template>
-    <view>
       <page-head title="navigate"></page-head>
       <page-intro content="本页演示页面路由：展示 onLoad/onShow/onReady 等生命周期时间戳；通过按钮跳转新页、返回、redirect 等，可传递参数。"></page-intro>
       <!-- #ifdef APP && !VUE3-VAPOR -->
@@ -37,6 +36,9 @@
           <text class="label">onUnload触发时间戳:</text>
           <text>见控制台</text>
         </view>
+        <!-- #ifdef APP-HARMONY || WEB || MP-WEIXIN || MP-ALIPAY -->
+        <text>子页面事件返回：{{ eventReply }}</text>
+        <!-- #endif -->
         <view class="uni-btn-v">
           <button @tap="navigateTo" class="uni-btn">
             跳转新页面，并传递数据
@@ -50,6 +52,10 @@
           <button @tap="navigateToErrorPage" class="uni-btn">
             打开不存在的页面
           </button>
+          <!-- #ifdef APP-HARMONY -->
+          <text class="uni-common-mt">跳转动画时长：{{ animationDuration }}ms</text>
+          <slider :value="animationDuration" :min="100" :max="2000" :step="100" show-value @change="changeAnimationDuration" />
+          <!-- #endif -->
           <!-- #ifndef MP-ALIPAY -->
           <button v-for="(item, _) in data.animationTypeList" @tap="navigateToAnimationType(item)"
             class="uni-btn">navigateTo动画({{item}})</button>
@@ -57,7 +63,6 @@
           <button class="uni-btn" @click="goOnLoadCallAPI">测试 onLoad 调用 API</button>
         </view>
       </view>
-    </view>
 </template>
 
 <script setup lang="ts">
@@ -144,9 +149,28 @@
     })
   }
 
+  // #ifdef APP-HARMONY
+  const animationDuration = ref(300)
+  const changeAnimationDuration = (event: UniSliderChangeEvent) => {
+    animationDuration.value = event.detail.value
+  }
+  // #endif
+
+  const eventReply = ref('')
+  const getEventReply = (): string => eventReply.value
+
   const navigateTo = () => {
+    eventReply.value = ''
     uni.navigateTo({
       url: '/pages/API/navigator/new-page/new-page-1?data=Hello',
+      // #ifdef APP-HARMONY || WEB || MP-WEIXIN || MP-ALIPAY
+      events: {
+        reply: (message: string) => {
+          eventReply.value = message
+          console.log('navigateTo events reply', message)
+        }
+      },
+      // #endif
       success(result) {
         console.log('navigateTo success', result.errMsg)
         // 自动化测试
@@ -169,6 +193,9 @@
     uni.navigateTo({
       url: '/pages/API/navigator/new-page/new-page-1?data=Hello',
       animationType: animationType,
+      // #ifdef APP-HARMONY
+      animationDuration: animationDuration.value,
+      // #endif
       success(result) {
         console.log('navigateTo success', result.errMsg)
         // 自动化测试
@@ -436,6 +463,13 @@
       url: '/pages/API/navigator/new-page/onLoad-call-api'
     })
   }
+
+  defineExpose({
+    getEventReply,
+    navigateTo,
+    getLifeCycleNum,
+    setLifeCycleNumWrapper,
+  })
 
 </script>
 

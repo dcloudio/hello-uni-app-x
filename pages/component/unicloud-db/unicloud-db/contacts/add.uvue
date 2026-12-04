@@ -20,12 +20,14 @@
       </view>
       <view class="form-item">
         <text class="form-item-label">性别</text>
-        <radio-group class="radio-list" name="gender">
-          <view class="radio-item" v-for="(item, _) in genderList" :key="item.value">
-            <radio :value="item.value.toString()" />
-            <text class="radio-item-text">{{item.text}}</text>
-          </view>
-        </radio-group>
+        <enum-data-checkbox
+          class="flex-1"
+          :model-value="selectedGender"
+          :items="genderList"
+          mode="default"
+          :show-toast="false"
+          @change="selectedGender = $event as number"
+        />
       </view>
       <button class="btn-add" type="primary" form-type="submit">保存</button>
     </form>
@@ -33,6 +35,8 @@
 </template>
 
 <script setup lang="ts">
+  const selectedGender = ref<number>(-1)
+
 
   import { COLLECTION_NAME, GenderType, GenderList, UNICLOUD_DB_CONTACTS_ADD } from './types.ts'
 
@@ -42,8 +46,7 @@
 
   function onFormSubmit(e : UniFormSubmitEvent) {
     const formData = e.detail.value
-    const genderString = formData['gender'] as string
-    formData['gender'] = (genderString.length > 0) ? parseInt(genderString) : -1
+    formData['gender'] = selectedGender.value
     console.log('formData', formData)
     if (udbRef.value != null) {
       udbRef.value!.add(formData, {
@@ -70,6 +73,11 @@
 </script>
 
 <style>
+  .flex-1 {
+    flex: 1;
+  }
+
+
   .page {
     --contact-text-color: #333333;
     --contact-border-color: #e5e5e5;

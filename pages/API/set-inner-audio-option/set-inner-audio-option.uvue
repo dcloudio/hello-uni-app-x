@@ -1,23 +1,32 @@
 <template>
     <page-head title="setInnerAudioOption"></page-head>
     <text class="labelText">是否允许与其他音频同时播放</text>
-    <radio-group class="uni-row radioGroup" @change="(event:UniRadioGroupChangeEvent)=>handleRadioChange(event, 'mixWithOther')">
-      <view class="audio-option-item"><radio value="1" :checked="true" /><text>是</text></view>
-      <view class="radioItem audio-option-item"><radio value="0" /><text>否</text></view>
-    </radio-group>
+    <enum-data-checkbox
+      :model-value="data.mixWithOther ? '1' : '0'"
+      :items="audioOptionItems"
+      mode="default"
+      :show-toast="false"
+      @change="handleRadioChange($event as string, 'mixWithOther')"
+    />
 
     <text class="labelText">是否允许扬声器播放</text>
-    <radio-group class="uni-row radioGroup" @change="(event:UniRadioGroupChangeEvent)=>handleRadioChange(event, 'speakerOn')">
-      <view class="audio-option-item"><radio value="1" :checked="true" /><text>是</text></view>
-      <view class="radioItem audio-option-item"><radio value="0" /><text>否</text></view>
-    </radio-group>
+    <enum-data-checkbox
+      :model-value="data.speakerOn ? '1' : '0'"
+      :items="audioOptionItems"
+      mode="default"
+      :show-toast="false"
+      @change="handleRadioChange($event as string, 'speakerOn')"
+    />
 
 <!-- #ifdef APP-IOS -->
     <text class="labelText">（仅在 iOS 生效）是否遵循静音开关，设置为 false 之后，即使是在静音模式下，也能播放声音</text>
-    <radio-group class="uni-row radioGroup" @change="(event:UniRadioGroupChangeEvent)=>handleRadioChange(event, 'obeyMuteSwitch')">
-      <view class="audio-option-item"><radio value="1" :checked="true" /><text>是</text></view>
-      <view class="radioItem audio-option-item"><radio value="0" /><text>否</text></view>
-    </radio-group>
+    <enum-data-checkbox
+      :model-value="data.obeyMuteSwitch ? '1' : '0'"
+      :items="audioOptionItems"
+      mode="default"
+      :show-toast="false"
+      @change="handleRadioChange($event as string, 'obeyMuteSwitch')"
+    />
 <!-- #endif -->
 
     <view class="buttonContainer">
@@ -38,6 +47,8 @@
 </template>
 
 <script setup lang="ts">
+  const audioOptionItems = [{ value: '1', text: '是' }, { value: '0', text: '否' }]
+
   type DataType = {
     isBackgroundAudioPaused: boolean,
     mixWithOther: boolean,
@@ -102,8 +113,8 @@
     innerAudio.value?.stop()
   }
 
-  function handleRadioChange(event : UniRadioGroupChangeEvent, propertyName : 'mixWithOther' | 'speakerOn' | 'obeyMuteSwitch') {
-    const value = event.detail.value == "1"
+  function handleRadioChange(selected : string, propertyName : 'mixWithOther' | 'speakerOn' | 'obeyMuteSwitch') {
+    const value = selected == "1"
 
     // 使用 switch 语句，意图更明确
     switch (propertyName) {

@@ -1,5 +1,12 @@
 <template>
-    <view class="text-page">
+      <view v-if="data.singleCharacterAutoTest" style="flex-direction: row; align-items: flex-start;">
+        <text id="single-character-explicit-line-height" style="font-size: 18px; font-weight: 700; line-height: 22px;">0</text>
+        <text id="single-character-normal-line-height" style="font-size: 18px; font-weight: 700;">0</text>
+        <view flatten style="flex-direction: row; align-items: flex-start;">
+          <text id="single-character-flat-explicit-line-height" flatten style="font-size: 18px; font-weight: 700; line-height: 22px;">0</text>
+          <text id="single-character-flat-normal-line-height" flatten style="font-size: 18px; font-weight: 700;">0</text>
+        </view>
+      </view>
       <page-head :title="title"></page-head>
       <view class="uni-padding-wrap uni-common-mt">
         <view class="uni-title">
@@ -180,8 +187,8 @@
         <view class="uni-common-mb">
           <boolean-data :value="false" title="是否指定按下去的样式类" @change="change_hover_class_boolean"></boolean-data>
 
-          <enum-data :items="hoverData.start_time_enum" title="按住后多久出现点击态" @change="radio_change_start_time_enum"></enum-data>
-          <enum-data :items="hoverData.stay_time_enum" title="手指松开后点击态保留时间" @change="radio_change_stay_time_enum"></enum-data>
+          <enum-data-checkbox :items="hoverData.start_time_enum" title="按住后多久出现点击态" @change="radio_change_start_time_enum"></enum-data-checkbox>
+          <enum-data-checkbox :items="hoverData.stay_time_enum" title="手指松开后点击态保留时间" @change="radio_change_stay_time_enum"></enum-data-checkbox>
         </view>
         <!-- #endif -->
 
@@ -237,12 +244,24 @@
           </view>
         </view>
         <!-- #endif -->
+
+        <!-- #ifdef APP && VUE3-VAPOR -->
+        <view class="uni-title p-10-0 color-text-333">
+          <text>hover-stop-propagation</text>
+        </view>
+        <view class="p-20 mb-20 bg-eee" hover-class="bg-f00" :hover-stay-time="1000">
+          <text class="color-text-333">按压父区域显示红色；按压下方文字仅文字背景变蓝</text>
+          <text id="text-hover-stop-propagation" class="p-15-15 mt-15 color-text-333 bg-fff"
+            hover-class="bg-dceaff" :hover-stop-propagation="true" :hover-stay-time="1000">
+            按住此文字，阻止父元素出现按压样式
+          </text>
+        </view>
+        <!-- #endif -->
       </view>
-    </view>
 </template>
 
 <script setup lang="ts">
-  import { ItemType } from '@/components/enum-data/enum-data-types'
+  import { ItemType } from '@/components/enum-data-checkbox/enum-data-checkbox-types'
 
 const decodeStr = ref('&lt; &gt; &amp; &apos;')
 const title = ref('text-props')
@@ -283,6 +302,7 @@ const textArr= ref(["嵌套 text 1 ","嵌套 text 2 ","嵌套 text 3 "])
 
 type DataType = {
   autoTest: boolean,
+  singleCharacterAutoTest: boolean,
   maxLinesText: string,
   nestedText: string,
   emptyText: string,
@@ -295,6 +315,7 @@ type DataType = {
 // 自动化测试
 const data = reactive({
   autoTest: false,
+  singleCharacterAutoTest: false,
   maxLinesText: '',
   nestedText: '三级节点文本',
   emptyText: '空文本',
@@ -363,6 +384,10 @@ function getBoundingClientRectForTest() : DOMRect | null {
   return uni.getElementById('nested-text2')?.getBoundingClientRect();
 }
 
+function getSingleCharacterRectForTest(id : string) : DOMRect | null {
+  return uni.getElementById(id)?.getBoundingClientRect() ?? null;
+}
+
 function nestedText1TapForTest() {
   data.isNestedText1TapTriggered = true;
 }
@@ -377,12 +402,53 @@ defineExpose({
   setEmptyText,
   setHeightText,
   getBoundingClientRectForTest,
+  getSingleCharacterRectForTest,
   nestedText1TapForTest,
   nestedText2TapForTest
 })
 </script>
 
 <style>
+  .p-10-0 {
+    padding: 10px 0;
+  }
+
+  .mt-15 {
+    margin-top: 15px;
+  }
+
+  .p-15-15 {
+    padding: 15px 15px;
+  }
+
+  .mb-20 {
+    margin-bottom: 20px;
+  }
+
+  .color-text-333 {
+    color: var(--text-color, #333333);
+  }
+
+  .bg-fff {
+    background-color: #ffffff;
+  }
+
+  .p-20 {
+    padding: 20px;
+  }
+
+  .bg-f00 {
+    background-color: #ff0000;
+  }
+
+  .bg-eee {
+    background-color: #eee;
+  }
+
+  .bg-dceaff {
+    background-color: #dceaff;
+  }
+
   .text-box {
     margin-bottom: 20px;
     padding: 20px 0;

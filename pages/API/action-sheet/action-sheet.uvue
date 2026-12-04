@@ -1,8 +1,7 @@
 <template>
-  <view>
     <page-head :title="data.title"></page-head>
     <page-intro content="本页演示 uni.showActionSheet：通过单选切换列表项、开关控制 titleColor/itemColor、超长与空文本 item、cancelText/cancelColor/backgroundColor 等；点击按钮弹出 actionSheet，可查看回调结果。"></page-intro>
-    <enum-data :items="titleOptions" title="设置标题" @change="radioChange"></enum-data>
+    <enum-data-checkbox :items="titleOptions" title="设置标题" @change="radioChange"></enum-data-checkbox>
     <!-- #ifndef MP-ALIPAY -->
     <boolean-data :value="data.titleColorCustom" title="自定义 titleColor" @change="titleColorChange"></boolean-data>
     <!-- #endif -->
@@ -29,11 +28,16 @@
           type="default" @tap="showActionSheetAndShowAgainInCallback" id="btn-action-sheet-show">showActionSheet 并在回调中再次 showActionSheet</button>
       </view>
     </view>
-  </view>
+    <view class="uni-padding-wrap uni-common-mt">
+      <text>popover 仅 Web 端支持，请在大屏窗口下查看弹出位置。</text>
+      <view class="uni-btn-v">
+        <button id="btn-action-sheet-popover" type="default" @tap="showActionSheetWithPopover">测试 popover</button>
+      </view>
+    </view>
 </template>
 <script setup lang="ts">
   import { state, setLifeCycleNum } from '@/store/index.ts'
-  import { ItemType } from '@/components/enum-data/enum-data-types'
+  import { ItemType } from '@/components/enum-data-checkbox/enum-data-checkbox-types'
 
   type ActionSheetItemType = {
     value: string,
@@ -207,6 +211,33 @@
           })
       }
     })
+  }
+
+  const showActionSheetWithPopover = () => {
+    const options: ShowActionSheetOptions = {
+      itemList: ['选项一', '选项二', '选项三'],
+      success: (res) => {
+        uni.showToast({
+          title: '点击了第' + res.tapIndex + '个选项',
+          icon: 'none'
+        })
+      },
+      fail: (error) => {
+        console.log('showActionSheetWithPopover fail', error)
+      }
+    }
+    // #ifdef WEB
+    const rect = uni.getElementById('btn-action-sheet-popover')?.getBoundingClientRect()
+    if (rect != null) {
+      options.popover = {
+        top: rect.top,
+        left: rect.left,
+        width: rect.width,
+        height: rect.height
+      }
+    }
+    // #endif
+    uni.showActionSheet(options)
   }
 
   const getLifeCycleNum = () => {

@@ -66,9 +66,41 @@
         </view>
       </view>
 
+      <!-- 拍平版本 -->
+      <view class="test-container">
+        <view class="test-item">
+          <text class="uni-subtitle-text">view 组件拍平</text>
+          <text class="uni-info">设置值: {{data.visibilityValue}}</text>
+          <text class="uni-info">获取值: {{data.visibilityActualFlatten}}</text>
+          <view class="test-box">
+            <view ref="viewRefFlatten" class="common-dynamic test-view" :style="{ visibility: data.visibilityValue }" flatten>
+              <text class="cyan-label">view</text>
+            </view>
+          </view>
+        </view>
+
+        <view class="test-item">
+          <text class="uni-subtitle-text">text 组件拍平</text>
+          <text class="uni-info">设置值: {{data.visibilityValue}}</text>
+          <text class="uni-info">获取值: {{data.visibilityActualTextFlatten}}</text>
+          <view class="test-box">
+            <text ref="textRefFlatten" class="common-dynamic test-text" :style="{ visibility: data.visibilityValue }" flatten>text</text>
+          </view>
+        </view>
+
+        <view class="test-item">
+          <text class="uni-subtitle-text">image 组件拍平</text>
+          <text class="uni-info">设置值: {{data.visibilityValue}}</text>
+          <text class="uni-info">获取值: {{data.visibilityActualImageFlatten}}</text>
+          <view class="test-box">
+            <image ref="imageRefFlatten" class="common-dynamic test-image" :style="{ visibility: data.visibilityValue }" src="/static/test-image/logo.png" flatten></image>
+          </view>
+        </view>
+      </view>
+
       <view class="uni-common-mt uni-common-mb">
         <text class="uni-tips">第一个枚举值，'' (空字符串) - 空值情况</text>
-        <enum-data :items="visibilityEnum" title="visibility 枚举值" @change="radioChangeVisibility" :compact="true"></enum-data>
+        <enum-data-checkbox :items="visibilityEnum" title="visibility 枚举值" @change="radioChangeVisibility" :compact="true"></enum-data-checkbox>
         <input-data :defaultValue="data.visibilityValue" title="visibility 自定义值" type="text" @confirm="inputChangeVisibility"></input-data>
       </view>
 
@@ -91,15 +123,18 @@
 </template>
 
 <script setup lang="ts">
-  import { ItemType } from '@/components/enum-data/enum-data-types'
+  import { ItemType } from '@/components/enum-data-checkbox/enum-data-checkbox-types'
 
   let flag = true
   const data = reactive({
     visibility: 'visible',
     visibilityValue: 'visible',
     visibilityActual: '',
+    visibilityActualFlatten: '',
     visibilityActualText: '',
-    visibilityActualImage: ''
+    visibilityActualTextFlatten: '',
+    visibilityActualImage: '',
+    visibilityActualImageFlatten: ''
   })
 
 
@@ -121,11 +156,17 @@
   const viewRef = ref(null as UniElement | null)
   const textRef = ref(null as UniTextElement | null)
   const imageRef = ref(null as UniImageElement | null)
+  const viewRefFlatten = ref(null as UniElement | null)
+  const textRefFlatten = ref(null as UniTextElement | null)
+  const imageRefFlatten = ref(null as UniImageElement | null)
 
   const getPropertyValues = () => {
     data.visibilityActual = viewRef.value?.style.getPropertyValue('visibility') ?? ''
     data.visibilityActualText = textRef.value?.style.getPropertyValue('visibility') ?? ''
     data.visibilityActualImage = imageRef.value?.style.getPropertyValue('visibility') ?? ''
+    data.visibilityActualFlatten = viewRef.value?.style.getPropertyValue('visibility') ?? ''
+    data.visibilityActualTextFlatten = textRef.value?.style.getPropertyValue('visibility') ?? ''
+    data.visibilityActualImageFlatten = imageRef.value?.style.getPropertyValue('visibility') ?? ''
   }
 
   const changeVisibilityProperty = (value : string) => {
@@ -133,6 +174,9 @@
     viewRef.value?.style.setProperty('visibility', value)
     textRef.value?.style.setProperty('visibility', value)
     imageRef.value?.style.setProperty('visibility', value)
+    viewRefFlatten.value?.style.setProperty('visibility', value)
+    textRefFlatten.value?.style.setProperty('visibility', value)
+    imageRefFlatten.value?.style.setProperty('visibility', value)
     // 使用 nextTick 确保样式已应用后再获取值
     nextTick(() => {
       getPropertyValues()
