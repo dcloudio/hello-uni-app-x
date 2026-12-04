@@ -62,7 +62,10 @@
 <script setup lang="ts">
   import { GridCase, GridWrite } from './grid-cases'
 
-  const props = defineProps<{ cases: GridCase[] }>()
+  const props = defineProps<{
+    cases: GridCase[]
+    resetStyles?: GridWrite[]
+  }>()
   const labels = ['A', 'B', 'C', 'D', 'E', 'F']
   const data = reactive({
     caseIndex: 0,
@@ -176,7 +179,9 @@
       ...(test.after ?? [])
     ]
     styles.forEach((style) => {
-      element(style.cell ?? 0)?.style.setProperty(style.property, '')
+      const cell = style.cell ?? 0
+      const reset = props.resetStyles?.find((item) => item.property == style.property && (item.cell ?? 0) == cell)
+      element(cell)?.style.setProperty(style.property, reset?.value ?? '')
     })
   }
 
