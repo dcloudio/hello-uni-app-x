@@ -93,6 +93,11 @@
     })
   }
 
+  function resetValue(property: string, cell: number): string {
+    const reset = props.resetStyles?.find((item) => item.property == property && (item.cell ?? 0) == cell)
+    return reset?.value ?? ''
+  }
+
   function readStyles(test: GridCase, target: UniElement): string[] {
     const names = test.read ?? [test.property]
     return names.map((name): string => {
@@ -150,7 +155,8 @@
       if (id != revision) return
       const oldStyle = invalid ? readStyles(test, target).join(' | ') : ''
       if (!invalid) writeStyles(test.before)
-      target.style.setProperty(test.property, value)
+      const appliedValue = !invalid && value == '' ? resetValue(test.property, test.cell ?? 0) : value
+      target.style.setProperty(test.property, appliedValue)
       if (!invalid) writeStyles(test.after)
 
       const layout = invalid ? await measureLayout() : null
@@ -180,8 +186,7 @@
     ]
     styles.forEach((style) => {
       const cell = style.cell ?? 0
-      const reset = props.resetStyles?.find((item) => item.property == style.property && (item.cell ?? 0) == cell)
-      element(cell)?.style.setProperty(style.property, reset?.value ?? '')
+      element(cell)?.style.setProperty(style.property, resetValue(style.property, cell))
     })
   }
 
