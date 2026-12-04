@@ -1,19 +1,16 @@
 <template>
   <view class="query-props">
     <text class="heading">查询属性示例</text>
-    <text class="hint">前两项使用上方 Add 添加的数据，仅查询、不修改。添加超过 5 条数据后可观察分页效果。</text>
+    <text class="hint">分页示例可用上方 Add 添加数据，超过 5 条可体验翻页。</text>
 
     <view class="card">
       <text class="title">1. 分页查询</text>
       <text class="hint">field 选择字段 · orderby 排序 · page-current 页码 · manual 手动查询</text>
-      <text class="description">先按创建时间排序，再每 5 条分成一页。默认降序（新 → 旧），第 1 页是最新的 5 条。切换排序或页码后，点击“查询当前页”更新结果。</text>
-      <text class="hint">上方原列表未指定排序，与这里的顺序不保证一致。数据库没有可依赖的默认顺序；创建时间相同时，这里按 ID 升序排列。</text>
-      <view class="actions">
-        <button class="page-button" :disabled="pageBusy || queryDescending"
-          @click="queryDescending = true; queryPage = 1">降序</button>
-        <button class="page-button" :disabled="pageBusy || !queryDescending"
-          @click="queryDescending = false; queryPage = 1">升序</button>
-      </view>
+      <text class="description">按创建时间排序，每页 5 条。切换后点击“查询当前页”生效。</text>
+      <radio-group class="actions sort-control" @change="onSortChange">
+        <radio class="sort-option" value="asc" :checked="!queryDescending" :disabled="pageBusy">升序</radio>
+        <radio class="sort-option" value="desc" :checked="queryDescending" :disabled="pageBusy">降序</radio>
+      </radio-group>
       <text class="status">待查询排序：{{ queryDescending ? '降序（新 → 旧）' : '升序（旧 → 新）' }}</text>
       <text class="status">待查询：第 {{ queryPage }} 页 ·
         已显示：{{ loadedPage == 0 ? '尚未查询' : '第 ' + loadedPage + ' 页，' + (loadedDescending ? '新 → 旧' : '旧 → 新') }}</text>
@@ -31,9 +28,8 @@
         <text class="hint" v-if="loadedPage > 0">getcount：共 {{ pagination.count }} 条记录，每页 5 条。</text>
         <text v-if="loading">查询中…</text>
         <text class="error" v-if="error != null">{{ error.errMsg }}</text>
-        <text class="hint" v-if="!pageRequested">点击“查询当前页”加载记录。</text>
-        <text class="hint" v-else-if="!loading && !pageBusy && error == null && data.length == 0">本页没有记录。可返回上一页，或使用上方
-          Add 添加数据后重新查询。</text>
+        <text class="hint" v-if="!pageRequested">尚未查询。</text>
+        <text class="hint" v-else-if="!loading && !pageBusy && error == null && data.length == 0">本页无记录，可返回上一页或 Add 添加数据。</text>
         <view class="record" v-for="(item, index) in data" :key="(item._id as string)">
           <text class="title">{{ (loadedPage - 1) * 5 + index + 1 }}. {{ item.title }}</text>
           <text class="description">评论：{{ item.comment }}</text>
@@ -46,16 +42,27 @@
     <view class="card">
       <text class="title">2. 按标题分组统计</text>
       <text class="hint">groupby 分组字段 · group-field 统计表达式</text>
-      <text class="description">相同标题合并为一组，右侧显示记录数。上方 Add 每次生成不同标题，因此通常每组为 1 条。</text>
-      <button :disabled="groupBusy" @click="loadGroupQuery">查询分组统计</button>
-      <unicloud-db id="db-group-props" ref="groupQueryRef" collection="unicloud-db-test" field="title" groupby="title"
+      <text class="description">添加“示例 A、示例 A、示例 B”，对比 3 条记录合并为 2 组：A 为 2 条，B 为 1 条。</text>
+      <button :disabled="groupAdding || groupPrepared" @click="addGroupExamples">{{ groupPrepared ? '已添加 3 条示例数据' : '添加 3 条分组示例数据' }}</button>
+      <text class="error" v-if="groupAddError.length > 0">{{ groupAddError }}</text>
+      <button :disabled="!groupPrepared || groupAdding || groupBusy || groupRawBusy" @click="loadGroupQuery">查询分组对比</button>
+      <text class="status">分组前：原始记录</text>
+      <unicloud-db ref="groupRawRef" collection="unicloud-db-test" :where="groupWhere" field="_id,title"
+        orderby="title asc,_id asc" page-data="replace" :manual="true" loadtime="manual"
+        @load="onGroupRawLoad" @error="onGroupRawError" v-slot:default="{data, loading, error}">
+        <text v-if="loading">查询中…</text>
+        <text class="error" v-if="error != null">{{ error.errMsg }}</text>
+        <text class="hint" v-if="groupRequested && !loading && !groupRawBusy && error == null">共 {{ data.length }} 条记录</text>
+        <text class="record" v-for="(item, index) in data" :key="(item._id as string)">{{ index + 1 }}. {{ item.title }}</text>
+      </unicloud-db>
+      <text class="status">分组后：同标题合并计数</text>
+      <unicloud-db id="db-group-props" ref="groupQueryRef" collection="unicloud-db-test" :where="groupWhere" field="title" groupby="title" orderby="title asc"
         group-field="count(*) as total" page-data="replace" :manual="true" loadtime="manual" @load="onGroupLoad"
         @error="onGroupError" v-slot:default="{data, loading, error}">
         <text v-if="loading">查询中…</text>
         <text class="error" v-if="error != null">{{ error.errMsg }}</text>
-        <text class="hint" v-if="!groupRequested">点击“查询分组统计”查看各标题的记录数。</text>
-        <text class="hint" v-else-if="!loading && !groupBusy && error == null && data.length == 0">暂无可分组的数据，请先使用上方 Add
-          添加记录。</text>
+        <text class="hint" v-if="!groupRequested">先添加示例数据，再查询对比。</text>
+        <text class="hint" v-else-if="!loading && !groupBusy && error == null">共 {{ data.length }} 组</text>
         <view class="record actions" v-for="(item, index) in data" :key="index">
           <text class="group-name">{{ item.title }}</text>
           <text class="count">{{ item.total }} 条</text>
@@ -66,17 +73,16 @@
     <view class="card">
       <text class="title">3. 查询两层树结构</text>
       <text class="hint">gettree 树形结果 · startwith 起点 · limitlevel 层级限制</text>
-      <text class="description">准备：上传 unicloud-db-tree-example 集合定义并初始化示例数据。</text>
-      <text class="description">从 example-root 查询，limitlevel = 1。预期显示根节点和第二层节点；初始化数据中的第三层节点不会返回。</text>
+      <text class="description">从根节点查询，limitlevel = 1，仅返回前两层。</text>
       <button :disabled="treeBusy" @click="loadTreeQuery">查询两层树结构</button>
       <unicloud-db id="db-tree-props" ref="treeQueryRef" collection="unicloud-db-tree-example" :gettree="treeOptions"
         startwith="_id == 'example-root'" :limitlevel="1" page-data="replace" :manual="true" loadtime="manual"
         @load="onTreeLoad" @error="onTreeError" v-slot:default="{data, loading, error}">
         <text v-if="loading">查询中…</text>
         <text class="error" v-if="error != null">{{ error.errMsg }}</text>
-        <text class="hint" v-if="!treeRequested">点击“查询两层树结构”查看父子关系。</text>
+        <text class="hint" v-if="!treeRequested">尚未查询。</text>
         <text class="hint"
-          v-else-if="!loading && !treeBusy && error == null && data.length == 0">未找到根节点，请检查示例数据是否已初始化。</text>
+          v-else-if="!loading && !treeBusy && error == null && data.length == 0">未找到根节点，请初始化示例数据。</text>
         <view class="record" v-for="(root, index) in data" :key="index">
           <text class="title">{{ root.name }}（第 1 层）</text>
           <view class="tree-child" v-for="(child, childIndex) in root.children" :key="childIndex">
@@ -87,7 +93,7 @@
     </view>
     <view class="card">
       <text class="title">4. 条件筛选（where）</text>
-      <text class="description">使用树示例数据。筛选 parent_id == 'example-root'，只返回根节点的直接子节点，不返回根节点和孙节点。</text>
+      <text class="hint">where 条件筛选 · parent_id == 'example-root'</text>
       <button :disabled="whereBusy" @click="loadWhereQuery">查询根节点的直接子节点</button>
       <unicloud-db ref="whereQueryRef" collection="unicloud-db-tree-example" where="parent_id == 'example-root'"
         field="_id,name,parent_id" :manual="true" loadtime="manual" page-data="replace" @load="onWhereLoad"
@@ -96,7 +102,7 @@
         <text class="error" v-if="error != null">{{ error.errMsg }}</text>
         <text class="hint" v-if="!whereRequested">预期结果：第二层节点。</text>
         <text class="hint"
-          v-else-if="!loading && !whereBusy && error == null && data.length == 0">无匹配记录，请先初始化树示例数据。</text>
+          v-else-if="!loading && !whereBusy && error == null && data.length == 0">无匹配记录，请初始化示例数据。</text>
         <view class="record" v-for="(item, index) in data" :key="index">
           <text class="title">{{ item.name }}</text>
           <text class="hint">父节点 ID：{{ item.parent_id }}</text>
@@ -106,8 +112,8 @@
 
     <!-- #ifdef WEB || MP-WEIXIN || MP-ALIPAY || (APP-HARMONY && VUE3-VAPOR) -->
     <view class="card">
-      <text class="title">单条查询（getone）</text>
-      <text class="description">按 ID 查询根节点。getone = true 直接返回一个对象，通过 data.name 读取名称，无需 data[0]。</text>
+      <text class="title">5. 单条查询（getone）</text>
+      <text class="hint">getone 返回单个对象 · 用 data.name 读取根节点名称</text>
       <button :disabled="oneBusy" @click="loadOneQuery">查询根节点详情</button>
       <unicloud-db ref="oneQueryRef" collection="unicloud-db-tree-example" where="_id == 'example-root'" :getone="true"
         :page-size="1" :manual="true" loadtime="manual" @load="onOneLoad" @error="onOneError"
@@ -119,16 +125,17 @@
           <text class="title">{{ data.name }}</text>
           <text class="hint">ID：{{ data._id }}</text>
         </view>
-        <text class="hint" v-else-if="!loading && !oneBusy && error == null">未找到根节点，请先初始化树示例数据。</text>
+        <text class="hint" v-else-if="!loading && !oneBusy && error == null">未找到根节点，请初始化示例数据。</text>
       </unicloud-db>
     </view>
     <!-- #endif -->
 
     <!-- #ifdef APP-ANDROID || APP-IOS || WEB || MP-WEIXIN || MP-ALIPAY -->
     <view class="card">
-      <text class="title">字段去重（distinct）</text>
-      <text class="description">树示例的 category 依次为“目录、内容、内容”。仅选择 category 字段：普通查询返回 3 条，去重查询返回“目录、内容”两种分类。</text>
-      <text class="hint">若之前已初始化树示例，请同步新增的 category 字段和初始数据。以下两组结果分别来自真实查询。</text>
+      <text class="title">6. 字段去重（distinct）</text>
+      <text class="hint">distinct 字段去重 · field 仅选择 category</text>
+      <text class="description">目录、内容、内容（3 条）→ 目录、内容（2 条）。</text>
+      <text class="hint">需同步示例数据的 category 字段。</text>
       <button :disabled="distinctBusy" @click="loadDistinctQuery">对比普通查询与去重查询</button>
       <text class="status">普通查询</text>
       <unicloud-db ref="rawCategoryRef" collection="unicloud-db-tree-example" field="category" :page-size="20"
@@ -147,7 +154,7 @@
         <text v-if="loading">查询中…</text>
         <text class="error" v-if="error != null">{{ error.errMsg }}</text>
         <text class="hint" v-if="distinctRequested && !loading && !dedupBusy && error == null">返回 {{ data.length }}
-          条；这里对比分类数量，不依赖返回顺序。</text>
+          条</text>
         <text class="record" v-for="(item, index) in data" :key="index">{{ index + 1 }}. {{ item.category }}</text>
       </unicloud-db>
     </view>
@@ -155,8 +162,8 @@
 
     <view class="card">
       <text class="title">查询事件（load / error）</text>
-      <text class="hint">最近 6 条，最新事件在最上方。查询成功触发 load，失败触发 error。</text>
-      <text class="hint" v-if="eventLogs.length == 0">尚未查询，暂无事件。</text>
+      <text class="hint">load 成功 · error 失败（最近 6 条，最新在前）</text>
+      <text class="hint" v-if="eventLogs.length == 0">暂无事件。</text>
       <text class="event" v-for="(log, _) in eventLogs" :key="log">{{ log }}</text>
     </view>
   </view>
@@ -178,7 +185,44 @@
   const treeOptions = {}
   const pageQueryRef = ref<UniCloudDBElement | null>(null)
   const groupQueryRef = ref<UniCloudDBElement | null>(null)
+  const groupRawRef = ref<UniCloudDBElement | null>(null)
+  const groupRawBusy = ref(false)
+  const groupAdding = ref(false)
+  const groupPrepared = ref(false)
+  const groupAddError = ref('')
+  // 用本次示例的标记筛选，两组查询使用相同记录，不混入上方 Add 的数据。
+  const groupBatch = 'group-example-' + Date.now() + '-' + Math.floor(Math.random() * 1000000)
+  const groupWhere = "comment == '" + groupBatch + "'"
+  const addGroupExamples = async () => {
+    if (groupAdding.value || groupPrepared.value) return
+    groupAdding.value = true
+    groupAddError.value = ''
+    try {
+      await uniCloud.databaseForJQL().collection('unicloud-db-test').add([
+        { title: '示例 A', comment: groupBatch },
+        { title: '示例 A', comment: groupBatch },
+        { title: '示例 B', comment: groupBatch }
+      ])
+      groupPrepared.value = true
+    } catch (err) {
+      groupAddError.value = getErrMsg(err)
+    } finally {
+      groupAdding.value = false
+    }
+  }
+  const onGroupRawLoad = (data : Array<UTSJSONObject>, ended : boolean) => {
+    groupRawBusy.value = false
+    logEvent(`分组原始记录 load → ${data.length} 条，ended=${ended}`)
+  }
+  const onGroupRawError = (err : any | null) => {
+    groupRawBusy.value = false
+    logEvent(`分组原始记录 error → ${getErrMsg(err)}`)
+  }
   const treeQueryRef = ref<UniCloudDBElement | null>(null)
+  const onSortChange = (event : UniRadioGroupChangeEvent) => {
+    queryDescending.value = event.detail.value == 'desc'
+    queryPage.value = 1
+  }
   const loadPageQuery = () => {
     pageRequested.value = true
     pageBusy.value = true
@@ -189,6 +233,8 @@
   const loadGroupQuery = () => {
     groupRequested.value = true
     groupBusy.value = true
+    groupRawBusy.value = true
+    groupRawRef.value?.loadData()
     groupQueryRef.value?.loadData()
   }
   const loadTreeQuery = () => {
@@ -391,4 +437,6 @@
     color: #d93025;
     margin-top: 10px;
   }
+  .sort-control { margin-bottom: 10px; }
+  .sort-option { margin-right: 20px; font-size: 14px; }
 </style>
