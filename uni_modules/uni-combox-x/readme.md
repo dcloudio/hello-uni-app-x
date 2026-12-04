@@ -64,7 +64,6 @@ const value = ref('')
   v-model="value"
   field-class="demo-field"
   arrow-class="demo-arrow"
-  field-class="demo-field"
   options-view-class="demo-options-view"
   options-content-class="demo-options-content"
   option-text-class="demo-option-text"
