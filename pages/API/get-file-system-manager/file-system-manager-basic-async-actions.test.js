@@ -262,7 +262,8 @@ describe('FileSystemManager basic async actions', () => {
     const dir = 'fsm-stat-unsupported-digest'
     await arrangeDir(context, context.paths.globalTempPath, dir)
     await writeFile(page, { file: `${dir}/known.txt`, content: TEARDROP_TEXT })
-    await setPageData(page, { getFileInfoAlgorithm: 'sha256' })
+    // 之前使用 sha256 作为不支持的 digest，而后续 sha256 支持后报错，因此修改
+    await setPageData(page, { getFileInfoAlgorithm: 'unsupported-digest' })
     await tapAndWait(page, '#btn-get-file-info')
     expect((await readData(page, 'lastFailError')).errCode).toEqual(1300022)
   })
