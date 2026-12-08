@@ -9,9 +9,25 @@ const {
   unsupportedTest
 } = require('./file-system-manager-test-utils')
 
-async function buttonLabels(page) {
-  const buttons = await page.$$('button')
-  return await Promise.all(buttons.map(button => button.text()))
+const CHOOSE_IMAGE_CONTENT_CONTROLS = [
+  ['#btn-read-file-content-base64', 'readFile(content://base64)'],
+  ['#btn-read-file-content-utf8', 'readFile(content://utf-8)'],
+  ['#btn-read-file-content-ascii', 'readFile(content://ascii)'],
+  ['#btn-read-file-content-arraybuffer', 'readFile(content://arraybuffer)'],
+  ['#btn-read-file-sync-content-base64', 'readFileSync(content://base64)'],
+  ['#btn-read-file-sync-content-utf8', 'readFileSync(content://utf-8)'],
+  ['#btn-read-file-sync-content-ascii', 'readFileSync(content://ascii)'],
+  ['#btn-read-file-sync-content-arraybuffer', 'readFileSync(content://arraybuffer)'],
+  ['#btn-copy-file-content', 'copyFile(content://)'],
+  ['#btn-copy-file-sync-content', 'copyFileSync(content://)']
+]
+
+async function assertControls(page, controls) {
+  for (const [selector, label] of controls) {
+    const element = await page.$(selector)
+    expect(element).not.toBeNull()
+    expect(await element.text()).toBe(label)
+  }
 }
 
 describe('FileSystemManager content actions', () => {
@@ -40,17 +56,13 @@ describe('FileSystemManager content actions', () => {
 
   if (isApp) {
     it('exposes chooseImage content controls without opening the picker', async () => {
-      const labels = await buttonLabels(context.page)
-      expect(labels).toContain('readFile(content://base64)')
-      expect(labels).toContain('readFile(content://arraybuffer)')
-      expect(labels).toContain('readFileSync(content://base64)')
-      expect(labels).toContain('readFileSync(content://arraybuffer)')
-      expect(labels).toContain('copyFile(content://)')
-      expect(labels).toContain('copyFileSync(content://)')
+      await assertControls(context.page, CHOOSE_IMAGE_CONTENT_CONTROLS)
     })
 
     it('exposes the chooseFile content control without opening the picker', async () => {
-      expect(await buttonLabels(context.page)).toContain('getFileInfo(content://)')
+      await assertControls(context.page, [
+        ['#btn-get-file-info-content', 'getFileInfo(content://)']
+      ])
     })
   }
 })
