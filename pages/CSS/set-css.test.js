@@ -908,6 +908,16 @@ describe('set css', () => {
           borderTopActualFlat: "2px dashed rgb(0, 0, 255)",
           borderTopActualTextFlat: "2px dashed rgb(0, 0, 255)",
           borderTopActualImageFlat: "2px dashed rgb(0, 0, 255)"
+        },
+        web: {
+          expectedValue: {
+            borderTopActual: "2px dashed blue",
+            borderTopActualText: "2px dashed blue",
+            borderTopActualImage: "2px dashed blue",
+            borderTopActualFlat: "2px dashed blue",
+            borderTopActualTextFlat: "2px dashed blue",
+            borderTopActualImageFlat: "2px dashed blue"
+          }
         }
       },
       expectdom1: {
