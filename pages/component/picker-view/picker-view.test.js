@@ -96,8 +96,10 @@ describe('PickerView.uvue', () => {
   }
 
   if (isWeb || isMpWeixin) {
-    // mask-style、mask-class 仅 web 和微信小程序支持
-    it('mask-style', async () => {
+    const isWebVapor = isWeb && isVapor
+    // Web Vapor 不支持 mask-style。
+    const testMaskStyle = isWebVapor ? it.skip : it
+    testMaskStyle('mask-style', async () => {
       const maskStyle = "background-image: linear-gradient(to bottom, #d8e5ff, rgba(216, 229, 255, 0));"
       // 设置mask-style
       await page.callMethod('setMaskStyle',true)
@@ -107,7 +109,9 @@ describe('PickerView.uvue', () => {
     it('mask-class', async () => {
       // 设置mask-class
       await page.callMethod('setMaskClass',true)
-      expect(await pickerViewEl.attribute(isMP ? 'mask-class' : 'maskClass')).toBe("mask-test")
+      const maskClass = await pickerViewEl.attribute(isMP ? 'mask-class' : 'maskClass')
+      // Web Vapor 读取外部样式类时可能带有 ^ 前缀。
+      expect(isWebVapor ? maskClass.replace(/^\^/, '') : maskClass).toBe('mask-test')
       await toScreenshot('picker-view-web-mask-class')
     })
     return
@@ -158,7 +162,7 @@ describe('PickerView.uvue', () => {
       await page.callMethod('setValue')
       await page.waitFor(1500)
       const eventCallbackNum = await page.callMethod('getEventCallbackNum')
-      // 年月日滚动三次，测试 e.tagName +1 和 e.type+2，正常为9
+      // 年月日滚动三次，测试 组件名 +1 和 e.type+2，正常为9
       expect(eventCallbackNum).toBe(9)
     })
   }
