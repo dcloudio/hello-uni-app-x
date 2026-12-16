@@ -16,7 +16,7 @@ const pages = [
   ]],
   ['flow', [
     [0, 'grid-auto-flow', ['column dense']],
-    [1, 'order', ['0.5']]
+    [1, 'order', ['1']]
   ]],
   ['placement', [
     [0, 'grid-column-start', ['span 2']],
