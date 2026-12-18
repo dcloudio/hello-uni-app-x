@@ -45,14 +45,17 @@
   import { createEnumItems } from '@/components/enum-data-checkbox/enum-data-checkbox-types'
   const rootOptions = createEnumItems(['usr', 'cache', 'sandbox'])
 
-  import { getFsmRootPath, ensureFsmDirSync, ensureFsmFileSync, removeFsmPathSync, removeFsmDirSync, createFsmMockError } from './fsm-utils'
+  import { getFsmRootPath, createFsmMockError } from './fsm-utils'
+
+  const fileManager = uni.getFileSystemManager()
+  const demoRoot = 'fsm-readdir-demo'
+  let running = false
 
   type DataType = {
     rootKey : string
     rootPath : string
     dirPath : string
     fileList : string[]
-    existsRet : boolean
     done : boolean
     lastResult : string
     lastFailError : UniError
@@ -61,9 +64,8 @@
   const data = reactive({
     rootKey: 'usr',
     rootPath: getFsmRootPath('usr'),
-    dirPath: 'fsm-readdir-demo',
+    dirPath: demoRoot,
     fileList: [] as string[],
-    existsRet: false,
     done: false,
     lastResult: '',
     lastFailError: createFsmMockError(),
@@ -81,115 +83,95 @@
   function resetResult() {
     data.done = false
     data.lastResult = ''
+    data.lastFailError = createFsmMockError()
     data.fileList = [] as string[]
   }
 
-  function applyFail(res : IUniError) {
+  function applyFail(res : any, stage : string) {
     data.lastResult = 'fail'
-    data.lastFailError = new UniError(res.errSubject, res.errCode, res.errMsg)
+    data.lastFailError = new UniError(res?.errSubject ?? 'uni-file-manager', res?.errCode ?? 0, `${stage}: ${res?.errMsg ?? res}`)
   }
 
-  function exists(path : string) : void {
-    try {
-      uni.getFileSystemManager().accessSync(targetPath(path))
-      data.existsRet = true
-    } catch (e) {
-      data.existsRet = false
-    }
+  function exists(path : string) : Promise<boolean> {
+    return new Promise<boolean>((resolve, reject) => {
+      fileManager.access({
+        path: targetPath(path),
+        success: () => resolve(true),
+        fail: err => {
+          if (err.errCode == 1300002) resolve(false)
+          else reject(err)
+        }
+      })
+    })
   }
 
   // 准备演示数据：fsm-readdir-demo 下两个文件与一个子目录
-  function prepare() : void {
-    const demoDir = `${data.rootPath}fsm-readdir-demo`
-    ensureFsmDirSync(`${demoDir}/sub`)
-    ensureFsmFileSync(`${demoDir}/1.txt`, '测试readdir API的写入功能。\n\t制表符缩进行\n回车换行：\r\n下一行\n反斜杠 \\ 双引号 " 单引号 \'\n空格[  ]全角空格[　]不间断空格[ ]\n混合内容：中文English123!@#')
-    ensureFsmFileSync(`${demoDir}/2.txt`, '测试readdir API的写入功能。\n\t制表符缩进行\n回车换行：\r\n下一行\n反斜杠 \\ 双引号 " 单引号 \'\n空格[  ]全角空格[　]不间断空格[ ]\n混合内容：中文English123!@#')
-    data.done = true
+  async function prepare() : Promise<void> {
+    const demoDir = targetPath(demoRoot)
+    if (!await exists(`${demoRoot}/sub`)) {
+      await new Promise<void>((resolve, reject) => {
+        fileManager.mkdir({ dirPath: `${demoDir}/sub`, recursive: true, success: () => resolve(), fail: reject })
+      })
+    }
+    for (const name of ['1.txt', '2.txt']) {
+      await new Promise<void>((resolve, reject) => {
+        fileManager.writeFile({ filePath: `${demoDir}/${name}`, data: name, success: () => resolve(), fail: reject })
+      })
+    }
   }
 
   function cleanup() : void {
-    removeFsmDirSync(`${data.rootPath}fsm-readdir-demo`)
-    data.done = true
+    resetResult()
+    fileManager.rmdir({
+      dirPath: targetPath(demoRoot),
+      recursive: true,
+      success: () => { data.lastResult = 'success' },
+      fail: err => {
+        if (err.errCode == 1300002) data.lastResult = 'success'
+        else applyFail(err, 'cleanup')
+      },
+      complete: () => { data.done = true }
+    })
+  }
+
+  async function readDirectory(path : string, sync : boolean) {
+    if (running) return
+    running = true
+    resetResult()
+    const dirPath = targetPath(path)
+    let stage = 'prepare'
+    try {
+      if (path == demoRoot || path == `${demoRoot}/sub`) await prepare()
+      stage = sync ? 'readdirSync' : 'readdir'
+      const files = sync ? fileManager.readdirSync(dirPath) : await new Promise<string[]>((resolve, reject) => {
+        fileManager.readdir({ dirPath, success: res => resolve(res.files), fail: reject })
+      })
+      if (files == null) throw new Error(`未返回目录列表 ${dirPath}`)
+      data.fileList = files
+      data.lastResult = 'success'
+    } catch (e) {
+      applyFail(e, stage)
+    } finally {
+      running = false
+      data.done = true
+    }
   }
 
   function readdir() : void {
-    resetResult()
-    // 自愈：默认演示目录不存在时重建，保证任意时刻重复点击都能成功
-    if (data.dirPath == 'fsm-readdir-demo') {
-      ensureFsmDirSync(`${data.rootPath}fsm-readdir-demo/sub`)
-      ensureFsmFileSync(`${data.rootPath}fsm-readdir-demo/1.txt`, '测试readdir API的写入功能。\n\t制表符缩进行\n回车换行：\r\n下一行\n反斜杠 \\ 双引号 " 单引号 \'\n空格[  ]全角空格[　]不间断空格[ ]\n混合内容：中文English123!@#')
-      ensureFsmFileSync(`${data.rootPath}fsm-readdir-demo/2.txt`, '测试readdir API的写入功能。\n\t制表符缩进行\n回车换行：\r\n下一行\n反斜杠 \\ 双引号 " 单引号 \'\n空格[  ]全角空格[　]不间断空格[ ]\n混合内容：中文English123!@#')
-    }
-    const fileManager = uni.getFileSystemManager()
-    const options : ReadDirOptions = {
-      dirPath: targetPath(data.dirPath),
-      success: (res : ReadDirSuccessResult) => {
-        data.fileList = res.files
-        data.lastResult = 'success'
-      },
-      fail: (res : IUniError) => {
-        applyFail(res)
-      },
-      complete: (_ : any) => {
-        data.done = true
-      }
-    }
-    fileManager.readdir(options)
+    readDirectory(data.dirPath, false)
   }
 
   function readdirSync() : void {
-    resetResult()
-    // 自愈：默认演示目录不存在时重建，保证任意时刻重复点击都能成功
-    if (data.dirPath == 'fsm-readdir-demo') {
-      ensureFsmDirSync(`${data.rootPath}fsm-readdir-demo/sub`)
-      ensureFsmFileSync(`${data.rootPath}fsm-readdir-demo/1.txt`, '测试readdir API的写入功能。\n\t制表符缩进行\n回车换行：\r\n下一行\n反斜杠 \\ 双引号 " 单引号 \'\n空格[  ]全角空格[　]不间断空格[ ]\n混合内容：中文English123!@#')
-      ensureFsmFileSync(`${data.rootPath}fsm-readdir-demo/2.txt`, '测试readdir API的写入功能。\n\t制表符缩进行\n回车换行：\r\n下一行\n反斜杠 \\ 双引号 " 单引号 \'\n空格[  ]全角空格[　]不间断空格[ ]\n混合内容：中文English123!@#')
-    }
-    try {
-      const res = uni.getFileSystemManager().readdirSync(targetPath(data.dirPath))
-      if (res != null) {
-        data.fileList = res
-      }
-      data.lastResult = 'success'
-    } catch (e) {
-      data.lastResult = 'fail'
-      data.lastFailError = new UniError('uni-file-manager', 0, `${e}`)
-    }
-    data.done = true
+    readDirectory(data.dirPath, true)
   }
 
-  // 一键演示失败场景：读取不存在的目录，预期 errCode 1300002（演示后自动恢复参数）
   function demoFail() : void {
-    resetResult()
-    const prevPath = data.dirPath
-    data.dirPath = 'fsm-readdir-demo/missing'
-    const fileManager = uni.getFileSystemManager()
-    const options : ReadDirOptions = {
-      dirPath: `${data.rootPath}fsm-readdir-demo/missing`,
-      success: (res : ReadDirSuccessResult) => {
-        data.fileList = res.files
-        data.lastResult = 'success'
-      },
-      fail: (res : IUniError) => {
-        applyFail(res)
-      },
-      complete: (_ : any) => {
-        data.dirPath = prevPath
-        data.done = true
-      }
-    }
-    fileManager.readdir(options)
+    readDirectory(`${demoRoot}/missing`, false)
   }
-
-  onReady(() => {
-    prepare()
-  })
 
   defineExpose({
     data,
-    prepare,
     cleanup,
-    exists,
     readdir,
     readdirSync,
     demoFail
