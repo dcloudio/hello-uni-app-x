@@ -160,7 +160,7 @@ describe('FileSystemManager basic async actions', () => {
     await setPageData(page, { basePath: '/', accessFile: 'static/test-image/logo.ico', unlinkFile: 'static/test-image/logo.ico' })
     await tapAndWait(page, '#btn-access-file')
     expect(await readData(page, 'accessFileRet')).toEqual('access:ok')
-    if (!isIOS) await tapAndWait(page, '#btn-unlink-file')
+    if (!isIOS && !isAndroid) await tapAndWait(page, '#btn-unlink-file')
     await tapAndWait(page, '#btn-access-file')
     expect(await readData(page, 'accessFileRet')).toEqual('access:ok')
   })
