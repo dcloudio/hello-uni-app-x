@@ -46,10 +46,8 @@ describe('pull-zoom-profile-page', () => {
     page = await program.reLaunch(PAGE_PATH)
     await page.waitFor('view')
     await page.waitFor(1000)
-    if (isApp) {
-      const info = await program.callUniMethod('getWindowInfo')
-      safeAreaOffset = Math.max(0, info.safeAreaInsets.top - 21.25)
-    }
+    const info = await program.callUniMethod('getWindowInfo')
+    safeAreaOffset = Math.max(0, info.safeAreaInsets.top - 21.25)
   })
 
   beforeEach(async () => {
