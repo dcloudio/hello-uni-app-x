@@ -27,7 +27,7 @@ describe('FileSystemManager.rename', () => {
   })
 
   afterAll(async () => {
-    await page.callMethod('cleanup')
+    if (page != null) await page.callMethod('cleanup')
   })
 
   it('renames a file', async () => {

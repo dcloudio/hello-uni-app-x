@@ -20,9 +20,16 @@ describe('FileSystemManager.read', () => {
 
   let page
 
+  async function expectRead(value, bytesWritten = 0) {
+    const result = await page.data('data')
+    if (result.lastResult !== 'success' || result.bytesRead !== 8 ||
+        result.bytesWritten !== bytesWritten || result.bufferValue !== value) {
+      throw new Error(`Expected ${bytesWritten} bytes written, 8 bytes read and Float64 ${value}. Received ${JSON.stringify(result)}`)
+    }
+  }
+
   beforeAll(async () => {
     page = await launchPage(PAGE_PATH)
-    await callMethodAndWait(page, 'prepare')
   })
 
   afterAll(async () => {
@@ -32,40 +39,42 @@ describe('FileSystemManager.read', () => {
   it('reads through a descriptor asynchronously', async () => {
     await setPageData(page, { positionText: '10', lengthText: '8' })
     await callMethodAndWait(page, 'read')
-    expect(await readData(page, 'lastResult')).toEqual('success')
-    expect(await readData(page, 'bytesRead')).toEqual(8)
-    expect(await readData(page, 'bufferValue')).toEqual(1.24)
+    await expectRead(1.24)
+  })
+
+  it('reads the second Float64 at position 18', async () => {
+    await setPageData(page, { positionText: '18', lengthText: '8' })
+    await callMethodAndWait(page, 'read')
+    await expectRead(1.33)
   })
 
   it('reads through a descriptor synchronously', async () => {
     await setPageData(page, { positionText: '10', lengthText: '8' })
     await callMethodAndWait(page, 'readSync')
-    expect(await readData(page, 'lastResult')).toEqual('success')
-    expect(await readData(page, 'bufferValue')).toEqual(1.24)
+    await expectRead(1.24)
   })
 
   it('round-trips an ArrayBuffer through a descriptor asynchronously', async () => {
     await callMethodAndWait(page, 'writeReadBuffer')
-    expect(await readData(page, 'lastResult')).toEqual('success')
-    expect(await readData(page, 'bufferValue')).toEqual(1.24)
+    await expectRead(1.24, 16)
   })
 
   it('round-trips an ArrayBuffer through a descriptor synchronously', async () => {
     await callMethodAndWait(page, 'writeReadBufferSync')
-    expect(await readData(page, 'lastResult')).toEqual('success')
-    expect(await readData(page, 'bufferValue')).toEqual(1.11)
+    await expectRead(1.11, 16)
   })
 
-  it('reports an invalid descriptor', async () => {
-    // harmony 平台对无效 fd 的错误响应会导致自动化通道异常（CI 上表现为 socket TypeError），暂跳过
-    if (isHarmony) return
+  // Harmony 的无效 fd 响应会导致自动化通道异常。
+  const invalidDescriptorTest = isHarmony ? it.skip : it
+  invalidDescriptorTest('reports an invalid descriptor', async () => {
     await callMethodAndWait(page, 'demoFail')
     expect(await readData(page, 'lastResult')).toEqual('fail')
+    expect(await readData(page, 'failStage')).toEqual('read')
   })
 
   it('taps the async button and finishes', async () => {
     await setPageData(page, { positionText: '10', lengthText: '8' })
     await tapAndWait(page, '#btn-read')
-    expect(await readData(page, 'lastResult')).toEqual('success')
+    await expectRead(1.24)
   })
 })

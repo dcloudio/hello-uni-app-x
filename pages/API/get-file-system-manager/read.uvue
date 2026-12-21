@@ -38,9 +38,9 @@
       </view>
       <view class="result-group">
         <text class="result-title">执行结果：{{ data.lastResult == '' ? '等待执行' : (data.lastResult == 'success' ? '成功' : '失败') }}</text>
-        <text class="result-line">当前描述符 fd：{{ data.fd }}</text>
+        <text class="result-line">本次描述符 fd：{{ data.fd }}；bytesWritten：{{ data.bytesWritten }}</text>
         <text class="result-line" v-if="data.lastResult == 'success'">bytesRead：{{ data.bytesRead }}；Float64 解析值：{{ data.bufferValue }}</text>
-        <text class="result-error" v-if="data.lastResult == 'fail'">errCode：{{ data.lastFailError.errCode }}；errMsg：{{ data.lastFailError.errMsg }}</text>
+        <text class="result-error" v-if="data.lastResult == 'fail'">{{ data.failStage }}：{{ data.lastErrorCode }} {{ data.lastErrorMsg }}</text>
       </view>
     </view>
   <!-- #ifdef APP -->
@@ -52,7 +52,7 @@
   import { createEnumItems } from '@/components/enum-data-checkbox/enum-data-checkbox-types'
   const rootOptions = createEnumItems(['usr', 'cache', 'sandbox'])
 
-  import { getFsmRootPath, ensureFsmDirSync, ensureFsmFileSync, ensureFsmFileBufferSync, removeFsmPathSync, removeFsmDirSync, parseIntSafe, createFsmMockError } from './fsm-utils'
+  import { getFsmRootPath, removeFsmDirSync, parseIntSafe } from './fsm-utils'
 
   type DataType = {
     rootKey : string
@@ -66,13 +66,16 @@
     existsRet : boolean
     done : boolean
     lastResult : string
-    lastFailError : UniError
+    bytesWritten : number
+    failStage : string
+    lastErrorCode : number
+    lastErrorMsg : string
   }
 
   const data = reactive({
     rootKey: 'usr',
     rootPath: getFsmRootPath('usr'),
-    filePath: 'fsm-read-demo/1.txt',
+    filePath: 'fsm-read-demo/read-fixture.bin',
     positionText: '10',
     lengthText: '8',
     fd: '',
@@ -81,7 +84,10 @@
     existsRet: false,
     done: false,
     lastResult: '',
-    lastFailError: createFsmMockError(),
+    bytesWritten: 0,
+    failStage: '',
+    lastErrorCode: 0,
+    lastErrorMsg: '',
   } as DataType)
 
   function onRootChange(value : string) {
@@ -95,14 +101,21 @@
 
   function resetResult() {
     data.done = false
+    data.fd = ''
+    data.bytesWritten = 0
+    data.failStage = ''
+    data.lastErrorCode = 0
+    data.lastErrorMsg = ''
     data.lastResult = ''
     data.bytesRead = 0
     data.bufferValue = 0
   }
 
-  function applyFail(res : IUniError) {
+  function applyFail(stage : string, res : any) {
     data.lastResult = 'fail'
-    data.lastFailError = new UniError(res.errSubject, res.errCode, res.errMsg)
+    data.failStage = stage
+    data.lastErrorCode = res?.errCode ?? 0
+    data.lastErrorMsg = res?.errMsg ?? `${res}`
   }
 
   function exists(path : string) : void {
@@ -114,179 +127,132 @@
     }
   }
 
-  // 准备演示数据：写入 Float64 数据（有效 16 字节从 position 10 开始）并打开 a+ 描述符
-  function prepare() : void {
-    const demoDir = `${data.rootPath}fsm-read-demo`
-    ensureFsmDirSync(demoDir)
-    const fileManager = uni.getFileSystemManager()
-    const buffer = new ArrayBuffer(24)
-    const float64 = new Float64Array(buffer)
-    float64[1] = 1.24
-    float64[2] = 1.33
-    try {
-      const fd = fileManager.openSync({ filePath: targetPath(data.filePath), flag: 'w+' } as OpenFileSyncOptions)
-      fileManager.writeSync({ fd: fd, data: buffer, length: 16, offset: 8, position: 10 } as WriteSyncOptions)
-      fileManager.closeSync({ fd: fd } as CloseSyncOptions)
-    } catch (e) {
-      console.error('prepare write fail', e)
-    }
-    try {
-      data.fd = fileManager.openSync({ filePath: targetPath(data.filePath), flag: 'a+' } as OpenFileSyncOptions)
-    } catch (e) {
-      data.fd = ''
-    }
-    data.done = true
+  const fileManager = uni.getFileSystemManager()
+  let running = false
+
+  function ensureDirectory(dirPath : string) : Promise<void> {
+    return new Promise<void>((resolve, reject) => {
+      fileManager.access({ path: dirPath, success: () => resolve(), fail: () => {
+        fileManager.mkdir({ dirPath, recursive: true, success: () => resolve(), fail: reject })
+      } })
+    })
+  }
+
+  function prepare(filePath : string) : Promise<void> {
+    // 直接构造文件内容，使读取测试不依赖描述符写入接口。
+    const buffer = new ArrayBuffer(26)
+    const view = new DataView(buffer)
+    view.setFloat64(10, 1.24, true)
+    view.setFloat64(18, 1.33, true)
+    return new Promise<void>((resolve, reject) => {
+      fileManager.writeFile({ filePath, data: buffer, success: () => resolve(), fail: reject })
+    })
+  }
+
+  function openFile(filePath : string, flag : string) : Promise<string> {
+    return new Promise<string>((resolve, reject) => {
+      fileManager.open({ filePath, flag, success: res => resolve(res.fd), fail: reject })
+    })
+  }
+
+  function closeFile(fd : string) : Promise<void> {
+    return new Promise<void>((resolve, reject) => {
+      fileManager.close({ fd, success: () => resolve(), fail: reject })
+    })
   }
 
   function cleanup() : void {
-    if (data.fd != '') {
-      try {
-        uni.getFileSystemManager().closeSync({ fd: data.fd } as CloseSyncOptions)
-      } catch (e) {
-        // 描述符可能已关闭
-      }
-      data.fd = ''
-    }
     removeFsmDirSync(`${data.rootPath}fsm-read-demo`)
     data.done = true
   }
 
-  function readCore(sync : boolean) {
+  async function readCore(sync : boolean, roundTrip : boolean) {
+    if (running) return
+    running = true
     resetResult()
-    // 自愈：描述符失效时重新准备演示数据
-    if (data.fd == '') {
-      prepare()
-    }
-    const fileManager = uni.getFileSystemManager()
-    if (sync) {
-      try {
-        const ab = new ArrayBuffer(8)
-        const readLength = parseIntSafe(data.lengthText)
-        const readPosition = parseIntSafe(data.positionText)
-        const result = fileManager.readSync({ fd: data.fd, arrayBuffer: ab, length: readLength, position: readPosition } as ReadSyncOption)
-        data.bytesRead = result.bytesRead
-        data.bufferValue = new Float64Array(result.arrayBuffer)[0]
-        data.lastResult = 'success'
-      } catch (e) {
-        data.lastResult = 'fail'
-        data.lastFailError = new UniError('uni-file-manager', 0, `${e}`)
+    const dir = `${data.rootPath}fsm-read-demo`
+    const filePath = roundTrip ? `${dir}/${sync ? 'sync' : 'async'}.bin` : targetPath(data.filePath)
+    const length = roundTrip ? 8 : parseIntSafe(data.lengthText)
+    const position = roundTrip ? 10 : parseIntSafe(data.positionText)
+    const syncFd = sync && roundTrip
+    let stage = 'prepare.mkdir'
+    let fd = ''
+    try {
+      await ensureDirectory(dir)
+      if (roundTrip) {
+        const buffer = new ArrayBuffer(24)
+        const view = new DataView(buffer)
+        view.setFloat64(8, sync ? 1.11 : 1.24, true)
+        view.setFloat64(16, 1.33, true)
+        stage = sync ? 'openSync(w+)' : 'open(w+)'
+        fd = sync ? fileManager.openSync({ filePath, flag: 'w+' }) : await openFile(filePath, 'w+')
+        data.fd = fd
+        stage = sync ? 'writeSync' : 'write'
+        const options = { fd, data: buffer, length: 16, offset: 8, position: 10 }
+        const written = sync ? fileManager.writeSync(options) : await new Promise<WriteResult>((resolve, reject) => {
+          fileManager.write({ ...options, success: resolve, fail: reject })
+        })
+        data.bytesWritten = written.bytesWritten
+        if (data.bytesWritten != 16) throw new Error(`bytesWritten=${data.bytesWritten}, expected 16`)
+        stage = sync ? 'closeSync(write)' : 'close(write)'
+        const writeFd = fd
+        fd = ''
+        if (sync) fileManager.closeSync({ fd: writeFd })
+        else await closeFile(writeFd)
+      } else {
+        stage = 'prepare.writeFile'
+        await prepare(filePath)
       }
+      stage = syncFd ? 'openSync(r)' : 'open(r)'
+      fd = syncFd ? fileManager.openSync({ filePath, flag: 'r' }) : await openFile(filePath, 'r')
+      data.fd = fd
+      stage = sync ? 'readSync' : 'read'
+      const options = { fd, arrayBuffer: new ArrayBuffer(8), length, position }
+      const result = sync ? fileManager.readSync(options) : await new Promise<ReadSuccessCallbackResult>((resolve, reject) => {
+        fileManager.read({ ...options, success: resolve, fail: reject })
+      })
+      data.bytesRead = result.bytesRead
+      data.bufferValue = new DataView(result.arrayBuffer).getFloat64(0, true)
+      data.lastResult = 'success'
+    } catch (e) {
+      applyFail(stage, e)
+    } finally {
+      if (fd != '') {
+        try {
+          if (syncFd) fileManager.closeSync({ fd })
+          else await closeFile(fd)
+        } catch (e) {
+          if (data.lastResult != 'fail') applyFail(syncFd ? 'closeSync' : 'close', e)
+        }
+      }
+      running = false
       data.done = true
-      return
     }
-    const ab = new ArrayBuffer(8)
-    const options : ReadOption = {
-      fd: data.fd,
-      arrayBuffer: ab,
-      length: parseIntSafe(data.lengthText),
-      position: parseIntSafe(data.positionText),
-      success: (res : ReadSuccessCallbackResult) => {
-        data.bytesRead = res.bytesRead
-        data.bufferValue = new Float64Array(res.arrayBuffer)[0]
-        data.lastResult = 'success'
-      },
-      fail: (res : IUniError) => {
-        applyFail(res)
-      },
-      complete: (_ : any) => {
-        data.done = true
-      }
-    }
-    fileManager.read(options)
   }
 
   function read() : void {
-    readCore(false)
+    readCore(false, false)
   }
 
   function readSync() : void {
-    readCore(true)
+    readCore(true, false)
   }
 
   // 完整闭环：描述符写入 Float64 数据后读回校验
   function writeReadBuffer() : void {
-    resetResult()
-    const fileManager = uni.getFileSystemManager()
-    const buffer = new ArrayBuffer(24)
-    const float64 = new Float64Array(buffer)
-    float64[1] = 1.24
-    float64[2] = 1.33
-    try {
-      const fd = fileManager.openSync({ filePath: targetPath(data.filePath), flag: 'w+' } as OpenFileSyncOptions)
-      const writeOptions : WriteOptions = {
-        fd: fd,
-        data: buffer,
-        length: 16,
-        offset: 8,
-        position: 10,
-        success: (_ : WriteResult) => {
-          const ab = new ArrayBuffer(8)
-          const readOptions : ReadOption = {
-            fd: fileManager.openSync({ filePath: targetPath(data.filePath), flag: 'a+' } as OpenFileSyncOptions),
-            arrayBuffer: ab,
-            length: 8,
-            position: 10,
-            success: (res : ReadSuccessCallbackResult) => {
-              data.bytesRead = res.bytesRead
-              data.bufferValue = new Float64Array(res.arrayBuffer)[0]
-              data.lastResult = 'success'
-              data.done = true
-            },
-            fail: (err : IUniError) => {
-              applyFail(err)
-              data.done = true
-            },
-            complete: (_ : any) => {
-              data.done = true
-            }
-          }
-          fileManager.read(readOptions)
-        },
-        fail: (res : IUniError) => {
-          applyFail(res)
-          data.done = true
-        },
-        complete: (_ : any) => {
-          data.done = true
-        }
-      }
-      fileManager.write(writeOptions)
-    } catch (e) {
-      data.lastResult = 'fail'
-      data.lastFailError = new UniError('uni-file-manager', 0, `${e}`)
-      data.done = true
-    }
+    readCore(false, true)
   }
 
   function writeReadBufferSync() : void {
-    resetResult()
-    const fileManager = uni.getFileSystemManager()
-    try {
-      const buffer = new ArrayBuffer(24)
-      const float64 = new Float64Array(buffer)
-      float64[1] = 1.11
-      float64[2] = 1.33
-      const fd = fileManager.openSync({ filePath: targetPath(data.filePath), flag: 'w+' } as OpenFileSyncOptions)
-      fileManager.writeSync({ fd: fd, data: buffer, length: 16, offset: 8, position: 10 } as WriteSyncOptions)
-      fileManager.closeSync({ fd: fd } as CloseSyncOptions)
-      const ab = new ArrayBuffer(8)
-      const readFd = fileManager.openSync({ filePath: targetPath(data.filePath), flag: 'a+' } as OpenFileSyncOptions)
-      const result = fileManager.readSync({ fd: readFd, arrayBuffer: ab, length: 8, position: 10 } as ReadSyncOption)
-      fileManager.closeSync({ fd: readFd } as CloseSyncOptions)
-      data.bytesRead = result.bytesRead
-      data.bufferValue = new Float64Array(result.arrayBuffer)[0]
-      data.lastResult = 'success'
-    } catch (e) {
-      data.lastResult = 'fail'
-      data.lastFailError = new UniError('uni-file-manager', 0, `${e}`)
-    }
-    data.done = true
+    readCore(true, true)
   }
 
   // 一键演示失败场景：使用无效描述符读取
   function demoFail() : void {
+    if (running) return
+    running = true
     resetResult()
-    const fileManager = uni.getFileSystemManager()
+    data.fd = '-1'
     const options : ReadOption = {
       fd: '-1',
       arrayBuffer: new ArrayBuffer(8),
@@ -297,22 +263,18 @@
         data.lastResult = 'success'
       },
       fail: (res : IUniError) => {
-        applyFail(res)
+        applyFail('read', res)
       },
       complete: (_ : any) => {
+        running = false
         data.done = true
       }
     }
     fileManager.read(options)
   }
 
-  onReady(() => {
-    prepare()
-  })
-
   defineExpose({
     data,
-    prepare,
     cleanup,
     exists,
     read,
