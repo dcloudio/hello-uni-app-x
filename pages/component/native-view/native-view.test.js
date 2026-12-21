@@ -53,7 +53,7 @@ describe('native-view.uvue', () => {
     const windowInfo = await program.callUniMethod('getWindowInfo')
     const x = Math.round(rect.left + rect.width / 2)
     const y = Math.round(rect.top + rect.height / 2 + windowInfo.safeAreaInsets.top + NAV_BAR_HEIGHT)
-    await program.device.tap(x, y + 30)
+    await program.device.tap(x, isIOS ? y : y + 30)
     await page.waitFor(100)
 
     const buttonTapValue = await page.callMethod('getButtonTapValueTest')
