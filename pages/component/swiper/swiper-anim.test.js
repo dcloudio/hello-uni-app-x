@@ -56,7 +56,7 @@ describe('swiper-touch-test', () => {
         topSafeArea = 49
         windowInfo.safeArea.bottom = 891
       }
-      const top = topSafeArea + 44
+      const top = topSafeArea + (windowInfo.navigationBarHeight ?? 44)
       const bottom = windowInfo.safeArea.bottom
       const left = windowInfo.safeArea.left
       const right = windowInfo.safeArea.right

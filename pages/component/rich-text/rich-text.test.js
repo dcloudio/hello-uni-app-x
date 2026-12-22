@@ -31,6 +31,9 @@ describe('rich-text-test', () => {
           topSafeArea = 59
           if (platformInfo.includes('26')) {
             topSafeArea = 62
+          } else if (platformInfo.includes('27.2')) {
+            // iphone duo
+            topSafeArea = 82
           }
         } else if (isAndroid) {
           topSafeArea = 24
@@ -60,7 +63,7 @@ describe('rich-text-test', () => {
           }
         }
       }
-      const top = topSafeArea + 44
+      const top = topSafeArea + (windowInfo.navigationBarHeight ?? 44)
       const bottom = Math.min(top + windowInfo.windowHeight, windowInfo.safeArea.bottom)
       const left = windowInfo.safeArea.left
       const right = windowInfo.safeArea.right - 10
