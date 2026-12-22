@@ -29,15 +29,13 @@ describe("rich-text-tags", () => {
     await screenshot('rich-text-tags-web')
   }, 30000)
 
-  if (isAndroid) {
-    it("test attr mode", async () => {
-      await page.setData({
-        modeData: {
-          mode: 'native'
-        }
-      });
-      await page.waitFor(1000);
-    await screenshot('rich-text-tags-native')
+  it("test attr mode", async () => {
+    await page.setData({
+      modeData: {
+        mode: 'native'
+      }
     });
-  }
+    await page.waitFor(1000);
+    await screenshot('rich-text-tags-native')
+  });
 });
