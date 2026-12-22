@@ -128,6 +128,14 @@ describe('rich-text-test', () => {
     })
   }
 
+  it('test dialogPage', async () => {
+    await page.callMethod('testOpenDialogPage');
+    await page.waitFor(1000);
+    const image = await program.screenshot(deviceShotOptions);
+    expect(image).toSaveImageSnapshot();
+    await page.callMethod('testCloseDialogPage');
+  })
+
   itIf(!isAppWebView)('rich-text ::selection 样式切换和恢复默认', async () => {
     const cases = [
       { index: 0, name: 'rich-text-selection-default' },
@@ -295,13 +303,5 @@ describe('rich-text-test', () => {
     expect(image).toSaveImageSnapshot()
     // 重置为默认
     await resetRichTextStyle()
-  })
-
-  it('test dialogPage', async () => {
-    await page.callMethod('testOpenDialogPage');
-    await page.waitFor(1000);
-    const image = await program.screenshot(deviceShotOptions);
-    expect(image).toSaveImageSnapshot();
-    await page.callMethod('testCloseDialogPage');
   })
 })
