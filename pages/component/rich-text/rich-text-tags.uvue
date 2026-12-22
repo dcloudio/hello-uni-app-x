@@ -11,9 +11,7 @@
         </view>
       </view>
     </view>
-    <!-- #ifdef APP-ANDROID || (APP-HARMONY && VUE3-VAPOR) || (APP-IOS && VUE3-VAPOR)-->
-    <enum-data-checkbox title="设置mode（app平台 蒸汽模式支持）" :items="modeItemTypes" @change="onModeChange"></enum-data-checkbox>
-    <!-- #endif -->
+    <enum-data-checkbox title="设置mode（app平台 蒸汽模式支持）" :disabled="modeData.disabledEnum" :items="modeItemTypes" @change="onModeChange"></enum-data-checkbox>
 </template>
 
 <script setup lang="ts">
@@ -314,7 +312,7 @@
         },
         {
           type: 'text',
-          text: 'a标签示例：<a href="https://doc.dcloud.net.cn/uni-app-x/">uni-app x</a>'
+          text: 'a标签示例：<a href="https://x/">x</a>'
         }
       ] as Array<UTSJSONObject>
     },
@@ -360,12 +358,17 @@
   ] as Array<TagInfo>)
 
   type ModeDataType = {
-    mode: string
+    mode: string,
+    disabledEnum: boolean
   }
 
   const modeData = reactive({
-    mode: 'web'
+    mode: 'web',
+    disabledEnum: false
   } as ModeDataType)
+  // #ifdef WEB
+  modeData.disabledEnum = true
+  // #endif
 
   const modeItems = ref(['web', 'native'])
   const modeItemTypes = ref<ItemType[]>([{ 'value': 0, 'name': 'web', 'checked': true }, { 'value': 1, 'name': 'native' }] as ItemType[])
