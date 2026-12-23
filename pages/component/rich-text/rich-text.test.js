@@ -98,22 +98,41 @@ describe('rich-text-test', () => {
 		await page.waitFor(300)
 	}
 
-	async function longPressSelectionStyleRichText() {
-		await program.pageScrollTo(99999)
+	async function queryRichTextRect(target) {
+		await page.callMethod(target === 'userSelect' ? 'queryUserSelectRect' : 'querySelectionStyleRect')
+		const prefix = `data.${target}Rect`
+		const rect = {
+			x: await page.data(`${prefix}X`),
+			y: await page.data(`${prefix}Y`),
+			width: await page.data(`${prefix}Width`),
+			height: await page.data(`${prefix}Height`)
+		}
+		expect(rect.width).toBeGreaterThan(0)
+		expect(rect.height).toBeGreaterThan(0)
+		return rect
+	}
+
+	async function longPressRichText(target) {
+		const info = await program.callUniMethod('getWindowInfo')
+		const top = info.safeAreaInsets.top + (info.navigationBarHeight ?? 44)
+		// 页面返回屏幕坐标。先回到页首计算目标滚动量，滚动后再取实际位置，避免小屏上目标滚出视口。
+		await program.pageScrollTo(0)
 		await page.waitFor(500)
-		await page.callMethod('querySelectionStyleRect')
-		await page.waitFor(300)
-		const rectX = await page.data('data.selectionStyleRectX')
-		const rectY = await page.data('data.selectionStyleRectY')
-		const rectWidth = await page.data('data.selectionStyleRectWidth')
-		const rectHeight = await page.data('data.selectionStyleRectHeight')
-		expect(rectWidth).toBeGreaterThan(0)
-		expect(rectHeight).toBeGreaterThan(0)
-		await program.tap({
-			x: Math.round(rectX + rectWidth / 2),
-			y: Math.round(rectY + Math.min(rectHeight / 2, 20)),
-			duration: 3000
-		})
+		const initial = await queryRichTextRect(target)
+		const scrollTop = initial.y - top - (info.windowHeight - initial.height) / 2
+		await program.pageScrollTo(Math.max(0, Math.round(scrollTop)))
+		await page.waitFor(500)
+
+		const rect = await queryRichTextRect(target)
+		const isUserSelect = target === 'userSelect'
+		const x = Math.round(rect.x + (isUserSelect ? Math.min(rect.width / 2, 20) : rect.width / 2))
+		const y = Math.round(rect.y + Math.min(rect.height / 2, isUserSelect ? 10 : 20))
+		console.log(target, 'rect:', rect, 'tap point:', { x, y })
+		expect(x).toBeGreaterThanOrEqual(Math.max(rect.x, 0))
+		expect(x).toBeLessThan(Math.min(rect.x + rect.width, info.windowWidth))
+		expect(y).toBeGreaterThanOrEqual(Math.max(rect.y, top))
+		expect(y).toBeLessThan(Math.min(rect.y + rect.height, top + info.windowHeight))
+		await program.tap({ x, y, duration: 3000 })
 		await page.waitFor(500)
 	}
 
@@ -121,7 +140,7 @@ describe('rich-text-test', () => {
 		if (isWeb) {
 			expect(await page.callMethod('selectRichTextForTest')).toMatch(/\S/)
 		} else {
-			await longPressSelectionStyleRichText()
+			await longPressRichText('selectionStyle')
 		}
 		const image = await program.screenshot(deviceShotOptions)
 		expect(image).toSaveImageSnapshot({
@@ -160,60 +179,22 @@ describe('rich-text-test', () => {
 		}
 	}, 50000)
 
-	itIf(!isAppWebView)('rich-text user-select true', async () => {
-		await setPageData({ userSelect: true })
+	async function screenshotUserSelect(userSelect) {
+		await setPageData({ userSelect })
 		await page.waitFor(300)
-		await program.pageScrollTo(99999)
-		await page.waitFor(500)
-		await page.callMethod('queryUserSelectRect')
-		await page.waitFor(500)
-		const rectX = await page.data('data.userSelectRectX')
-		const rectY = await page.data('data.userSelectRectY')
-		const rectWidth = await page.data('data.userSelectRectWidth')
-		const rectHeight = await page.data('data.userSelectRectHeight')
-		console.log('user-select true rect:', { rectX, rectY, rectWidth, rectHeight })
-		const tapPoint = {
-			x: Math.round(rectX + 20),
-			y: Math.round(rectY + 10)
-		}
-		console.log('user-select true tap point:', tapPoint)
-		await program.tap({
-			x: tapPoint.x,
-			y: tapPoint.y,
-			duration: 3000,
-		})
-		await page.waitFor(500)
+		expect(await page.data('data.userSelect')).toBe(userSelect)
+		await longPressRichText('userSelect')
 		const image = await program.screenshot({ fullPage: true })
 		expect(image).toSaveImageSnapshot()
+	}
+
+	itIf(!isAppWebView)('rich-text user-select true', async () => {
+		await screenshotUserSelect(true)
 	})
 
 	itIf(!isAppWebView)('rich-text user-select false', async () => {
-		await setPageData({ userSelect: false })
-		await page.waitFor(300)
-		await program.pageScrollTo(99999)
-		await page.waitFor(500)
-		await page.callMethod('queryUserSelectRect')
-		await page.waitFor(500)
-		const rectX = await page.data('data.userSelectRectX')
-		const rectY = await page.data('data.userSelectRectY')
-		const rectWidth = await page.data('data.userSelectRectWidth')
-		const rectHeight = await page.data('data.userSelectRectHeight')
-		console.log('user-select false rect:', { rectX, rectY, rectWidth, rectHeight })
-		const tapPoint = {
-			x: Math.round(rectX + 20),
-			y: Math.round(rectY + 10)
-		}
-		console.log('user-select false tap point:', tapPoint)
-		await program.tap({
-			x: tapPoint.x,
-			y: tapPoint.y,
-			duration: 3000,
-		})
-		await page.waitFor(500)
-		const image = await program.screenshot({ fullPage: true })
-		expect(image).toSaveImageSnapshot()
+		await screenshotUserSelect(false)
 	})
-
 
 	it('richt-text-height', async () => {
 		let beforeValue = await page.data('data.richTextHeight')
