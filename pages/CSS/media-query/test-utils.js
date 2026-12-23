@@ -44,9 +44,9 @@ async function hasMediaComponent(page) {
 async function getMediaScreenshotOptions(scrollView, viewport) {
   if (!isApp) return { fullPage: true }
 
-  // WebView 导航栏由页面绘制，原生页面的滚动区域位于系统安全区和导航栏下方。
-  const { safeArea, safeAreaInsets } = await program.callUniMethod('getWindowInfo')
-  const top = isAppWebView ? (await scrollView.offset()).top : safeAreaInsets.top + 44
+  // WebView 取页面内的实际位置。原生导航栏可能与状态栏共用区域，此时额外高度为 0。
+  const { safeArea, safeAreaInsets, navigationBarHeight } = await program.callUniMethod('getWindowInfo')
+  const top = isAppWebView ? (await scrollView.offset()).top : safeAreaInsets.top + (navigationBarHeight ?? 44)
   return {
     deviceShot: true,
     area: {
