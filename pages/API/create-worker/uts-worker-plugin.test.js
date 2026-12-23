@@ -1,9 +1,15 @@
 const platformInfo = process.env.uniTestPlatformInfo.toLocaleLowerCase()
 const isIOS = platformInfo.startsWith('ios')
-// 支付宝 Lyra 模拟器缺少 Worker 创建和消息发送接口。
-const workerIt = platformInfo === 'mp-alipay' ? it.skip : it
+const isMpAlipay = platformInfo === 'mp-alipay'
 
 describe('Api-uts-worker-plugin', () => {
+  if (isMpAlipay) {
+    it('支付宝 Lyra 模拟器暂不支持 Worker', () => {
+      expect(1).toBe(1)
+    })
+    return
+  }
+
   if (
     isIOS && (
       platformInfo.indexOf('14.5') != -1 ||
@@ -24,7 +30,7 @@ describe('Api-uts-worker-plugin', () => {
     await page.waitFor(500);
   });
 
-  workerIt('workerTask ', async () => {
+  it('workerTask ', async () => {
     await page.callMethod('test_resetInputValue');
     await page.waitFor(500);
     await page.callMethod('create');
