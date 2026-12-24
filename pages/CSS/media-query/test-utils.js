@@ -76,23 +76,9 @@ async function saveMediaScreenshots(page, name, componentId) {
 	}
 }
 
-async function captureMediaGroup(page, id, area, scrolled) {
-	const { PNG } = require('pngjs')
-	const start = Date.now()
-	let previous
-	do {
-		// 原生和 WebView 的滚动坐标都可能先于设备画面更新。
-		if (scrolled || previous) await page.waitFor(150)
-		const image = await program.screenshot({ deviceShot: true, area })
-		const { width, height, data } = PNG.sync.read(Buffer.from(image, 'base64'))
-		// 分组左侧 6px 处是白色留白，排除仍在页首说明或被遮罩覆盖的画面。
-		const x = Math.round(6 * width / area.width)
-		const index = (Math.floor(height / 2) * width + x) * 4
-		const visible = data.readUInt32BE(index) === 0xffffffff
-		if (visible && (!scrolled || previous?.equals(data))) return image
-		previous = data
-	} while (Date.now() - start < 5000)
-	throw new Error(`分组 ${id} 截图超时，未等到白色背景且画面稳定`)
+async function captureMediaGroup(page, area) {
+	// 自动化页面通过 group 参数只渲染一个分组，等待页面布局后直接截取一次。
+	return await program.screenshot({ deviceShot: true, area })
 }
 
 // 以分组为单位截取 App 和 WebView，避免说明文字换行影响后续截图。
@@ -138,7 +124,7 @@ async function saveMediaGroupScreenshots(page, prefix, groups, componentId) {
 			const top = Math.max(0, start + from - scrollTop)
 			expect(top + to - from).toBeLessThanOrEqual(area.height + 1)
 			const id = `${prefix}-${name}` + (parts > 1 ? '-' + (i + 1) : '')
-			const image = await captureMediaGroup(page, id, {
+			const image = await captureMediaGroup(page, {
 				x: area.x + offset.left - origin.left, y: area.y + top, width, height: to - from
 			}, needsScroll)
 			expect(image).toSaveImageSnapshot({ customSnapshotIdentifier: () => id })
