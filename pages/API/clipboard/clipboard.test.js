@@ -10,7 +10,7 @@ const isChrome = platformInfo.includes('chrome')
 let page;
 describe('web-clipboard', () => {
   if (!(isAndroid || isIOS || isWeb) || isChrome) {
-    it('app', async () => {
+    it('skip', async () => {
       expect(1).toBe(1)
     })
     return
