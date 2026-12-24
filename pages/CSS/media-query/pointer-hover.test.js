@@ -22,9 +22,8 @@ describe('css-media-pointer-hover', () => {
 
 	it('按分组验证输入设备条件并保存单组截图', async () => {
 		const groups = ['primary', 'any', 'combination']
-		const page = await program.reLaunch('/pages/CSS/media-query/pointer-hover?group=' + groups[0])
-		for (const [index, group] of groups.entries()) {
-			if (index > 0) await page.callMethod('setMediaGroup', group)
+		for (const group of groups) {
+			const page = await program.reLaunch('/pages/CSS/media-query/pointer-hover?group=' + group)
 			await page.waitFor('#group-' + group)
 			if (canAssertMedia) {
 				let state
