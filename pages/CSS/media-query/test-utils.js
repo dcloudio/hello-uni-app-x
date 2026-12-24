@@ -83,7 +83,17 @@ async function captureMediaGroup(page, area) {
 
 // 以分组为单位截取 App 和 WebView，避免说明文字换行影响后续截图。
 async function saveMediaGroupScreenshots(page, prefix, groups, componentId) {
-	if (!isApp) return saveMediaScreenshots(page, prefix, componentId)
+	const singleGroupNoScroll = groups.length === 1 &&
+		(prefix === 'media-query' || prefix === 'pointer-hover')
+	if (!isApp) {
+		if (singleGroupNoScroll) {
+			await page.waitFor(600)
+			const image = await program.screenshot({ fullPage: true })
+			expect(image).toSaveImageSnapshot({ customSnapshotIdentifier: () => `${prefix}-${groups[0]}` })
+			return
+		}
+		return saveMediaScreenshots(page, prefix, componentId)
+	}
 
 	await page.waitFor(600)
 	const scrollView = await page.$('scroll-view')
@@ -93,6 +103,20 @@ async function saveMediaGroupScreenshots(page, prefix, groups, componentId) {
 	const content = await page.$('.content')
 	const maxScroll = Math.max(0, (await content.size()).height - viewport.height)
 	expect(area.height).toBeGreaterThan(0)
+	if (singleGroupNoScroll) {
+		const name = groups[0]
+		const group = await page.$('#group-' + name)
+		expect(group).not.toBeNull()
+		const { width, height } = await group.size()
+		const offset = await group.offset()
+		const start = offset.top - (await content.offset()).top
+		expect(start + height).toBeLessThanOrEqual(area.height + 1)
+		const image = await captureMediaGroup(page, {
+			x: area.x + offset.left - origin.left, y: area.y + start, width, height
+		})
+		expect(image).toSaveImageSnapshot({ customSnapshotIdentifier: () => `${prefix}-${name}` })
+		return
+	}
 
 	// 原生端的 offset 可能不随滚动变化，直接读取滚动容器的位置。
 	const readScrollTop = async () => isAppWebView
