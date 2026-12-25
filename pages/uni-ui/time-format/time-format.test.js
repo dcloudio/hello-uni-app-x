@@ -3,10 +3,10 @@ const PAGE_PATH = '/pages/uni-ui/time-format/time-format'
 describe('time-format', () => {
 	let page
 
-	beforeEach(async () => {
-		page = await program.reLaunch(PAGE_PATH)
-		await page.waitFor('.datetime-input')
-	})
+  beforeEach(async () => {
+    page = await program.reLaunch(PAGE_PATH)
+    await page.waitFor('.datetime-input')
+  })
 
 	async function setPageData(newData) {
 		return await page.setData({

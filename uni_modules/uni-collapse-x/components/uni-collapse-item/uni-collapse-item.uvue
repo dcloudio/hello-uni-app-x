@@ -1,36 +1,36 @@
 <template>
-	<view class="uni-collapse-item" flatten>
-		<view class="uni-collapse-item__title"
-			:class="[props.titleWrapClass, props.disabled ? 'uni-collapse-item__title--disabled' : '']"
-			@click="openCollapse(!is_open)"
-			<!-- #ifdef WEB -->
+  <view class="uni-collapse-item" flatten>
+    <view class="uni-collapse-item__title"
+      :class="[props.titleWrapClass, props.disabled ? 'uni-collapse-item__title--disabled' : '']"
+      @click="openCollapse(!is_open)"
+      <!-- #ifdef WEB -->
       :tabindex="props.disabled ? '-1' : '0'"
       @keydown="onTitleKeydown"
       <!-- #endif -->
     >
       <view v-if="hasTitleSlot" class="uni-collapse-item__title-main" flatten>
-				<slot name="title" :open="is_open" :disabled="props.disabled"></slot>
-			</view>
-			<text v-else class="uni-collapse-item__title-text" flatten
-				:class="[{'open--active': is_open, 'is-disabled': props.disabled}, props.titleClass, is_open ? props.titleOpenClass : '', props.disabled ? props.titleDisabledClass : '']">{{ props.title }}</text>
-			<!-- #ifdef uniVersion >=5.36 -->
-			<text class="down_arrow"
-				:class="[arrowPlatformClass, arrowStateClass, arrowDisabledClass, props.arrowClass, is_open ? props.arrowOpenClass : '', props.disabled ? props.arrowDisabledClass : '']">{{ '\uE601' }}</text>
-			<!-- #endif -->
-			<!-- #ifdef uniVersion <5.36 -->
-			<view class="down_arrow"
-				:class="[arrowPlatformClass, arrowStateClass, arrowDisabledClass, props.arrowClass, is_open ? props.arrowOpenClass : '', props.disabled ? props.arrowDisabledClass : '']"></view>
-			<!-- #endif -->
-		</view>
-		<view class="uni-collapse-item__content"
-			:class="[transition_enabled ? 'content-transition--active' : '', box_is_open ? 'content-state-open' : 'content-state-close', contentWrapClass]"
-			:style="contentTransitionStyle">
-			<view ref="contentRef" class="uni-collapse-item__content-box"
-				:class="[transition_enabled ? 'content-transition--active' : '', box_is_open ? 'content-box-open' : 'content-box-close']">
-				<slot></slot>
-			</view>
-		</view>
-	</view>
+        <slot name="title" :open="is_open" :disabled="props.disabled"></slot>
+      </view>
+      <text v-else class="uni-collapse-item__title-text" flatten
+        :class="[{'open--active': is_open, 'is-disabled': props.disabled}, props.titleClass, is_open ? props.titleOpenClass : '', props.disabled ? props.titleDisabledClass : '']">{{ props.title }}</text>
+      <!-- #ifdef uniVersion >=5.36 -->
+      <text class="down_arrow"
+        :class="[arrowPlatformClass, arrowStateClass, arrowDisabledClass, props.arrowClass, is_open ? props.arrowOpenClass : '', props.disabled ? props.arrowDisabledClass : '']">{{ '\uE601' }}</text>
+      <!-- #endif -->
+      <!-- #ifdef uniVersion <5.36 -->
+      <view class="down_arrow"
+        :class="[arrowPlatformClass, arrowStateClass, arrowDisabledClass, props.arrowClass, is_open ? props.arrowOpenClass : '', props.disabled ? props.arrowDisabledClass : '']"></view>
+      <!-- #endif -->
+    </view>
+    <view class="uni-collapse-item__content"
+      :class="[transition_enabled ? 'content-transition--active' : '', box_is_open ? 'content-state-open' : 'content-state-close', contentWrapClass]"
+      :style="contentTransitionStyle">
+      <view ref="contentRef" class="uni-collapse-item__content-box"
+        :class="[transition_enabled ? 'content-transition--active' : '', box_is_open ? 'content-box-open' : 'content-box-close']">
+        <slot></slot>
+      </view>
+    </view>
+  </view>
 </template>
 
 <script lang="ts" setup>
@@ -57,10 +57,10 @@
 		UNI_COLLAPSE_CHILD_TOGGLE
 	} from '../common.ts'
 
-	defineOptions({
-		styleIsolation: 'app',
-		externalClasses: ['title-wrap-class', 'title-class', 'title-open-class', 'title-disabled-class', 'content-wrap-class', 'arrow-class', 'arrow-open-class', 'arrow-disabled-class']
-	})
+  defineOptions({
+    styleIsolation: 'app',
+    externalClasses: ['title-wrap-class', 'title-class', 'title-open-class', 'title-disabled-class', 'content-wrap-class', 'arrow-class', 'arrow-open-class', 'arrow-disabled-class']
+  })
 
 	type Props = {
 		/**
@@ -323,8 +323,14 @@
 		title(props : { open : boolean, disabled : boolean }) : any
 	}>()
 
-	const slots = useSlots()
-	const hasTitleSlot = computed<boolean>(() : boolean => slots['title'] != null)
+  const slots = useSlots()
+  const hasTitleSlot = computed<boolean>(() : boolean => slots['title'] != null)
+
+  let is_open = ref<boolean>(props.open)
+  let box_is_open = ref<boolean>(props.open)
+  let transition_enabled = ref<boolean>(false)
+  let contentRef = ref<UniElement | null>(null)
+  let contentHeight = ref<number>(0)
 
 	let is_open = ref<boolean>(props.open)
 	let box_is_open = ref<boolean>(props.open)
@@ -332,8 +338,10 @@
 	let contentRef = ref<UniElement | null>(null)
 	let contentHeight = ref<number>(0)
 
-	const elId = ref(`uni_collapse_item_${Math.ceil(Math.random() * 10e5).toString(36)}`)
-	const contentTransitionDelay = 16
+  let enableTransitionTimer = 0
+  let contentResizeObserver : any = null
+  const instance = getCurrentInstance()
+  let isAndroidArrowRenderFix = false
 
 	let enableTransitionTimer = 0
 	let contentResizeObserver : any = null
@@ -362,16 +370,61 @@
 		return isAndroidArrowRenderFix ? 'down_arrow--android-active' : 'down_arrow--active'
 	})
 
-	const arrowDisabledClass = computed(() : string => {
-		return props.disabled ? 'down_arrow--disabled' : ''
-	})
+  const contentTransitionStyle = computed<string>(() : string => {
+    if (contentHeight.value <= 0) {
+      return ''
+    }
+    return 'max-height: ' + (box_is_open.value ? contentHeight.value : 0) + 'px;'
+  })
 
-	const contentTransitionStyle = computed<string>(() : string => {
-		if (contentHeight.value <= 0) {
-			return ''
-		}
-		return 'max-height: ' + (box_is_open.value ? contentHeight.value : 0) + 'px;'
-	})
+  function updateContentHeight(height : number) {
+    if (height <= 0) {
+      return
+    }
+    const nextHeight = Math.ceil(height)
+    if (nextHeight != contentHeight.value) {
+      contentHeight.value = nextHeight
+    }
+  }
+
+  function measureContentHeight() {
+    // #ifdef MP
+    if (instance != null) {
+      uni.createSelectorQuery().in(instance.proxy).select('.uni-collapse-item__content-box').boundingClientRect((res) => {
+        if (res != null) {
+          updateContentHeight((res as UniElementBoundingClientRect).height)
+        }
+      }).exec()
+    }
+    // #endif
+    // #ifndef MP
+    const content = contentRef.value
+    if (content != null) {
+      content.getBoundingClientRectAsync().then((rect) => {
+        if (rect != null) {
+          updateContentHeight(rect.height)
+        }
+      }).catch(() => {
+      })
+    }
+    // #endif
+  }
+
+  function clearEnableTransitionTimer() {
+    if (enableTransitionTimer != 0) {
+      clearTimeout(enableTransitionTimer)
+      enableTransitionTimer = 0
+    }
+  }
+
+  function openOrClose(open : boolean) {
+    box_is_open.value = open
+    // #ifdef MP
+    if (open) {
+      measureContentHeight()
+    }
+    // #endif
+  }
 
 	function updateContentHeight(height : number) {
 		if (height <= 0) {
@@ -427,9 +480,20 @@
 			return
 		}
 
-		if (open && syncSiblings && collapseToggle != null) {
-			collapseToggle(elId.value)
-		}
+  // #ifdef WEB
+  // web 端键盘适配：Enter、Space 切换展开状态，与鼠标点击行为保持一致
+  function onTitleKeydown(event : KeyboardEvent) {
+	if (event.ctrlKey || event.altKey || event.shiftKey || event.metaKey) return
+    if (props.disabled) {
+      return
+    }
+    const key = event.key as string
+    if (key == 'Enter' || key == ' ') {
+      event.preventDefault()
+      openCollapse(!is_open.value)
+    }
+  }
+  // #endif
 
 		is_open.value = open
 		openOrClose(open)
@@ -439,27 +503,42 @@
 		}
 	}
 
-	function openCollapse(open : boolean) {
-		if (props.disabled) {
-			return
-		}
-		applyOpenState(open, true, true)
-	}
+    nextTick(() => {
+      measureContentHeight()
+      // #ifdef APP || WEB
+      if (contentRef.value != null) {
+        contentResizeObserver = new UniResizeObserver((entries : Array<UniResizeObserverEntry>) => {
+          for (let i = 0; i < entries.length; i++) {
+            const entry = entries[i]
+            if (entry != null && entry.contentRect != null) {
+              updateContentHeight(entry.contentRect.height)
+            }
+          }
+        })
+        contentResizeObserver.observe(contentRef.value!)
+      }
+      // #endif
+      enableTransitionTimer = setTimeout(() => {
+        enableTransitionTimer = 0
+        transition_enabled.value = true
+      }, contentTransitionDelay)
+    })
+  })
 
-	// #ifdef WEB
-	// web 端键盘适配：Enter、Space 切换展开状态，与鼠标点击行为保持一致
-	function onTitleKeydown(event : KeyboardEvent) {
-	if (event.ctrlKey || event.altKey || event.shiftKey || event.metaKey) return
-		if (props.disabled) {
-			return
-		}
-		const key = event.key as string
-		if (key == 'Enter' || key == ' ') {
-			event.preventDefault()
-			openCollapse(!is_open.value)
-		}
-	}
-	// #endif
+  onUnmounted(() => {
+    clearEnableTransitionTimer()
+    // #ifndef MP
+    if (contentResizeObserver != null) {
+      if (contentRef.value != null) {
+        contentResizeObserver.unobserve(contentRef.value!)
+      }
+      contentResizeObserver = null
+    }
+    // #endif
+    if (unregisterChild != null) {
+      unregisterChild(elId.value)
+    }
+  })
 
 	onMounted(() => {
 		if (registerChild != null) {
@@ -571,83 +650,94 @@
 </script>
 
 <style>
-	.uni-collapse-item {
-		overflow: visible;
-	}
+  .uni-collapse-item {
+    overflow: visible;
+  }
 
-	.uni-collapse-item__title {
-		min-width: 0;
-		/* overflow: visible; */
-		flex-direction: row;
-		align-items: center;
-		padding: 12px 18px;
-		background-color: var(--uni-card-group-bg);
-		/* #ifdef WEB */
-		cursor: pointer;
-		outline: none;
-		/* #endif */
-	}
+  .uni-collapse-item__title {
+    min-width: 0;
+    /* overflow: visible; */
+    flex-direction: row;
+    align-items: center;
+    padding: 12px 18px;
+    background-color: var(--uni-card-bg);
+    /* #ifdef WEB */
+    cursor: pointer;
+    outline: none;
+    /* #endif */
+  }
 
-	/* #ifdef WEB */
-	.uni-collapse-item__title--disabled {
-		cursor: default;
-	}
+  /* #ifdef WEB */
+  .uni-collapse-item__title--disabled {
+    cursor: default;
+  }
 
-	.uni-collapse-item__title:not(.uni-collapse-item__title--disabled):hover {
-		background-color: var(--uni-hover-bg, rgba(0, 0, 0, 0.04));
-	}
+  .uni-collapse-item__title:not(.uni-collapse-item__title--disabled):hover {
+    background-color: var(--uni-hover-bg, rgba(0, 0, 0, 0.04));
+  }
 
-	.uni-collapse-item__title:not(.uni-collapse-item__title--disabled):focus-visible {
-		box-shadow: 0 0 0 1px var(--uni-primary-focus, #007aff);
-		z-index: 1;
-	}
-	/* #endif */
+  .uni-collapse-item__title:not(.uni-collapse-item__title--disabled):focus-visible {
+    box-shadow: 0 0 0 1px var(--uni-primary-focus, #007aff);
+    z-index: 1;
+  }
+  /* #endif */
 
-	.uni-collapse-item__title-main {
-		min-width: 0;
-		flex: 1;
-		flex-direction: row;
-		align-items: center;
-	}
+  .uni-collapse-item__title-main {
+    min-width: 0;
+    flex: 1;
+    flex-direction: row;
+    align-items: center;
+  }
 
-	.uni-collapse-item__title-text {
-		min-width: 0;
-		flex: 1;
-		font-size: 14px;
-		font-weight: 400;
-	}
+  .uni-collapse-item__title-text {
+    min-width: 0;
+    flex: 1;
+    font-size: 14px;
+    font-weight: 400;
+  }
 
-	.is-disabled {
-		color: var(--uni-disabled-text, rgba(60, 60, 67, 0.3));
-	}
+  .is-disabled {
+    color: var(--uni-disabled-text, rgba(60, 60, 67, 0.3));
+  }
 
-	.down_arrow {
-		flex-shrink: 0;
-		/* overflow: visible; */
-		margin-left: 12px;
-		transition-property: transform, border-right-color, border-bottom-color;
-		transition-duration: 150ms;
-		/* #ifdef uniVersion >=5.36 */
-		color: var(--uni-secondary-text, rgba(60, 60, 67, 0.8));
-		font-family: uni-icon;
-		font-size: 16px;
-		font-weight: normal;
-		line-height: 16px;
-		transform: rotate(-90deg);
-		/* #endif */
-		/* #ifdef uniVersion <5.36 */
-		width: 8px;
-		height: 8px;
-		margin-top: -3px;
-		transform: rotate(45deg);
-		border-right-width: 1px;
-		border-right-style: solid;
-		border-right-color: var(--uni-secondary-text, rgba(60, 60, 67, 0.8));
-		border-bottom-width: 1px;
-		border-bottom-style: solid;
-		border-bottom-color: var(--uni-secondary-text, rgba(60, 60, 67, 0.8));
-		/* #endif */
-	}
+  .down_arrow {
+    flex-shrink: 0;
+    /* overflow: visible; */
+    margin-left: 12px;
+    transition-property: transform, border-right-color, border-bottom-color;
+    transition-duration: 150ms;
+    /* #ifdef uniVersion >=5.36 */
+    color: var(--uni-secondary-text, rgba(60, 60, 67, 0.8));
+    font-family: uni-icon;
+    font-size: 16px;
+    font-weight: normal;
+    line-height: 16px;
+    transform: rotate(-90deg);
+    /* #endif */
+    /* #ifdef uniVersion <5.36 */
+    width: 8px;
+    height: 8px;
+    margin-top: -3px;
+    transform: rotate(45deg);
+    border-right-width: 1px;
+    border-right-style: solid;
+    border-right-color: var(--uni-secondary-text, rgba(60, 60, 67, 0.8));
+    border-bottom-width: 1px;
+    border-bottom-style: solid;
+    border-bottom-color: var(--uni-secondary-text, rgba(60, 60, 67, 0.8));
+    /* #endif */
+  }
+
+  .down_arrow--active,
+  .down_arrow--android-active {
+    margin-top: 0px;
+    /* #ifdef uniVersion >=5.36 */
+    transform: rotate(90deg);
+    /* #endif */
+    /* #ifdef uniVersion <5.36 */
+    transform: rotate(-135deg);
+    /* #endif */
+  }
 
 	.down_arrow--active,
 	.down_arrow--android-active {
@@ -660,26 +750,22 @@
 		/* #endif */
 	}
 
-	.down_arrow--android-fix {
-		transition-property: transform;
-	}
+  .down_arrow--disabled {
+    /* #ifdef uniVersion >=5.36 */
+    color: var(--uni-disabled-text, rgba(60, 60, 67, 0.3));
+    /* #endif */
+    /* #ifdef uniVersion <5.36 */
+    border-right-color: var(--uni-disabled-text, rgba(60, 60, 67, 0.3));
+    border-bottom-color: var(--uni-disabled-text, rgba(60, 60, 67, 0.3));
+    /* #endif */
+  }
 
-	.down_arrow--disabled {
-		/* #ifdef uniVersion >=5.36 */
-		color: var(--uni-disabled-text, rgba(60, 60, 67, 0.3));
-		/* #endif */
-		/* #ifdef uniVersion <5.36 */
-		border-right-color: var(--uni-disabled-text, rgba(60, 60, 67, 0.3));
-		border-bottom-color: var(--uni-disabled-text, rgba(60, 60, 67, 0.3));
-		/* #endif */
-	}
-
-	.uni-collapse-item__content {
-		overflow: hidden;
-		width: 100%;
-		max-height: 0px;
-		background-color: var(--uni-card-group-bg);
-	}
+  .uni-collapse-item__content {
+    overflow: hidden;
+    width: 100%;
+    max-height: 0px;
+    background-color: var(--uni-card-bg);
+  }
 
 	.uni-collapse-item__content-box {
 		width: 100%;
@@ -720,39 +806,39 @@
 		transition-property: opacity, transform;
 	}
 
-	@media (prefers-color-scheme: dark) {
-		.down_arrow {
-			/* #ifdef uniVersion >=5.36 */
-			color: var(--uni-secondary-text, rgba(255, 255, 255, 0.6));
-			/* #endif */
-			/* #ifdef uniVersion <5.36 */
-			border-right-color: var(--uni-secondary-text, rgba(255, 255, 255, 0.6));
-			border-bottom-color: var(--uni-secondary-text, rgba(255, 255, 255, 0.6));
-			/* #endif */
-		}
+  @media (prefers-color-scheme: dark) {
+    .down_arrow {
+      /* #ifdef uniVersion >=5.36 */
+      color: var(--uni-secondary-text, rgba(255, 255, 255, 0.6));
+      /* #endif */
+      /* #ifdef uniVersion <5.36 */
+      border-right-color: var(--uni-secondary-text, rgba(255, 255, 255, 0.6));
+      border-bottom-color: var(--uni-secondary-text, rgba(255, 255, 255, 0.6));
+      /* #endif */
+    }
 
-		.is-disabled {
-			color: var(--uni-disabled-text, rgba(255, 255, 255, 0.4));
-		}
+    .is-disabled {
+      color: var(--uni-disabled-text, rgba(255, 255, 255, 0.4));
+    }
 
-		.down_arrow--disabled {
-			/* #ifdef uniVersion >=5.36 */
-			color: var(--uni-disabled-text, rgba(255, 255, 255, 0.4));
-			/* #endif */
-			/* #ifdef uniVersion <5.36 */
-			border-right-color: var(--uni-disabled-text, rgba(255, 255, 255, 0.4));
-			border-bottom-color: var(--uni-disabled-text, rgba(255, 255, 255, 0.4));
-			/* #endif */
-		}
+    .down_arrow--disabled {
+      /* #ifdef uniVersion >=5.36 */
+      color: var(--uni-disabled-text, rgba(255, 255, 255, 0.4));
+      /* #endif */
+      /* #ifdef uniVersion <5.36 */
+      border-right-color: var(--uni-disabled-text, rgba(255, 255, 255, 0.4));
+      border-bottom-color: var(--uni-disabled-text, rgba(255, 255, 255, 0.4));
+      /* #endif */
+    }
 
-		/* #ifdef WEB */
-		.uni-collapse-item__title:not(.uni-collapse-item__title--disabled):hover {
-			background-color: var(--uni-hover-bg, rgba(255, 255, 255, 0.06));
-		}
+    /* #ifdef WEB */
+    .uni-collapse-item__title:not(.uni-collapse-item__title--disabled):hover {
+      background-color: var(--uni-hover-bg, rgba(255, 255, 255, 0.06));
+    }
 
-		.uni-collapse-item__title:not(.uni-collapse-item__title--disabled):focus-visible {
-			box-shadow: 0 0 0 1px var(--uni-primary-focus, #007aff);
-		}
-		/* #endif */
-	}
+    .uni-collapse-item__title:not(.uni-collapse-item__title--disabled):focus-visible {
+      box-shadow: 0 0 0 1px var(--uni-primary-focus, #007aff);
+    }
+    /* #endif */
+  }
 </style>

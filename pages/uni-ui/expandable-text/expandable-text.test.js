@@ -7,11 +7,11 @@ const LONG_TEXT = SHORT_TEXT + SHORT_TEXT
 describe('expandable-text', () => {
 	let page
 
-	beforeEach(async () => {
-		page = await program.reLaunch(PAGE_PATH)
-		await page.waitFor('.expandable-text-node')
-		await page.waitFor(1000)
-	})
+  beforeEach(async () => {
+    page = await program.reLaunch(PAGE_PATH)
+    await page.waitFor('.test-default-text', 5000)
+    await page.waitFor(1000)
+  })
 
 	async function screenshot(name) {
 		const image = await program.screenshot({ fullPage: true })
@@ -29,13 +29,15 @@ describe('expandable-text', () => {
 		await page.waitFor(500)
 	}
 
-	async function tapButton(index) {
-		// 示例按钮依次为：缩短文字、缩小默认组件、加宽自定义组件、重置。
-		const buttons = await page.$$('button')
-		expect(buttons.length).toBe(4)
-		await buttons[index].tap()
-		await page.waitFor(500)
-	}
+  async function tapButton(index) {
+    // 示例按钮依次为：缩短文字、缩小默认组件、加宽自定义组件、重置。
+    const actions = await page.$('.test-dynamic-actions')
+    expect(actions).not.toBeNull()
+    const buttons = await actions.$$('button')
+    expect(buttons.length).toBe(4)
+    await buttons[index].tap()
+    await page.waitFor(500)
+  }
 
 	async function expectCustomTrigger(expanded) {
 		const trigger = await page.$(CUSTOM_TRIGGER)

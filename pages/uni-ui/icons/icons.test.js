@@ -8,10 +8,10 @@ describe('icons', () => {
 		await page.waitFor(3000)
 	})
 
-	it('uses the name display mode by default', async () => {
-		expect(await page.data('data.checked')).toBe(false)
-		expect(await page.data('data.activeIndex')).toBe(-1)
-	})
+  it('uses the name display mode by default', async () => {
+    expect(await page.data('data.checked')).toBe(false)
+    expect(await page.data('data.activeIndex')).toBe(-1)
+  })
 
 	it('icons snapshot', async () => {
 		const image = await program.screenshot({
