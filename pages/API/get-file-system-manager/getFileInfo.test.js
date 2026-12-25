@@ -7,11 +7,16 @@ const {
 
 const PAGE_PATH = '/pages/API/get-file-system-manager/getFileInfo'
 
-// 测试文件内容为 "hello"（5 字节），摘要为标准测试向量
-const HELLO_SIZE = 5
-const HELLO_MD5 = '5d41402abc4b2a76b9719d911017c592'
-const HELLO_SHA1 = 'aaf4c61ddcc5e8a2dabede0f3b482cd9aea9434d'
-const HELLO_SHA256 = '2cf24dba5fb0a30e26e83b2ac5b9e29e1b161e5c1fa7425e73043362938b9824'
+// 默认测试文件内容为"测试getFileInfo API的写入功能。"（39 字节），摘要由 node crypto 预计算
+const DEFAULT_TEXT = '测试getFileInfo API的写入功能。'
+const DEFAULT_SIZE = 39
+const DEFAULT_MD5 = '9b2ca6fae36bb2b0a45316ecfc5b8207'
+const DEFAULT_SHA1 = '62616a9179bfebadbf3db0b8e668bae09f5321db'
+const DEFAULT_SHA256 = '4b5dbf8cd66528eb422acd2ddb782d8feee505225985e70362eaf34c905756e0'
+// 含转义符与空白字符的测试内容（212 字节，含 \n、\t、\r\n、反斜杠、引号、全角/不间断空格、Emoji）
+const ESCAPE_TEXT = '测试getFileInfo API的写入功能。\n\t制表符行\n回车换行：\r\n下一行\n反斜杠：\\ 双引号：" 单引号：\'\n空格：[  ] 全角：[　] 不间断：[\u00A0] Emoji：[🚀] 混合：中文English123!@#'
+const ESCAPE_TEXT_SIZE = 212
+const ESCAPE_TEXT_SHA256 = '7db1e8a1e0e5284695a7ccbe722c5e8cb19b8351d426bf5dbb085409ab804e03'
 // 长文本测试内容（185 字节），摘要在用例中断言
 const TEARDROP_TEXT = 'If you were a teardrop;In my eye,For fear of losing you,I would never cry.And if the golden sun,Should cease to shine its light,Just one smile from you,Would make my whole world bright.'
 

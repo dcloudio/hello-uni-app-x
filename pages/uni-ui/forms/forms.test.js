@@ -4,19 +4,19 @@ const platformInfo = (process.env.uniTestPlatformInfo || '').toLowerCase()
 const isWeixin = platformInfo.includes('mp-weixin')
 
 describe('forms', () => {
-	let page
+  let page
 
-	beforeEach(async () => {
-		page = await program.reLaunch(PAGE_PATH)
-		await page.waitFor('view')
-	})
+  beforeEach(async () => {
+    page = await program.reLaunch(PAGE_PATH)
+    await page.waitFor('view')
+  })
 
   it('reports the first error when required fields are empty', async () => {
     expect(await page.data('data.statusText')).toBe('等待校验')
     expect((await page.data('data.formData')).name).toBe('')
 
-		await page.callMethod('validateForm')
-		await page.waitFor(100)
+    await page.callMethod('validateForm')
+    await page.waitFor(100)
 
     expect(await page.data('data.statusText')).toBe('请输入姓名')
   })
@@ -29,16 +29,16 @@ describe('forms', () => {
     expect(formData.email).toBe('name@example.com')
     expect(formData.profile.nickname).toBe('小张')
 
-		await page.callMethod('validateForm')
-		await page.waitFor(100)
+    await page.callMethod('validateForm')
+    await page.waitFor(100)
 
     expect(await page.data('data.statusText')).toBe('校验通过')
   })
 
-	it('restores the initial values', async () => {
-		await page.callMethod('setDemoValues')
-		await page.callMethod('resetForm')
-		await page.waitFor(100)
+  it('restores the initial values', async () => {
+    await page.callMethod('setDemoValues')
+    await page.callMethod('resetForm')
+    await page.waitFor(100)
 
     const formData = await page.data('data.formData')
     expect(formData.name).toBe('')
@@ -48,41 +48,12 @@ describe('forms', () => {
     expect(await page.data('data.statusText')).toBe('已重置为初始值')
   })
 
-	it('forms snapshot', async () => {
-		const image = await program.screenshot({
-			fullPage: true
-		})
-		expect(image).toSaveImageSnapshot()
-	})
-})
-
-describe('allform', () => {
-	it('captures the form with global disabling off and on', async () => {
-		const page = await program.reLaunch(ALLFORM_PAGE_PATH)
-		await page.waitFor('.option-item')
-		const group = await page.$('radio-group')
-		const options = await group.$$('radio')
-		const values = await Promise.all(options.map(option => option.attribute('value')))
-		const toggle = options[values.indexOf('disabled')]
-		expect(toggle).toBeDefined()
-
-		async function capture(disabled) {
-			await page.waitFor(500)
-			expect(String(await toggle.attribute('checked'))).toBe(String(disabled))
-			const image = await program.screenshot({ fullPage: true })
-			expect(image).toSaveImageSnapshot({
-				customSnapshotIdentifier: () => disabled ? 'allform-disabled' : 'allform-enabled'
-			})
-		}
-
-		await capture(false)
-		if (isWeixin) {
-			await group.trigger('change', { value: 'disabled' })
-		} else {
-			await toggle.tap()
-		}
-		await capture(true)
-	})
+  it('forms snapshot', async () => {
+    const image = await program.screenshot({
+      fullPage: true
+    })
+    expect(image).toSaveImageSnapshot()
+  })
 })
 
 describe('allform', () => {

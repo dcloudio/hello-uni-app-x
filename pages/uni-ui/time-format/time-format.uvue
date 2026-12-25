@@ -65,115 +65,115 @@
 </template>
 
 <script setup lang="ts">
-	type Data = {
-		currentTimestamp: number
-		invalidTimestamp: number
-		relativeDateTimeText: string
-	}
+  type Data = {
+    currentTimestamp: number
+    invalidTimestamp: number
+    relativeDateTimeText: string
+  }
 
-	const data = reactive<Data>({
-		currentTimestamp: Date.now(),
-		invalidTimestamp: NaN,
-		relativeDateTimeText: ''
-	})
-	let timer : number | null = null
+  const data = reactive<Data>({
+    currentTimestamp: Date.now(),
+    invalidTimestamp: NaN,
+    relativeDateTimeText: ''
+  })
+  let timer : number | null = null
 
-	const DAY_MS = 24 * 60 * 60 * 1000
-	const pageOpenTimestamp = Date.now()
-	const pageOpenDate = new Date(pageOpenTimestamp)
+  const DAY_MS = 24 * 60 * 60 * 1000
+  const pageOpenTimestamp = Date.now()
+  const pageOpenDate = new Date(pageOpenTimestamp)
 
-	function padZero(value : number) : string {
-		return value < 10 ? `0${value}` : `${value}`
-	}
+  function padZero(value : number) : string {
+    return value < 10 ? `0${value}` : `${value}`
+  }
 
-	function formatDateTimeText(date : Date) : string {
-		return `${date.getFullYear()}-${padZero(date.getMonth() + 1)}-${padZero(date.getDate())} ${padZero(date.getHours())}:${padZero(date.getMinutes())}:${padZero(date.getSeconds())}`
-	}
+  function formatDateTimeText(date : Date) : string {
+    return `${date.getFullYear()}-${padZero(date.getMonth() + 1)}-${padZero(date.getDate())} ${padZero(date.getHours())}:${padZero(date.getMinutes())}:${padZero(date.getSeconds())}`
+  }
 
-	function toSafeInt(text : string) : number | null {
-		const value = parseInt(text)
-		if (isNaN(value)) {
-			return null
-		}
-		return value
-	}
+  function toSafeInt(text : string) : number | null {
+    const value = parseInt(text)
+    if (isNaN(value)) {
+      return null
+    }
+    return value
+  }
 
-	function parseDateTimeText(text : string) : number | null {
-		if (text.length != 19) {
-			return null
-		}
-		if (text.substring(4, 5) != '-' || text.substring(7, 8) != '-' || text.substring(10, 11) != ' ' || text.substring(13, 14) != ':' || text.substring(16, 17) != ':') {
-			return null
-		}
+  function parseDateTimeText(text : string) : number | null {
+    if (text.length != 19) {
+      return null
+    }
+    if (text.substring(4, 5) != '-' || text.substring(7, 8) != '-' || text.substring(10, 11) != ' ' || text.substring(13, 14) != ':' || text.substring(16, 17) != ':') {
+      return null
+    }
 
-		const year = toSafeInt(text.substring(0, 4))
-		const month = toSafeInt(text.substring(5, 7))
-		const day = toSafeInt(text.substring(8, 10))
-		const hours = toSafeInt(text.substring(11, 13))
-		const minutes = toSafeInt(text.substring(14, 16))
-		const seconds = toSafeInt(text.substring(17, 19))
+    const year = toSafeInt(text.substring(0, 4))
+    const month = toSafeInt(text.substring(5, 7))
+    const day = toSafeInt(text.substring(8, 10))
+    const hours = toSafeInt(text.substring(11, 13))
+    const minutes = toSafeInt(text.substring(14, 16))
+    const seconds = toSafeInt(text.substring(17, 19))
 
-		if (year == null || month == null || day == null || hours == null || minutes == null || seconds == null) {
-			return null
-		}
+    if (year == null || month == null || day == null || hours == null || minutes == null || seconds == null) {
+      return null
+    }
 
-		const date = new Date(year, month - 1, day, hours, minutes, seconds)
-		if (date.getFullYear() != year || date.getMonth() != month - 1 || date.getDate() != day || date.getHours() != hours || date.getMinutes() != minutes || date.getSeconds() != seconds) {
-			return null
-		}
-		return date.getTime()
-	}
+    const date = new Date(year, month - 1, day, hours, minutes, seconds)
+    if (date.getFullYear() != year || date.getMonth() != month - 1 || date.getDate() != day || date.getHours() != hours || date.getMinutes() != minutes || date.getSeconds() != seconds) {
+      return null
+    }
+    return date.getTime()
+  }
 
-	const pageOpenDateText = formatDateTimeText(pageOpenDate)
-	data.relativeDateTimeText = pageOpenDateText
+  const pageOpenDateText = formatDateTimeText(pageOpenDate)
+  data.relativeDateTimeText = pageOpenDateText
 
-	const inputRelativeTimestamp = computed(() : number => {
-		const parsed = parseDateTimeText(data.relativeDateTimeText)
-		if (parsed != null) {
-			return parsed
-		}
-		return NaN
-	})
+  const inputRelativeTimestamp = computed(() : number => {
+    const parsed = parseDateTimeText(data.relativeDateTimeText)
+    if (parsed != null) {
+      return parsed
+    }
+    return NaN
+  })
 
-	const fixedDayStartTimestamp = new Date(
-		pageOpenDate.getFullYear(),
-		pageOpenDate.getMonth(),
-		pageOpenDate.getDate()
-	).getTime()
+  const fixedDayStartTimestamp = new Date(
+    pageOpenDate.getFullYear(),
+    pageOpenDate.getMonth(),
+    pageOpenDate.getDate()
+  ).getTime()
 
-	const fixedJustNowTimestamp = pageOpenTimestamp - 20 * 1000
-	const fixedFiveMinutesAgoTimestamp = pageOpenTimestamp - 5 * 60 * 1000
-	const fixedHourBranchTimestamp = (() : number => {
-		const fiveHoursAgo = pageOpenTimestamp - 5 * 60 * 60 * 1000
-		if (fiveHoursAgo >= fixedDayStartTimestamp) {
-			return fiveHoursAgo
-		}
-		const oneHourAgo = pageOpenTimestamp - 60 * 60 * 1000
-		if (oneHourAgo >= fixedDayStartTimestamp) {
-			return oneHourAgo
-		}
-		return pageOpenTimestamp - 60 * 1000
-	})()
-	const fixedYesterdayTimestamp = fixedDayStartTimestamp - 50 * 60 * 1000
-	const fixedOlderThanYesterdayTimestamp = fixedDayStartTimestamp - 2 * DAY_MS - 30 * 60 * 1000
+  const fixedJustNowTimestamp = pageOpenTimestamp - 20 * 1000
+  const fixedFiveMinutesAgoTimestamp = pageOpenTimestamp - 5 * 60 * 1000
+  const fixedHourBranchTimestamp = (() : number => {
+    const fiveHoursAgo = pageOpenTimestamp - 5 * 60 * 60 * 1000
+    if (fiveHoursAgo >= fixedDayStartTimestamp) {
+      return fiveHoursAgo
+    }
+    const oneHourAgo = pageOpenTimestamp - 60 * 60 * 1000
+    if (oneHourAgo >= fixedDayStartTimestamp) {
+      return oneHourAgo
+    }
+    return pageOpenTimestamp - 60 * 1000
+  })()
+  const fixedYesterdayTimestamp = fixedDayStartTimestamp - 50 * 60 * 1000
+  const fixedOlderThanYesterdayTimestamp = fixedDayStartTimestamp - 2 * DAY_MS - 30 * 60 * 1000
 
-	const secondTimestamp = computed(() : number => {
-		return Math.floor(data.currentTimestamp / 1000)
-	})
+  const secondTimestamp = computed(() : number => {
+    return Math.floor(data.currentTimestamp / 1000)
+  })
 
-	onMounted(() => {
-		timer = setInterval(() => {
-			data.currentTimestamp = Date.now()
-		}, 1000)
-	})
+  onMounted(() => {
+    timer = setInterval(() => {
+      data.currentTimestamp = Date.now()
+    }, 1000)
+  })
 
-	onUnmounted(() => {
-		const currentTimer = timer
-		if (currentTimer != null) {
-			clearInterval(currentTimer)
-			timer = null
-		}
-	})
+  onUnmounted(() => {
+    const currentTimer = timer
+    if (currentTimer != null) {
+      clearInterval(currentTimer)
+      timer = null
+    }
+  })
 
   defineExpose({
     data
