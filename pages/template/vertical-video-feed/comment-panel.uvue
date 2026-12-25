@@ -2,7 +2,8 @@
 	<view class="popup-box" v-if="show" @click="onMaskClick">
 		<view class="popup-mask"></view>
 		<view ref="commentPanelRef" class="comment-panel" @click.stop
-			@touchstart="onPanelTouchStart" @touchmove="onPanelTouchMove" @touchend="onPanelTouchEnd">
+			@touchstart="onPanelTouchStart" @touchmove="onPanelTouchMove" @touchend="onPanelTouchEnd"
+			@touchcancel="onPanelTouchCancel">
 			<view class="comment-panel-header">
 				<text class="comment-panel-title">评论 {{commentList.length}}</text>
 				<view class="comment-panel-close" @click="handleClose">
@@ -24,6 +25,7 @@
 				</view>
 			</scroll-view>
 			<view id="vertical-video-comment-input-box" class="comment-input-box"
+				@touchstart.stop @touchmove.stop @touchend.stop @touchcancel.stop
 				<!-- #ifdef WEB -->
 				ref="commentInputBoxRef"
 				<!-- #endif -->
@@ -92,6 +94,7 @@ let panelOffset = 0
 let panelHeight = 0
 let lastTouchY = 0
 let lastTouchY2 = 0
+let panelTouchMoved = false
 let bAnimating = false
 const commentPanelRef = ref<UniElement | null>(null)
 const commentScrollRef = ref<UniScrollViewElement | null>(null)
@@ -144,6 +147,9 @@ function measurePanelHeight() {
 }
 
 function onPanelTouchStart(_event : TouchEvent) {
+	lastTouchY = 0
+	lastTouchY2 = 0
+	panelTouchMoved = false
 	commentPanelRef.value?.style?.setProperty('transition-duration', '0')
 }
 
@@ -151,6 +157,7 @@ function onPanelTouchMove(e : TouchEvent) {
 	if (bAnimating) return
 	let top : number = commentScrollRef.value?.scrollTop ?? 0
 	let p = e.touches[0]
+	panelTouchMoved = true
 	lastTouchY2 = lastTouchY
 	lastTouchY = p.screenY
 	if (top <= 0.01 || panelMove) {
@@ -214,6 +221,7 @@ function resumePanel() {
 function onPanelTouchEnd(_event : TouchEvent) {
 	panelStartY = 0
 	if (bAnimating) return
+	if (!panelTouchMoved) return
 	let top : number = commentScrollRef.value?.scrollTop ?? 0
 	let bHide = panelHeight > 0 && (panelHeight - panelOffset) < panelHeight / 4
 	if (bHide) {
@@ -226,6 +234,14 @@ function onPanelTouchEnd(_event : TouchEvent) {
 	} else if (panelOffset > 0) {
 		resumePanel()
 	}
+	panelTouchMoved = false
+}
+
+function onPanelTouchCancel(_event : TouchEvent) {
+	panelStartY = 0
+	panelTouchMoved = false
+	lastTouchY = 0
+	lastTouchY2 = 0
 }
 
 function onMaskClick() {
