@@ -68,7 +68,7 @@ describe('interceptor', () => {
 
 	it('addInterceptor navigateTo api', async () => {
 		await page.callMethod('addInterceptor')
-		await waitForRoute(page, 'pages/API/interceptor/page2', () => page.callMethod('navigateTo'))
+		await waitForRoute(page, 'pages/API/interceptor/page2', () => page.callMethod('navigateTo'), { expectedOpenType: 'navigateTo' })
 		if (!isWeixin) await page.waitFor(500)
 
 		const currentPage = await program.currentPage()
@@ -79,7 +79,7 @@ describe('interceptor', () => {
 	it('removeInterceptor', async () => {
 		await page.callMethod('addInterceptor')
 		await page.callMethod('removeInterceptor')
-		await waitForRoute(page, 'pages/API/interceptor/page1', () => page.callMethod('navigateTo'))
+		await waitForRoute(page, 'pages/API/interceptor/page1', () => page.callMethod('navigateTo'), { expectedOpenType: 'navigateTo' })
 		if (!isWeixin) await page.waitFor(500)
 
 		const currentPage = await program.currentPage()

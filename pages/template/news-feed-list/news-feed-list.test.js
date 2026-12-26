@@ -142,7 +142,7 @@ describe('template-news-feed-list', () => {
 		const listPage = page
 		let firstTitleText = ''
 		if (isMpWeixin) {
-			const opened = await waitForRoute(page, DETAIL_PAGE_PATH, () => page.callMethod('jest_openDetail', 0))
+			const opened = await waitForRoute(page, DETAIL_PAGE_PATH, () => page.callMethod('jest_openDetail', 0), { expectedOpenType: 'navigateTo' })
 			expect(opened).toBe(true)
 		} else {
 			const titles = await waitForElements('.uni-media-list-text-top')
@@ -163,7 +163,7 @@ describe('template-news-feed-list', () => {
 			expect(detailTitle).toBe(firstTitleText)
 		}
 
-		await waitForRoute(page, PAGE_PATH, () => program.navigateBack())
+		await waitForRoute(page, PAGE_PATH, () => program.navigateBack(), { expectedOpenType: 'navigateBack' })
 		// 确认已返回列表页，再从实际栈顶读取数据，避免误读缓存的列表数据。
 		page = await waitForCurrentPagePath(PAGE_PATH)
 		if (isMpWeixin) expect(page.id).toBe(listPage.id)
