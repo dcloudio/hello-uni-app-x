@@ -230,6 +230,25 @@ describe('API-toast', () => {
 		await hideAllToastsByButton()
 	})
 
+	it("system-toast-hide-single-type-test", async () => {
+		await resetToastOptions()
+		const showBothButton = await page.$('#btn-toast-show-both')
+		await showBothButton.tap()
+		await page.waitFor(async () => {
+			const result = await page.data('data.exeRet')
+			return result.startsWith('success:') || result.startsWith('fail:')
+		})
+
+		expect(await page.data('data.exeRet')).toContain('success:')
+
+		const hideSingleButton = await page.$('#btn-toast-hide-single')
+		await hideSingleButton.tap()
+		await page.waitFor(TOAST_HIDE_SETTLE_TIME)
+		expect(await page.data('data.hideToastResult')).toContain('success:')
+
+		await hideAllToastsByButton()
+	})
+
 	it("system-toast-close-race-test", async () => {
 		await resetToastOptions()
 		await page.callMethod('toast2Tap')

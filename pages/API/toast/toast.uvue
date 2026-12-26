@@ -33,6 +33,7 @@
 		<!-- #endif -->
 		<!-- #ifdef APP || WEB -->
 		<button class="uni-btn uni-common-mb" type="default" @tap="hideSystemToast" id="btn-toast-hide-all">关闭所有toast</button>
+		<button class="uni-btn uni-common-mb" type="default" @tap="hideSingleTypeToast" id="btn-toast-hide-single">关闭toast（allType:false）</button>
 		<!-- #endif -->
 		<text>{{data.exeRet}}</text>
 	</view>
@@ -254,6 +255,25 @@
 			}
 		})
 	}
+
+	// 关闭当前类型的 toast，不关闭其他类型的 toast。
+	const hideSingleTypeToast = () => {
+		data.hideToastResult = ''
+		uni.hideToast({
+			allType: false,
+			success: (res) => {
+				data.hideToastResult = "success:" + JSON.stringify(res)
+				data.exeRet = "success:" + JSON.stringify(res)
+			},
+			fail: (res) => {
+				data.hideToastResult = "fail:" + JSON.stringify(res)
+				data.exeRet = "fail:" + JSON.stringify(res)
+			},
+			complete: (res) => {
+				data.exeRet = "complete:" + JSON.stringify(res)
+			}
+		})
+	}
 	// #endif
 
 	// #ifdef APP || WEB
@@ -284,6 +304,7 @@
 		// #ifdef APP || WEB
 		toast4Tap,
 		hideSystemToast,
+		hideSingleTypeToast,
 		toast2Tap,
 		// #endif
 		hideToast
