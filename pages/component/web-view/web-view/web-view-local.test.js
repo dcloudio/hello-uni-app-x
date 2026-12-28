@@ -56,7 +56,7 @@ describe('component-native-web-view', () => {
 					uniTagName: 'WEB-VIEW',
 					type: 'download',
 					url: 'https://web-ext-storage.dcloud.net.cn/uni-app-x/pkg/hello-uniapp-x.apk',
-					// userAgent: 'Mobile',
+					userAgent: 'Mobile',
 					contentDisposition: `attachment; filename="hello-uniapp-x.apk"; filename*=utf-8''hello-uniapp-x.apk`,
 					mimetype: 'application/vnd.android.package-archive',
 					isContentLengthValid: true
@@ -128,7 +128,7 @@ describe('component-native-web-view', () => {
 		});
 });
 
-describeIf((isAndroid || isIOS || isHarmony) && !isAppWebView)('local.html uni.webView', () => {
+describeIf(isAndroid || isIOS || isHarmony)('local.html uni.webView', () => {
 	const parentPath = 'pages/component/view/view'
 	const localPath = 'pages/component/web-view/web-view/web-view-local'
 	const buttonPath = 'pages/component/button/button'
