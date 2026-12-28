@@ -19,6 +19,12 @@ datacom 规范和 external class 配合使用，既可以简化数据绑定，�
 - 自定义字段映射
 - 浅色、暗黑模式
 
+## 使用方式
+
+组件负责：根据候选数据渲染选项、维护选中状态、处理禁用与 `min`/`max` 约束、回写 `v-model` 并派发 `change`，同时提供默认的浅色与暗黑样式。
+
+使用者负责：提供候选数据（`localdata` 或 uniCloud `collection`）、绑定当前值、按需通过 external class 定制选项外观、在业务侧处理 `change` 事件。
+
 ## 基本用法
 
 通过 `localdata` 提供候选数据（localdata是相对于uniCloud云端数据的本地数据概念），使用 `v-model` 绑定当前值。
@@ -139,14 +145,12 @@ const values = ref([0, 2])
 
 ## 展示模式
 
-通过 `mode` 切换展示方式。
+通过 `mode` 切换展示方式：
 
-| mode | 说明 | 常用场景 |
-| --- | --- | --- |
-| default | 默认平铺模式，显示单选或复选控件 | 表单选项、问卷 |
-| list | 纵向列表模式 | 设置项、单列选择 |
-| button | 分段按钮模式 | 少量选项、视图切换 |
-| tag | 标签模式 | 标签筛选、偏好选择 |
+- `default`：默认平铺模式，显示单选或复选控件，适用于表单选项、问卷。
+- `list`：纵向列表模式，适用于设置项、单列选择。
+- `button`：分段按钮模式，适用于少量选项、视图切换。
+- `tag`：标签模式，适用于标签筛选、偏好选择。
 
 ```vue
 <uni-data-checkbox v-model="value" :localdata="options" />
@@ -170,6 +174,8 @@ const values = ref([0, 2])
   icon="right"
 />
 ```
+
+`icon="right"` 仅对 `default`、`list` 模式有效；`button`、`tag` 模式不支持右侧选中标记，仍按左侧控件或按钮/标签样式展示。
 
 ## 禁用状态
 
@@ -291,6 +297,8 @@ function onChange(event : any) {
 
 组件通过 external class 开放选项样式。样式类写在使用组件的页面中。
 
+`icon="right"` 的选中标记使用内置 `uni-icon` 字体，不加载扩展字体，也不再使用边框绘制对勾；Web / 小程序需使用支持内置字体的 HBuilderX 5.36+。
+
 ```vue
 <uni-data-checkbox
   v-model="values"
@@ -315,12 +323,12 @@ function onChange(event : any) {
 }
 
 .choice-text-selected {
-  color: #007aff;
+  color: var(--uni-primary-color, #007aff);
 }
 
 @media (prefers-color-scheme: dark) {
   .choice-text-selected {
-    color: #91caff;
+    color: var(--uni-primary-color, #409cff);
   }
 }
 ```
@@ -335,5 +343,6 @@ function onChange(event : any) {
 - `multiple` 为 `true` 时，绑定值应始终使用数组，包括没有选中项时的空数组 `[]`。
 - 多选数据项设置 `selected: true` 时，空数组会按 `selected` 初始化；需要保持空选状态时，不要设置该字段。
 - 建议保证 `0 <= min <= max`，并确保初始值数量符合限制。
+- `emptyText` 在无可选数据时显示，本地空数据和云端空数据都适用；为空时使用跟随系统语言的内置文案。
 - `localdata` 使用响应式数组时，更新选项文字、禁用状态或字段映射会同步刷新展示。
 - 自定义选中态颜色时，需要同时检查禁用项，避免禁用项呈现为可操作状态。
