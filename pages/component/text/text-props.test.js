@@ -3,7 +3,10 @@ jest.setTimeout(30000)
 const PAGE_PATH = '/pages/component/text/text-props'
 
 const platformInfo = process.env.uniTestPlatformInfo.toLocaleLowerCase()
-const isIOS = platformInfo.startsWith('ios')
+const isAndroid = platformInfo.startsWith('android')
+const isIos = platformInfo.startsWith('ios')
+const isHarmony = platformInfo.startsWith('harmony')
+const isApp = isAndroid || isIos || isHarmony
 const isMP = platformInfo.startsWith('mp')
 const isWeb = platformInfo.startsWith('web')
 const isVapor = process.env.UNI_APP_X_DOM2 === "true"
@@ -163,7 +166,7 @@ describe('text-props', () => {
 	})
 
 	it('动态嵌套 text 替换子节点 #35176', async () => {
-		if (!isIOS || !isVapor || process.env.UNI_AUTOMATOR_APP_WEBVIEW === 'true') {
+		if (!isApp || !isVapor || process.env.UNI_AUTOMATOR_APP_WEBVIEW === 'true') {
 			return
 		}
 
