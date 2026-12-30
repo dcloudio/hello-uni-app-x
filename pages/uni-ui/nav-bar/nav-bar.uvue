@@ -1,7 +1,9 @@
 <template>
-	<uni-nav-bar></uni-nav-bar>
+	<uni-nav-bar :navigationBarTextStyle="navigationBarTextColor"></uni-nav-bar>
 	<scroll-view class="page" style="padding-bottom: var(--uni-safe-area-inset-bottom);">
 		<navigator class="demo-entry" url="/pages/uni-ui/nav-bar/nav-bar-adaptive"><button class="entry-button">窗口自适应与玻璃导航栏</button></navigator>
+		<button class="entry-button nav-color-button" @click="setNavigationBarColor2">设置导航栏前景色：#000</button>
+		<button class="entry-button nav-color-button" @click="setNavigationBarColor1">设置导航栏前景色：#FFF</button>
 		<!-- 正常使用场景应把uni-nav-bar放在template的根节点，本示例为了演示多种导航栏效果把导航栏组件放到了scroll-view里了 -->
 		<uni-nav-bar placement="top" navigationBarTextStyle="black" title="黑色标题" style="background-color: #ffffff;"></uni-nav-bar>
 		<uni-nav-bar placement="top" navigationBarTextStyle="white" title="深蓝背景白色标题" style="background-color: #005fcc;"></uni-nav-bar>
@@ -53,11 +55,82 @@
 </template>
 
 <script setup lang="ts">
+	const navigationBarTextColor = ref<"white" | "black" | "">('')
+
+	const navigationBarCallbackState = {
+		success: false,
+		fail: false,
+		complete: false
+	}
+
 	function clickButton() {
 		uni.showToast({
 			title: '点击了按钮'
 		});
 	}
+
+	function resetNavigationBarCallbackState() {
+		navigationBarCallbackState.success = false
+		navigationBarCallbackState.fail = false
+		navigationBarCallbackState.complete = false
+	}
+
+	function setNavigationBarColor1() {
+		resetNavigationBarCallbackState()
+		uni.setNavigationBarColor({
+			frontColor: '#ffffff',
+			backgroundColor: '#0000',
+			success: () => {
+				navigationBarTextColor.value = 'white'
+				navigationBarCallbackState.success = true
+				console.log('setNavigationBarColor success')
+			},
+			fail: () => {
+				navigationBarCallbackState.fail = true
+				console.log('setNavigationBarColor fail')
+			},
+			complete: () => {
+				navigationBarCallbackState.complete = true
+				console.log('setNavigationBarColor complete')
+			}
+		})
+	}
+
+	function setNavigationBarColor2() {
+		resetNavigationBarCallbackState()
+		uni.setNavigationBarColor({
+			frontColor: '#000000',
+			backgroundColor: '#0000',
+			success: () => {
+				navigationBarTextColor.value = 'black'
+				navigationBarCallbackState.success = true
+				console.log('setNavigationBarColor success')
+			},
+			fail: () => {
+				navigationBarCallbackState.fail = true
+				console.log('setNavigationBarColor fail')
+			},
+			complete: () => {
+				navigationBarCallbackState.complete = true
+				console.log('setNavigationBarColor complete')
+			}
+		})
+	}
+
+	function getNavigationBarCallbackState() {
+		return navigationBarCallbackState
+	}
+
+	function getNavigationBarTextColor() {
+		return navigationBarTextColor.value
+	}
+
+	defineExpose({
+		getNavigationBarCallbackState,
+		getNavigationBarTextColor,
+		setNavigationBarColor1,
+		setNavigationBarColor2
+	})
 </script>
 
 <style>
@@ -76,6 +149,9 @@ page {
 	max-width: 100%;
 	white-space: normal;
 }
+.nav-color-button {
+	margin: 8px 16px 0;
+}
 .left-title {
 	justify-content: flex-start;
 }
@@ -91,10 +167,8 @@ page {
 }
 .slot-input {
 	flex: 1;
-	min-width: 0;
-	min-height: var(--uni-field-min-height, 32px);
-	box-sizing: border-box;
-	padding: 0 var(--uni-field-padding-left, 8px);
+	/* min-height: var(--uni-field-min-height, 32px); */
+	padding: 4px 4px;
 	font-size: 14px;
 	color: var(--uni-text, #000000);
 	background-color: var(--uni-field-fill, #ffffff);
@@ -105,7 +179,7 @@ page {
 }
 @media (prefers-color-scheme: dark) {
 	.slot-input {
-		color: var(--uni-text, #d1d1d1);
+		color: var(--uni-text, #e5e5e5);
 		background-color: var(--uni-field-fill, #232323);
 		border-color: var(--uni-border, #383838);
 	}
@@ -116,14 +190,18 @@ page {
 .entry-button {
 	cursor: pointer;
 }
-.txt-button:hover,
-.clickable:hover {
-	background-color: var(--uni-hover-bg, rgba(0, 0, 0, 0.04));
-}
-@media (prefers-color-scheme: dark) {
+@media (hover: hover) and (pointer: fine) {
 	.txt-button:hover,
 	.clickable:hover {
-		background-color: var(--uni-hover-bg, rgba(255, 255, 255, 0.06));
+		background-color: var(--uni-hover-bg, rgba(0, 0, 0, 0.04));
+	}
+}
+@media (prefers-color-scheme: dark) {
+	@media (hover: hover) and (pointer: fine) {
+		.txt-button:hover,
+		.clickable:hover {
+			background-color: var(--uni-hover-bg, rgba(255, 255, 255, 0.06));
+		}
 	}
 }
 /* #endif */

@@ -30,33 +30,37 @@
 				<button type="default" @click="changeFontFamily">切换 font-family ({{ data.currentFontFamily }})</button>
 			</view>
 			<view class="text-box" id="rich-text-parent" @click="richTextParentClick">
-				<rich-text class="rich-text-content" id='rich-text' :style="data.richTextStyle" :nodes="data.text" mode="native">
-				</rich-text>
-				<view>
-					<text class="rich-text-label">rich-text-parent</text>
-					<text id='rich-text-str' class="rich-text-label">{{ data.richTextStr }}</text>
+				<view class="rich-text-preview">
+					<rich-text id="rich-text" :style="data.richTextStyle" :nodes="data.text" mode="native"></rich-text>
+				</view>
+				<view class="click-result">
+					<text class="uni-theme-text">rich-text-parent</text>
+					<text id="rich-text-str" class="uni-theme-text">{{ data.richTextStr }}</text>
 				</view>
 			</view>
 			<view class="uni-title">
 				<text class="uni-title-text" @click="onUserSelectChange(!data.userSelect)">user-select: {{data.userSelect}}</text>
 			</view>
-			<view class="text-box2">
-				<rich-text id="user-select-rich-text" class="rich-text-content" style="height: 80px;" :user-select="data.userSelect" :nodes="data.text"></rich-text>
+			<view class="text-box">
+				<view class="rich-text-preview">
+					<rich-text id="user-select-rich-text" class="uni-theme-text" :user-select="data.userSelect" :nodes="data.text"></rich-text>
+				</view>
 			</view>
 			<!-- #ifdef APP || WEB -->
-			<view class="p-10-0 mb-15">
-				<enum-data-checkbox :items="selectionStyleItems" :model-value="data.selectionStyleIndex" :show-toast="false"
-					title="::selection 选区样式（长按选中文字查看）" @change="onSelectionStyleChange"></enum-data-checkbox>
-				<rich-text id="selection-style-rich-text" mode="web" :user-select="true" :nodes="selectionText"
-					:class="data.selectionStyleIndex == 1 ? 'rich-text-selection-static' : (data.selectionStyleIndex == 2 ? 'rich-text-selection-variable' : '')"></rich-text>
+			<enum-data-checkbox :items="selectionStyleItems" :model-value="data.selectionStyleIndex" :show-toast="false"
+				title="::selection 选区样式（长按选中文字查看）" @change="onSelectionStyleChange"></enum-data-checkbox>
+      <enum-data-checkbox :items="modeItems" :model-value="data.modeIndex" :show-toast="false"
+        	title="切换下面rich-text mode" @change="onModeChange"></enum-data-checkbox>
+			<view class="text-box">
+				<view class="rich-text-preview">
+					<rich-text id="selection-style-rich-text" :key="selectionMode" :mode="selectionMode" :user-select="true" :nodes="selectionText"
+						:class="{
+							'uni-theme-text': selectionMode == 'web',
+							'rich-text-selection-static': data.selectionStyleIndex == 1,
+							'rich-text-selection-variable': data.selectionStyleIndex == 2
+						}"></rich-text>
+				</view>
 			</view>
-      <!-- #ifdef APP-ANDROID || APP-IOS -->
-			<view class="uni-title p-10-0 color-text-333 bg-fff mb-15">
-				<text>selection 颜色属性</text>
-				<rich-text mode="native" id="selection-color-rich-text" :nodes="data.text" :selectable="true"
-					selection-handle-color="#ff5434" selection-background-color="#ffb080"></rich-text>
-			</view>
-      <!-- #endif -->
 			<!-- #endif -->
 		</view>
 </template>
@@ -65,10 +69,14 @@
 	import { ItemType } from '@/components/enum-data-checkbox/enum-data-checkbox-types'
 	const selectionStyleItems: ItemType[] = [
 		{ value: 0, text: '系统默认' },
-		{ value: 1, text: '红字黄底' },
-		{ value: 2, text: 'CSS 变量：白字蓝底' }
+		{ value: 1, text: '红字黄底绿手柄' },
+		{ value: 2, text: 'CSS 变量：白字蓝底绿手柄' }
 	]
-	const selectionText = '<p>长按选中这段文字，查看选区颜色。<strong>加粗文字</strong>和普通文字均可选择。</p>'
+  const modeItems: ItemType[] = [
+    {value: 0, text: 'web'},
+    {value: 1, text: 'native'}
+  ]
+	const selectionText = '<p>长按选中这段文字，查看选区颜色。<strong>加粗文字</strong>和普通文字均可选择。操作手柄颜色设置caret-color仅native mode支持, web mode下iOS端设置::selection不生效</p>'
 
 	type DataType = {
 		text : string;
@@ -94,6 +102,7 @@
 		userSelectRectY : number;
 		userSelectRectWidth : number;
 		userSelectRectHeight : number;
+    modeIndex: number;
 	}
 	// 定义各属性的可选值
 	const fontSizeList : string[] = ["默认", "12px", "16px", "20px", "24px", "32px"]
@@ -107,7 +116,7 @@
 		richTextHeight: 0,
 		richTextElement: null,
 		richTextStr: false,
-		richTextStyle: "border: 1px; border-style: solid; border-color: red;",
+		richTextStyle: "",
 		currentFontSize: "默认",
 		currentColor: "默认",
 		currentLineHeight: "默认",
@@ -125,8 +134,12 @@
 		userSelectRectX: 0,
 		userSelectRectY: 0,
 		userSelectRectWidth: 0,
-		userSelectRectHeight: 0
+		userSelectRectHeight: 0,
+    modeIndex:0
 	})
+
+	// native 模式由组件跟随主题更新默认文字颜色，显式设置 color 会覆盖这一行为。
+	const selectionMode = computed(() : string => data.modeIndex == 1 ? 'native' : 'web')
 
   const onUserSelectChange = (checked: boolean) => {
     data.userSelect = checked
@@ -135,6 +148,10 @@
 	function onSelectionStyleChange(value: number) {
 		data.selectionStyleIndex = value
 	}
+
+  function onModeChange(value: number) {
+  	data.modeIndex = value
+  }
 
 	const updateRichTextHeight = () => {
 		if (data.richTextElement != null) {
@@ -156,7 +173,7 @@
 
 	const changeText = () => {
 		if (data.text === "<span>hello uni-app x!</span><br/><span>uni-app x，终极跨平台方案</span>") {
-			data.text = "<h1>hello uni-app x!</h1><br/><h2>uni-app x，终极跨平台方案</h2>"
+			data.text = "<h1>hello uni-app x!</h1><br/><span>uni-app x，是下一代 uni-app，是一个基于vue、js/ts/uts、css和原生渲染的跨平台开发框架</span>"
 		} else {
 			data.text = "<span>hello uni-app x!</span><br/><span>uni-app x，终极跨平台方案</span>"
 		}
@@ -171,7 +188,7 @@
 
 	// 更新组合样式
 	const updateRichTextStyle = () => {
-		let style = "border: 1px; border-style: solid; border-color: red;"
+		let style = ""
 		if (data.currentFontSize != "默认") {
 			style += " font-size: " + data.currentFontSize + ";"
 		}
@@ -299,51 +316,43 @@
 </script>
 
 <style>
-	.p-10-0 {
-		padding: 10px 0;
-	}
-
-	.mb-15 {
+	.text-box {
 		margin-bottom: 15px;
+		padding: 10px;
+		min-height: 60px;
+		justify-content: center;
+		background-color: var(--list-background-color);
 	}
 
-	.color-text-333 {
-		color: var(--text-color, #333333);
+	.rich-text-preview {
+		padding: 8px 12px;
+		border: 1px solid var(--border-color);
+		border-radius: 4px;
+		background-color: var(--active-background-color);
 	}
 
-	.bg-fff {
-		background-color: #ffffff;
+	.click-result {
+		margin-top: 8px;
 	}
-
 
 	/* #ifdef APP || WEB */
 	.rich-text-selection-static::selection {
 		color: #ff0000;
 		background-color: #ffff00;
+    caret-color: #00FF00;
 	}
 
 	.rich-text-selection-variable {
 		--rich-text-selection-color: #ffffff;
 		--rich-text-selection-background: rgba(0, 122, 255, 0.65);
+    --rich-text-selection-caret: #00FF00;
 	}
 
 	.rich-text-selection-variable::selection {
 		color: var(--rich-text-selection-color);
 		background-color: var(--rich-text-selection-background);
+    caret-color: var(--rich-text-selection-caret);
 	}
+
 	/* #endif */
-
-	.text-box {
-		padding: 20px 0;
-		background-color: #ffffff;
-	}
-
-	.text-box2 {
-		top: 20px;
-		background-color: #ffffff;
-	}
-
-	.rich-text-label {
-		color: #333333;
-	}
 </style>
