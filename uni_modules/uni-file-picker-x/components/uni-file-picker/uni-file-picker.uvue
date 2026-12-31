@@ -23,10 +23,6 @@
               mode="aspectFill"
               @click="previewImage(item, index)"
             ></image>
-						<view v-if="!isSmallScreen" class="icon-del-box" :class="delIconClass ?? ''" @click.stop="delFile(index)">
-							<view flatten class="icon-del"></view>
-							<view flatten class="icon-del rotate"></view>
-						</view>
             <view v-if="showProgress(item)" class="file-picker__progress" :class="progressClass ?? ''">
               <progress
                 class="file-picker__progress-item"
@@ -43,6 +39,21 @@
             >
               <text class="file-picker__mask-text">{{ i18n.retry }}</text>
             </view>
+						<view
+							v-if="!isSmallScreen"
+							class="icon-del-box"
+							:class="delIconClass ?? ''"
+							@click.stop="delFile(index)"
+							<!-- #ifdef WEB -->
+							@pointerdown.stop="noop"
+							<!-- #endif -->
+							<!-- #ifndef WEB -->
+							@touchstart.stop="noop"
+							<!-- #endif -->
+						>
+							<view flatten class="icon-del"></view>
+							<view flatten class="icon-del rotate"></view>
+						</view>
           </view>
         </view>
       </template>
@@ -95,7 +106,26 @@
           <view class="uni-file-picker__lists-box" :class="index != 0 ? 'files-border' : ''">
             <view class="uni-file-picker__item" :class="itemClass ?? ''">
 							<text class="files__name">{{ item.name }}</text>
-							<view v-if="!isSmallScreen" class="icon-del-box-list" :class="delIconClass ?? ''" @click.stop="delFile(index)">
+              <view
+                v-if="(item.errMsg ?? '') != ''"
+                class="file-picker__mask file-picker__mask-list"
+                :class="errorClass ?? ''"
+                @click="retryUpload(item)"
+              >
+                <text class="file-picker__mask-text">{{ i18n.retry }}</text>
+              </view>
+							<view
+								v-if="!isSmallScreen"
+								class="icon-del-box-list"
+								:class="delIconClass ?? ''"
+								@click.stop="delFile(index)"
+								<!-- #ifdef WEB -->
+								@pointerdown.stop="noop"
+								<!-- #endif -->
+								<!-- #ifndef WEB -->
+								@touchstart.stop="noop"
+								<!-- #endif -->
+							>
 								<view flatten class="icon-del icon-del-list"></view>
 								<view flatten class="icon-del rotate icon-del-list"></view>
 							</view>
@@ -107,14 +137,6 @@
                 :stroke-width="4"
                 :backgroundColor="(item.errMsg ?? '') != '' ? '#ff5a5f' : '#EBEBEB'"
               />
-            </view>
-            <view
-              v-if="(item.errMsg ?? '') != ''"
-              class="file-picker__mask file-picker__mask-list"
-              :class="errorClass ?? ''"
-              @click="retryUpload(item)"
-            >
-              <text class="file-picker__mask-text">{{ i18n.retry }}</text>
             </view>
           </view>
         </template>
@@ -935,6 +957,9 @@
     uploadFiles([item])
   }
 
+  function noop() {
+  }
+
   function delFile(index : number) {
     const file = files.value[index]
     emit('delete', {
@@ -1106,6 +1131,7 @@
     top: 0;
     bottom: 0;
     left: 0;
+    z-index: 1;
     background-color: rgba(0, 0, 0, 0.4);
   }
 
@@ -1145,7 +1171,7 @@
     width: 26px;
     border-radius: 50%;
     background-color: rgba(0, 0, 0, 0.5);
-    z-index: 2;
+    z-index: 3;
     transform: rotate(-45deg);
   }
 
@@ -1204,6 +1230,7 @@
     align-items: center;
     justify-content: center;
     position: relative;
+    z-index: 3;
     height: 26px;
     width: 26px;
     transform: rotate(-45deg);
