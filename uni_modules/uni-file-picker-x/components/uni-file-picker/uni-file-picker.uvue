@@ -11,7 +11,7 @@
 			:model-value="filesList"
 			:column="3"
 			:show-append="filesList.length < limitLength"
-			:show-close="isSmallScreen"
+			:show-close="!hasMouse"
 			@update:modelValue="onReorder"
 		>
       <template #default="{ item, index }">
@@ -40,7 +40,6 @@
               <text class="file-picker__mask-text">{{ i18n.retry }}</text>
             </view>
 						<view
-							v-if="!isSmallScreen"
 							class="icon-del-box"
 							:class="delIconClass ?? ''"
 							@click.stop="delFile(index)"
@@ -99,7 +98,7 @@
 				:model-value="filesList"
 				:column="1"
 				:show-append="false"
-				:show-close="isSmallScreen"
+				:show-close="!hasMouse"
 				@update:modelValue="onReorder"
 			>
         <template #default="{ item, index }">
@@ -115,7 +114,6 @@
                 <text class="file-picker__mask-text">{{ i18n.retry }}</text>
               </view>
 							<view
-								v-if="!isSmallScreen"
 								class="icon-del-box-list"
 								:class="delIconClass ?? ''"
 								@click.stop="delFile(index)"
@@ -591,21 +589,35 @@
 
 	const useGrid = computed<boolean>(() : boolean => showType.value == 'grid')
 
-	// 小屏幕使用拖拽到底部删除，大屏幕使用图标按钮删除
-	const DELETE_BAR_MAX_WIDTH = 700
-	const windowWidth = ref<number>(uni.getWindowInfo().windowWidth)
-	const isSmallScreen = computed<boolean>(() : boolean => windowWidth.value > 0 && windowWidth.value < DELETE_BAR_MAX_WIDTH)
-	const onWindowResizeHandler = (res : UniNamespace.WindowResizeResult) => {
-		windowWidth.value = res.size.windowWidth
-	}
+	// 有鼠标指针时使用图标按钮删除，否则通过拖拽到底部删除
+	const hasMouse = ref<boolean>(false)
 	// #ifdef WEB
-	uni.onWindowResize(onWindowResizeHandler)
-	// #endif
-	onUnmounted(() => {
-		// #ifdef WEB
-		uni.offWindowResize(onWindowResizeHandler)
-		// #endif
+	let pointerMediaQuery : MediaQueryList | null = null
+	let pointerMediaChangeListener : ((event : MediaQueryListEvent) => void) | null = null
+	onMounted(() => {
+		pointerMediaQuery = window.matchMedia('(hover: hover) and (pointer: fine)')
+		hasMouse.value = pointerMediaQuery.matches
+		pointerMediaChangeListener = (event : MediaQueryListEvent) => {
+			hasMouse.value = event.matches
+		}
+		if (pointerMediaQuery.addEventListener != null) {
+			pointerMediaQuery.addEventListener('change', pointerMediaChangeListener)
+		} else if (pointerMediaQuery.addListener != null) {
+			pointerMediaQuery.addListener(pointerMediaChangeListener)
+		}
 	})
+	onUnmounted(() => {
+		if (pointerMediaQuery != null && pointerMediaChangeListener != null) {
+			if (pointerMediaQuery.removeEventListener != null) {
+				pointerMediaQuery.removeEventListener('change', pointerMediaChangeListener)
+			} else if (pointerMediaQuery.removeListener != null) {
+				pointerMediaQuery.removeListener(pointerMediaChangeListener)
+			}
+		}
+		pointerMediaQuery = null
+		pointerMediaChangeListener = null
+	})
+	// #endif
 
 	const limitLength = computed<number>(() : number => {
     if (props.returnType == 'object') {
@@ -1161,6 +1173,7 @@
   }
 
   .icon-del-box {
+    display: none;
     flex-direction: row;
     align-items: center;
     justify-content: center;
@@ -1226,6 +1239,7 @@
   }
 
   .icon-del-box-list {
+    display: none;
     flex-direction: row;
     align-items: center;
     justify-content: center;
@@ -1265,6 +1279,12 @@
   .is-add:focus-visible,
   .files-button:focus-visible {
     box-shadow: 0 0 0 1px var(--uni-primary-focus, #007aff);
+  }
+
+  @media (hover: hover) and (pointer: fine) {
+    .file-picker__box-content:hover .icon-del-box {
+      display: flex;
+    }
   }
   /* #endif */
 
